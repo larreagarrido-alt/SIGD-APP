@@ -38,7 +38,7 @@ $singleDay = ['dias' => [$days[0]], 'turnos_programados' => 1, 'turnos_exigibles
 
 // 1. Official goal defaults for all 13 roles
 assertCase(Goals::defaults('GERENCIA') === [3, 2, 4, 2, 3, 1], 'GERENCIA defaults [3,2,4,2,3,1] (sum=15)');
-assertCase(Goals::defaults('ADMINISTRACION') === [4, 4, 4, 4, 4, 2], 'ADMINISTRACION defaults [4,4,4,4,4,2] (sum=22)');
+assertCase(Goals::defaults('ADMINISTRACION') === [4, 5, 4, 5, 4, 2], 'ADMINISTRACION defaults [4,5,4,5,4,2] (sum=24)');
 assertCase(Goals::defaults('ASISTENCIA_ADMIN') === [23, 11, 11, 9, 14, 4], 'ASISTENCIA_ADMIN defaults [23,11,11,9,14,4] (sum=72)');
 assertCase(Goals::defaults('CONTABILIDAD') === [45, 17, 24, 12, 8, 12], 'CONTABILIDAD defaults [45,17,24,12,8,12] (sum=118)');
 assertCase(Goals::defaults('FOTOGRAFIA') === [3, 3, 3, 3, 3, 2], 'FOTOGRAFIA defaults [3,3,3,3,3,2] (sum=17)');

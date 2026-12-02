@@ -47,7 +47,7 @@ public class KpiFinalIntegrationTest {
     @Test
     public void scoreGoalConfigMatchesAll13OfficialRoles() {
         assertArrayEquals(new int[]{3, 2, 4, 2, 3, 1}, KpiScoreGoalConfig.defaults("Gerente General"));
-        assertArrayEquals(new int[]{4, 4, 4, 4, 4, 2}, KpiScoreGoalConfig.defaults("Administrador"));
+        assertArrayEquals(new int[]{4, 5, 4, 5, 4, 2}, KpiScoreGoalConfig.defaults("Administrador"));
         assertArrayEquals(new int[]{23, 11, 11, 9, 14, 4}, KpiScoreGoalConfig.defaults("Asistente Administrativo"));
         assertArrayEquals(new int[]{45, 17, 24, 12, 8, 12}, KpiScoreGoalConfig.defaults("Contador"));
         assertArrayEquals(new int[]{3, 3, 3, 3, 3, 2}, KpiScoreGoalConfig.defaults("Fotógrafo"));
@@ -57,7 +57,7 @@ public class KpiFinalIntegrationTest {
         assertArrayEquals(new int[]{25}, KpiScoreGoalConfig.defaults("Diseñador Gráfico"));
         assertArrayEquals(new int[]{24}, KpiScoreGoalConfig.defaults("Diseñador Gráfico Senior"));
         assertArrayEquals(new int[]{4, 2, 2, 1}, KpiScoreGoalConfig.defaults("Diseñador Gráfico Junior"));
-        assertArrayEquals(new int[]{1, 2, 2, 1, 1, 2}, KpiScoreGoalConfig.defaults("Programador Junior"));
+        assertArrayEquals(new int[]{1, 4, 4, 1, 1, 4}, KpiScoreGoalConfig.defaults("Programador Junior"));
         assertArrayEquals(new int[]{100, 60, 30, 50, 15, 3}, KpiScoreGoalConfig.defaults("Asesor de Ventas"));
     }
 

@@ -51,15 +51,15 @@ public class KpiAdministratorStorageManager {
 
     public static final String[] DEFAULT_GOAL_LABELS = {
             "≥ 4",
+            "≥ 5",
             "≥ 4",
-            "≥ 4",
-            "≥ 4",
+            "≥ 5",
             "≥ 4",
             "≥ 2"
     };
 
     public static final int[] DEFAULT_DAILY_EXPECTED_TOTALS = {
-            4, 4, 4, 4, 4, 2
+            4, 5, 4, 5, 4, 2
     };
 
     private static volatile KpiAdministratorStorageManager instance;
@@ -329,13 +329,16 @@ public class KpiAdministratorStorageManager {
                 if (dArr != null) {
                     for (int j = 0; j < dArr.length(); j++) {
                         JSONObject dObj = dArr.getJSONObject(j);
+                        int expected = dObj.optInt("dailyExpectedTotal", DEFAULT_DAILY_EXPECTED_TOTALS[Math.min(j, 5)]);
+                        boolean oldDefault = (j == 1 || j == 3) && expected == 4;
                         KpiAdministratorDayRecord d = new KpiAdministratorDayRecord(
                                 dObj.optString("date", ""),
                                 dObj.optString("dayName", DAY_NAMES[Math.min(j, 5)]),
                                 dObj.optString("dayShort", DAY_SHORTS[Math.min(j, 5)]),
                                 dObj.optString("mainActivity", DEFAULT_ACTIVITIES[Math.min(j, 5)]),
-                                dObj.optString("dailyGoalLabel", DEFAULT_GOAL_LABELS[Math.min(j, 5)]),
-                                dObj.optInt("dailyExpectedTotal", DEFAULT_DAILY_EXPECTED_TOTALS[Math.min(j, 5)])
+                                oldDefault ? DEFAULT_GOAL_LABELS[j]
+                                        : dObj.optString("dailyGoalLabel", DEFAULT_GOAL_LABELS[Math.min(j, 5)]),
+                                oldDefault ? 5 : expected
                         );
                         d.setGestionesCount(dObj.optInt("gestionesCount", 0));
                         d.setSeguimientosCount(dObj.optInt("seguimientosCount", 0));

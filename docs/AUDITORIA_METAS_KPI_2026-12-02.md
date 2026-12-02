@@ -5,7 +5,7 @@ Se compararon los valores predeterminados de `KpiScoreGoalConfig` (Android), `Kp
 | Cargo | Meta oficial numérica predeterminada | Lectura |
 | --- | --- | --- |
 | Gerente General | 3, 2, 4, 2, 3, 1 | Lunes a sábado; total 15 |
-| Administrador | 4, 4, 4, 4, 4, 2 | Lunes a sábado; total 22 |
+| Administrador | 4, 5, 4, 5, 4, 2 | Lunes a sábado; total 24, según la ficha oficial |
 | Asistente Administrativo | 23, 11, 11, 9, 14, 4 | Lunes a sábado; total 72 |
 | Contador | 45, 17, 24, 12, 8, 12 | Lunes a sábado; total 118 |
 | Community Manager | 11, 14, 13, 12, 9, 6 | Lunes a sábado; total 65 |

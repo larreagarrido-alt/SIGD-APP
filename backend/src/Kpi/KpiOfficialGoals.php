@@ -9,7 +9,7 @@ use WebSitePlus\Core\HttpException;
 final class KpiOfficialGoals
 {
     private const ROLES = [
-        'ADMINISTRADOR'            => ['ADMINISTRACION',   [4, 4, 4, 4, 4, 2]],
+        'ADMINISTRADOR'            => ['ADMINISTRACION',   [4, 5, 4, 5, 4, 2]],
         'ASISTENTE_ADMINISTRATIVO' => ['ASISTENCIA_ADMIN', [23, 11, 11, 9, 14, 4]],
         'CONTADOR'                 => ['CONTABILIDAD',     [45, 17, 24, 12, 8, 12]],
         'COMMUNITY_MANAGER'        => ['COMMUNITY',        [11, 14, 13, 12, 9, 6]],
@@ -79,6 +79,7 @@ final class KpiOfficialGoals
         $goals = is_array($all) ? ($all[$type] ?? null) : null;
         $validLengths = self::LEGACY_LENGTHS[$type] ?? [count($defaults)];
         if ($type === 'PROGRAMACION' && $goals === [1, 2, 2, 1, 1, 2]) return $defaults;
+        if ($type === 'ADMINISTRACION' && $goals === [4, 4, 4, 4, 4, 2]) return $defaults;
         return is_array($goals) && array_is_list($goals) && in_array(count($goals), $validLengths, true)
             ? $goals : $defaults;
     }

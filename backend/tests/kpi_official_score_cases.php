@@ -84,7 +84,7 @@ checkScore(Score::percentage('VENTAS',$sales,'2026-12-12',$week)===100.0,
 checkScore(Score::percentage('VENTAS',$sales,'2026-12-12',$week,[200,60,30,50,15,3])===91.67,
     'Sales goal override changes only its own measured unit');
 $weeklyCases=[
-    'ADMINISTRACION'=>[[4,4,4,4,4,2],['gestionesCount','seguimientosCount','reunionesCount']],
+    'ADMINISTRACION'=>[[4,5,4,5,4,2],['gestionesCount','seguimientosCount','reunionesCount']],
     'ASISTENCIA_ADMIN'=>[[23,11,11,9,14,4],['gestionesCount','documentosCount','coordinacionesCount']],
     'CONTABILIDAD'=>[[45,17,24,12,8,12],['registrosCount','conciliacionesCount','comprobantesCount']],
     'FOTOGRAFIA'=>[[3,3,3,3,3,2],['sesionesCount','fotosCapturadasCount','fotosEditadasCount']],

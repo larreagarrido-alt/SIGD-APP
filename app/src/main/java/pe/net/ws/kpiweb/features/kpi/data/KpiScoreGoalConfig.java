@@ -27,7 +27,7 @@ public final class KpiScoreGoalConfig {
 
     public static int[] defaults(String cargo) {
         switch (KpiOfficialTemplateEngine.normalizeCargoKey(cargo)) {
-            case "ADMINISTRADOR": return new int[]{4,4,4,4,4,2};
+            case "ADMINISTRADOR": return new int[]{4,5,4,5,4,2};
             case "ASISTENTE_ADMINISTRATIVO": return new int[]{23,11,11,9,14,4};
             case "CONTADOR": return new int[]{45,17,24,12,8,12};
             case "COMMUNITY_MANAGER": return new int[]{11,14,13,12,9,6};
@@ -59,6 +59,8 @@ public final class KpiScoreGoalConfig {
             }
             if ("PROGRAMADOR_JUNIOR".equals(KpiOfficialTemplateEngine.normalizeCargoKey(cargo))
                     && java.util.Arrays.equals(parsed, new int[]{1, 2, 2, 1, 1, 2})) return fallback;
+            if ("ADMINISTRADOR".equals(KpiOfficialTemplateEngine.normalizeCargoKey(cargo))
+                    && java.util.Arrays.equals(parsed, new int[]{4, 4, 4, 4, 4, 2})) return fallback;
             return parsed;
         } catch (Exception ignored) {
             return fallback;
