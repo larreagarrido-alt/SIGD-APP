@@ -21,12 +21,14 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import pe.net.ws.kpiweb.R;
 import pe.net.ws.kpiweb.core.network.ApiClient;
@@ -37,6 +39,7 @@ import pe.net.ws.kpiweb.features.admin.dashboard.AdminNotificationsUiHelper.Admi
 import pe.net.ws.kpiweb.features.admin.dashboard.AdminNotificationsUiHelper.FilterTab;
 import pe.net.ws.kpiweb.features.admin.dashboard.AdminNotificationsUiHelper.VisualMeta;
 import pe.net.ws.kpiweb.features.admin.personal.AdminPersonalActivity;
+import pe.net.ws.kpiweb.features.common.SigdSelectionSheet;
 import pe.net.ws.kpiweb.features.collaborator.notifications.CollaboratorNotificationsUiHelper.EmptyCopy;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -85,6 +88,7 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
 
     private Call<ApiResponse<JsonObject>> summaryRequest;
     private Call<ApiResponse<JsonObject>> ownRequest;
+    private Call<ApiResponse<JsonObject>> dueRequest;
 
     private boolean noticesLoading = false;
     private boolean noticesLoadedOnce = false;
@@ -121,8 +125,10 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
     protected void onStop() {
         if (summaryRequest != null) summaryRequest.cancel();
         if (ownRequest != null) ownRequest.cancel();
+        if (dueRequest != null) dueRequest.cancel();
         summaryRequest = null;
         ownRequest = null;
+        dueRequest = null;
         super.onStop();
     }
 
@@ -711,16 +717,7 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
                 startActivity(reports);
                 break;
             case KPI_DUE:
-                Intent pending = new Intent(this, AdminDashboardActivity.class);
-                pending.putExtra(AdminDashboardActivity.EXTRA_OPEN_DUE_STATE,
-                        item != null && "KPI_VENCIDO".equals(item.tipo) ? "Vencido" : "Pendiente");
-                if (item != null && item.referenciaId >= 200001010) {
-                    pending.putExtra(AdminDashboardActivity.EXTRA_OPEN_DUE_DATE,
-                            String.format(java.util.Locale.ROOT, "%08d", item.referenciaId / 10));
-                    pending.putExtra(AdminDashboardActivity.EXTRA_OPEN_DUE_SHIFT,
-                            item.referenciaId % 10 == 2 ? "TARDE" : "MANANA");
-                }
-                startActivity(pending);
+                showDueFromNotice(item);
                 break;
             case REWARDS:
                 startActivity(new Intent(this, AdminRewardsActivity.class));
@@ -762,6 +759,102 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
         Intent reports = new Intent(this, AdminKpiOfficialActivity.class);
         reports.putExtra(AdminKpiOfficialActivity.EXTRA_REPORTS_CENTER, true);
         startActivity(reports);
+    }
+
+    private void showDueFromNotice(@Nullable AdminNoticeItem item) {
+        if (item == null || item.referenciaId < 200001010
+                || (item.referenciaId % 10 != 1 && item.referenciaId % 10 != 2)) {
+            Snackbar.make(findViewById(android.R.id.content),
+                    "Este aviso no indica un turno válido.", Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        String compactDate = String.format(Locale.ROOT, "%08d", item.referenciaId / 10);
+        String dateKey = compactDate.substring(0,4) + "-" + compactDate.substring(4,6)
+                + "-" + compactDate.substring(6,8);
+        Calendar calendar = Calendar.getInstance();
+        try {
+            java.text.SimpleDateFormat parser = new java.text.SimpleDateFormat("yyyyMMdd", Locale.ROOT);
+            parser.setLenient(false);
+            calendar.setTime(parser.parse(compactDate));
+        } catch (java.text.ParseException invalid) {
+            Snackbar.make(findViewById(android.R.id.content),
+                    "La fecha de este aviso no es válida.", Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        String period = AdminDashboardPeriod.fromSelectedDate(calendar);
+        String shift = item.referenciaId % 10 == 2 ? "tarde" : "mañana";
+        String shiftFlag = item.referenciaId % 10 == 2 ? "tarde_pendiente" : "manana_pendiente";
+        String state = "KPI_VENCIDO".equals(item.tipo) ? "Vencido" : "Pendiente";
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn()) return;
+        if (dueRequest != null) dueRequest.cancel();
+        String token = session.getAccessToken();
+        Snackbar.make(findViewById(android.R.id.content),
+                "Consultando entregas del turno…", Snackbar.LENGTH_SHORT).show();
+        dueRequest = ApiClient.getService().getDashboardResumen(session.getBearerToken(), period);
+        dueRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override public void onResponse(Call<ApiResponse<JsonObject>> call,
+                                             Response<ApiResponse<JsonObject>> response) {
+                if (response.errorBody() != null) response.errorBody().close();
+                if (call != dueRequest || call.isCanceled() || isFinishing() || isDestroyed()
+                        || !token.equals(new SessionManager(AdminNotificationsActivity.this).getAccessToken())) return;
+                dueRequest = null;
+                ApiResponse<JsonObject> envelope = response.body();
+                if (!response.isSuccessful() || envelope == null || !envelope.isSuccessful()
+                        || envelope.getData() == null) {
+                    showDueError(); return;
+                }
+                JsonObject data = envelope.getData();
+                JsonObject due = data.has("entregas_kpi") && data.get("entregas_kpi").isJsonObject()
+                        ? data.getAsJsonObject("entregas_kpi") : null;
+                JsonArray rows = due != null && due.has("abiertas") && due.get("abiertas").isJsonArray()
+                        ? due.getAsJsonArray("abiertas") : null;
+                if (rows == null) { showDueError(); return; }
+                List<SigdSelectionSheet.Option> options = new ArrayList<>();
+                for (JsonElement element : rows) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject row = element.getAsJsonObject();
+                    if (!state.equals(dueString(row,"estado"))
+                            || !dateKey.equals(dueString(row,"fecha_limite"))
+                            || !Integer.valueOf(1).equals(count(row,"es_equipo"))
+                            || !Integer.valueOf(1).equals(count(row,shiftFlag))) continue;
+                    Integer workerId = count(row,"id_trabajador");
+                    if (workerId == null || workerId <= 0) continue;
+                    String name = dueString(row,"nombre_completo");
+                    if (name.isEmpty()) name = "Trabajador " + workerId;
+                    options.add(new SigdSelectionSheet.Option(options.size()+1,name,
+                            dueString(row,"cargo_nombre")+" · "+dateKey+" · turno de "+shift,
+                            "Vencido".equals(state) ? R.drawable.admin_ic_dash_overdue
+                                    : R.drawable.admin_ic_dash_pending,
+                            ContextCompat.getColor(AdminNotificationsActivity.this,
+                                    "Vencido".equals(state) ? R.color.admin_dash_red
+                                            : R.color.admin_dash_amber),workerId));
+                }
+                if (options.isEmpty()) {
+                    Snackbar.make(findViewById(android.R.id.content),
+                            "Ese turno ya no tiene fichas pendientes.", Snackbar.LENGTH_LONG).show();
+                    return;
+                }
+                SigdSelectionSheet.showInfo(AdminNotificationsActivity.this,
+                        "Vencido".equals(state) ? "KPI vencidos" : "KPI por entregar",
+                        "Fichas sin enviar del turno de "+shift+" del "+dateKey+".", options);
+            }
+            @Override public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable error) {
+                if (call != dueRequest || call.isCanceled() || isFinishing() || isDestroyed()) return;
+                dueRequest = null;
+                showDueError();
+            }
+        });
+    }
+
+    private void showDueError() {
+        Snackbar.make(findViewById(android.R.id.content),
+                "No se pudo consultar este turno. Vuelve a tocar el aviso.", Snackbar.LENGTH_LONG).show();
+    }
+
+    private static String dueString(JsonObject row, String key) {
+        try { return row.has(key) && !row.get(key).isJsonNull() ? row.get(key).getAsString() : ""; }
+        catch (RuntimeException ignored) { return ""; }
     }
 
     private boolean isCurrentSummary(Call<ApiResponse<JsonObject>> call, String expectedToken) {

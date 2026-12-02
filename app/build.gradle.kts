@@ -13,8 +13,8 @@ android {
         applicationId = "pe.net.ws.kpiweb"
         minSdk = 24
         targetSdk = 37
-        versionCode = 13
-        versionName = "1.0-20261202.6"
+        versionCode = 14
+        versionName = "1.0-20261202.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

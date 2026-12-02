@@ -54,10 +54,6 @@ import pe.net.ws.kpiweb.features.admin.dashboard.state.AdminFilterMode;
  * tarjeta hero con anillo de progreso, KPIs en 2 columnas y menú lateral.
  */
 public class AdminDashboardActivity extends AppCompatActivity {
-    public static final String EXTRA_OPEN_DUE_STATE = "open_due_state";
-    public static final String EXTRA_OPEN_DUE_DATE = "open_due_date";
-    public static final String EXTRA_OPEN_DUE_SHIFT = "open_due_shift";
-
     private NestedScrollView nestedScrollView;
 
     // Encabezado y Saludo (Figma)
@@ -83,9 +79,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
     private TextView tvWeeklyChartCallout;
     private LinearLayout weeklyChartBars;
     private JsonArray openEvaluations;
-    private String initialDueState;
-    private String noticeDueDate;
-    private String noticeDueShift;
 
     // Selector de modo
     private TextView btnModeDay;
@@ -130,21 +123,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
         CollaboratorThemeHelper.applySavedTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.admin_activity_dashboard);
-        initialDueState = getIntent().getStringExtra(EXTRA_OPEN_DUE_STATE);
 
         dateFilterState = new AdminDateFilterState();
         dateFilterState.setMode(AdminFilterMode.SEMANA);
-        String dueDate = getIntent().getStringExtra(EXTRA_OPEN_DUE_DATE);
-        if (dueDate != null && dueDate.matches("\\d{8}")) {
-            noticeDueDate = dueDate.substring(0, 4) + "-" + dueDate.substring(4, 6)
-                    + "-" + dueDate.substring(6, 8);
-            noticeDueShift = getIntent().getStringExtra(EXTRA_OPEN_DUE_SHIFT);
-            try {
-                java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT);
-                format.setLenient(false);
-                dateFilterState.setReferenceDate(format.parse(dueDate));
-            } catch (java.text.ParseException ignored) { }
-        }
 
         setupWindowAppearance();
         initViews();
@@ -383,28 +364,16 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void showExpectedSubmissions(String state) {
-        showExpectedSubmissions(state, false);
-    }
-
-    private void showExpectedSubmissions(String state, boolean fromNotice) {
         java.util.List<SigdSelectionSheet.Option> options = new java.util.ArrayList<>();
         if (openEvaluations != null) for (com.google.gson.JsonElement element : openEvaluations) {
             if (!element.isJsonObject()) continue;
             JsonObject row = element.getAsJsonObject();
             if (!state.equals(stringOrEmpty(row, "estado"))) continue;
-            if (fromNotice && noticeDueDate != null && (!noticeDueDate.equals(stringOrEmpty(row, "fecha_limite"))
-                    || !Integer.valueOf(1).equals(integerOrNull(row, "es_equipo"))
-                    || ("MANANA".equals(noticeDueShift)
-                        && !Integer.valueOf(1).equals(integerOrNull(row, "manana_pendiente")))
-                    || ("TARDE".equals(noticeDueShift)
-                        && !Integer.valueOf(1).equals(integerOrNull(row, "tarde_pendiente"))))) continue;
             Integer workerId = integerOrNull(row, "id_trabajador");
             if (workerId == null) continue;
             String name = stringOrEmpty(row, "nombre_completo");
             if (name.isEmpty()) name = "Trabajador " + workerId;
-            String dueDetail = !fromNotice || noticeDueShift == null
-                    ? stringOrEmpty(row, "cantidad") + " turno(s)"
-                    : "turno de " + ("TARDE".equals(noticeDueShift) ? "tarde" : "mañana");
+            String dueDetail = stringOrEmpty(row, "cantidad") + " turno(s)";
             options.add(new SigdSelectionSheet.Option(options.size() + 1, name,
                     stringOrEmpty(row, "cargo_nombre") + " · "
                             + stringOrEmpty(row, "fecha_limite") + " · "
@@ -640,11 +609,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
         JsonObject due = objectOrNull(data, "entregas_kpi");
         openEvaluations = due != null && due.has("abiertas") && due.get("abiertas").isJsonArray()
                 ? due.getAsJsonArray("abiertas") : null;
-        if ("Pendiente".equals(initialDueState) || "Vencido".equals(initialDueState)) {
-            String stateToOpen = initialDueState;
-            initialDueState = null;
-            findViewById(android.R.id.content).post(() -> showExpectedSubmissions(stateToOpen, true));
-        }
         tvGreetingSub.setText("Resumen semanal · " + readableWeek);
         View kpiSectionTitle = findViewById(R.id.admin_tv_kpi_section_title);
         if (kpiSectionTitle != null) kpiSectionTitle.setVisibility(View.VISIBLE);
