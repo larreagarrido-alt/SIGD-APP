@@ -20,27 +20,14 @@ public final class KpiProgrammerDailyScore {
         if (dayIndex < 0 || dayIndex >= TYPES.length || goal <= 0)
             return new Result("", 0, 0, 0, 0, 0);
         int matching = 0, other = 0, undocumented = 0;
-        int[] counts = new int[TYPES.length];
         if (activities != null) for (KpiActivityItem item : activities) {
             if (item == null || !item.isEntregado()) continue;
             int category = categoryIndex(item.getTipo());
             if (category < 0) other++;
             else if (!isDocumented(item)) undocumented++;
-            else { matching++; counts[category]++; }
+            else matching++;
         }
-        double categorySum = 0;
-        int activeCategories = 0, cappedUnits = 0;
-        for (int i = 0; i < counts.length; i++) {
-            if (counts[i] == 0) continue;
-            int categoryGoal = goals != null && i < goals.length ? goals[i] : 0;
-            if (categoryGoal <= 0) continue;
-            categorySum += Math.min(100.0, counts[i] * 100.0 / categoryGoal);
-            cappedUnits += Math.min(counts[i], categoryGoal);
-            activeCategories++;
-        }
-        int percent = activeCategories == 0 ? 0 : (int) Math.round(Math.min(100.0,
-                Math.min(categorySum / activeCategories,
-                        Math.min(matching, cappedUnits) * 100.0 / goal)));
+        int percent = (int) Math.round(Math.min(100.0, matching * 100.0 / goal));
         return new Result("actividades del día", goal, matching, other, undocumented, percent);
     }
 

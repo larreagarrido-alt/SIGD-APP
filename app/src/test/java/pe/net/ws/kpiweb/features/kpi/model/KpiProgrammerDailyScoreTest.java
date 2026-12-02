@@ -28,7 +28,7 @@ public class KpiProgrammerDailyScoreTest {
                 1, new int[]{1, 2, 2, 1, 1, 2}, Arrays.asList(correction, unrelated, pending));
         assertEquals(2, result.matching);
         assertEquals(0, result.other);
-        assertEquals(75, result.percent());
+        assertEquals(100, result.percent());
     }
 
     @Test public void previewNeverExceedsOfficialHundredPercent() {
@@ -54,7 +54,7 @@ public class KpiProgrammerDailyScoreTest {
         api.setTipo("Integración / API");
         api.setEstado("Entregado");
         document(api);
-        assertEquals(75, KpiProgrammerDailyScore.calculate(2, new int[]{1, 2, 2, 1, 1, 2},
+        assertEquals(100, KpiProgrammerDailyScore.calculate(2, new int[]{1, 2, 2, 1, 1, 2},
                 Arrays.asList(correction, api)).percent());
     }
 
@@ -86,5 +86,21 @@ public class KpiProgrammerDailyScoreTest {
         assertEquals(2, result.matching);
         assertEquals(0, result.undocumented);
         assertEquals(50, result.percent());
+    }
+
+    @Test public void fourDocumentedTasksOfDifferentCategoriesCompleteWednesday() {
+        String[] types = {"Corrección", "Mejora", "Integración / API", "Mantenimiento Web"};
+        java.util.ArrayList<KpiActivityItem> tasks = new java.util.ArrayList<>();
+        for (String type : types) {
+            KpiActivityItem task = new KpiActivityItem();
+            task.setTipo(type);
+            task.setEstado("Entregado");
+            document(task);
+            tasks.add(task);
+        }
+        KpiProgrammerDailyScore.Result result = KpiProgrammerDailyScore.calculate(
+                2, new int[]{1, 4, 4, 1, 1, 4}, tasks);
+        assertEquals(4, result.matching);
+        assertEquals(100, result.percent());
     }
 }

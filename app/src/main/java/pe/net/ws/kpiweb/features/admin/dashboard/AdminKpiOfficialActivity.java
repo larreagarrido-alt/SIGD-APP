@@ -854,8 +854,7 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
             if (!element.isJsonObject()) continue;
             JsonObject category = element.getAsJsonObject();
             value.append(" ").append(string(category, "categoria"))
-                    .append(" ").append(string(category, "entregadas"))
-                    .append("/").append(string(category, "meta")).append(";");
+                    .append(" ").append(string(category, "entregadas")).append(";");
         }
         return value.toString();
     }

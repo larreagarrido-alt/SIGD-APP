@@ -23,13 +23,13 @@ $week=['dias'=>$days,'turnos_programados'=>6,'turnos_exigibles'=>6];
 $daily=['dias'=>[$days[0]],'turnos_programados'=>1,'turnos_exigibles'=>1];
 $program=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
     documentedTask('Desarrollo'),documentedTask('Corrección')]];
-checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily)===62.5,
-    'Programmer category goals prevent unrelated work from automatically producing 100 percent');
-checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily,[2,2,2,1,1,2])===50.0,
-    'A published numeric goal preserves the category limits');
+checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily)===100.0,
+    'Programming uses the documented task count for the selected day');
+checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily,[2,2,2,1,1,2])===100.0,
+    'A published numeric goal controls the daily denominator');
 $otherOnly=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
     documentedTask('Corrección')]];
-checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===25.0
+checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===100.0
     && Score::programmerBreakdown($otherOnly,'2026-12-07',$daily,[1,1,1,1,1,1])['entregadas_tipo']===1,
     'A valid task from another category counts toward the daily numeric goal');
 $wednesday=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
@@ -55,6 +55,13 @@ checkScore(Score::percentage('PROGRAMACION',$pickerTime,'2026-12-09',
     ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1],
     [1,4,4,1,1,4])===50.0,
     'AM/PM picker values count; two of four Wednesday tasks give 50 percent');
+$fourKinds=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
+    documentedTask('Corrección'), documentedTask('Mejora'),
+    documentedTask('Integración / API'), documentedTask('Mantenimiento Web')]];
+checkScore(Score::percentage('PROGRAMACION',$fourKinds,'2026-12-09',
+    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1],
+    [1,4,4,1,1,4])===100.0,
+    'Four documented delivered tasks of different types fulfill Wednesday 4/4');
 $junior=['date'=>'2026-12-07','shift'=>'Mañana','biometricVerified'=>true,
     'goal'=>'PRODUCCION_AUDIOVISUAL','activities'=>[
         ['type'=>'VIDEO','status'=>'ENTREGADO'],['type'=>'VIDEO','status'=>'PENDIENTE']]];

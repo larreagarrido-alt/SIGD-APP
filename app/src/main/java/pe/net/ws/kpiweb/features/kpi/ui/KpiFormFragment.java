@@ -1266,7 +1266,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
         } else {
             tvLivePercent.setText(porcentaje + " %");
             tvLiveSummary.setText(score.matching + " de " + score.goal
-                    + " tareas válidas entregadas; se evalúan sus metas por categoría en " + FULL_DAYS[selectedDayIndex]
+                    + " tareas documentadas entregadas para " + FULL_DAYS[selectedDayIndex]
                     + (score.other > 0 ? " · " + score.other + " sin categoría válida" : "")
                     + (score.undocumented > 0 ? " · " + score.undocumented
                     + " sin proyecto, descripción u horario verificable" : ""));

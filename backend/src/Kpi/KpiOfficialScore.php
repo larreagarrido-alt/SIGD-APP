@@ -299,21 +299,14 @@ final class KpiOfficialScore
             elseif (!self::programmerDocumented($item)) $undocumented++;
             else { $done++; $counts[$category]++; }
         }
-        $categorySum=0.0; $activeCategories=0; $cappedUnits=0; $details=[];
+        $details=[];
         foreach ($counts as $category => $count) {
             if ($count===0) continue;
-            $categoryGoal=(int)($goals[$category] ?? 0);
-            if ($categoryGoal<=0) continue;
-            $categorySum+=min(100.0,$count*100.0/$categoryGoal);
-            $cappedUnits+=min($count,$categoryGoal);
-            $activeCategories++;
             $details[]=['categoria'=>self::PROGRAM_KINDS[$category+1],
-                'entregadas'=>$count,'meta'=>$categoryGoal];
+                'entregadas'=>$count];
         }
         $effectiveGoal=$goal*$eligible/$scheduled;
-        $percentage=$activeCategories===0 ? 0.0 : round(min(100.0,
-            $categorySum/$activeCategories,
-            min($done,$cappedUnits)*100.0/max(0.01,$effectiveGoal)),2);
+        $percentage=round(min(100.0,$done*100.0/max(0.01,$effectiveGoal)),2);
         return ['tipo_esperado' => 'actividades del día', 'entregadas_tipo' => $done, 'entregadas_otras' => $other,
             'entregadas_sin_sustento'=>$undocumented,
             'meta_tareas' => $effectiveGoal,'detalle_categorias'=>$details,'porcentaje'=>$percentage];
