@@ -160,7 +160,7 @@ public class KpiPdfExporter {
         paint.setColor(Color.parseColor("#94A3B8"));
         paint.setTextSize(8f);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
-        canvas.drawText("✓ Documento verificado mediante autenticación biométrica nativa (Android BiometricPrompt).", 24, pageHeight - 35, paint);
+        canvas.drawText("Documento confirmado con el método de identidad elegido por el trabajador.", 24, pageHeight - 35, paint);
         canvas.drawText("Sistema WebSite+  ·  SIGD 2026  ·  Copia de solo lectura inmutable.", 24, pageHeight - 22, paint);
 
         document.finishPage(page);

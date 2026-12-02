@@ -7,35 +7,39 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.gson.JsonObject;
 
 import java.util.concurrent.Executor;
 
 import pe.net.ws.kpiweb.R;
+import pe.net.ws.kpiweb.core.network.ApiClient;
+import pe.net.ws.kpiweb.core.network.ApiResponse;
+import pe.net.ws.kpiweb.core.session.SessionManager;
 import pe.net.ws.kpiweb.features.kpi.ui.KpiThemeManager;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 /**
- * Gestor unificado de autenticación biométrica para todos los KPIs diarios:
- * - Muestra un panel previo de selección:
- * Tipo de biométrico
- * [ Huella dactilar ] | [ Facial ]
- * + Botón activable "Recordar mi elección" para no preguntar a cada rato.
- * - Ejecuta AndroidX BiometricPrompt adaptado al tipo seleccionado (Huella o
- * Facial).
+ * Confirmación de identidad previa a la entrega KPI. Ofrece huella, rostro o
+ * la contraseña de la cuenta, verificada en el servidor.
  */
 public class KpiBiometricHelper {
 
@@ -91,11 +95,8 @@ public class KpiBiometricHelper {
     }
 
     /**
-     * Punto de entrada unificado para guardar cualquier KPI diario:
-     * Si el usuario activó "Recordar", abre directamente el método elegido (Huella
-     * o Facial).
-     * Si no, muestra el panel "Tipo de biométrico: Huella dactilar | Facial" +
-     * Switch "Recordar".
+     * Punto de entrada unificado: siempre permite elegir contraseña aunque
+     * el teléfono tenga huella o rostro configurados.
      */
     public static void authenticate(Fragment fragment, String dayTitle, BiometricCallback callback) {
         if (fragment == null || fragment.getContext() == null)
@@ -103,14 +104,8 @@ public class KpiBiometricHelper {
         Context context = fragment.requireContext();
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
 
-        boolean remembered = prefs.getBoolean(KEY_REMEMBER, false);
         String savedType = prefs.getString(KEY_TYPE, TYPE_FINGERPRINT);
-
-        if (remembered) {
-            launchSelectedBiometric(fragment, dayTitle, savedType, true, callback);
-        } else {
-            showBiometricTypeSelectorDialog(fragment, dayTitle, savedType, callback);
-        }
+        showBiometricTypeSelectorDialog(fragment, dayTitle, savedType, callback);
     }
 
     public static void clearRememberedPreference(Context context) {
@@ -153,7 +148,7 @@ public class KpiBiometricHelper {
 
         // Título centrado: Tipo de biométrico
         TextView tvTitle = new TextView(context);
-        tvTitle.setText("Tipo de biométrico");
+        tvTitle.setText("Confirma tu entrega KPI");
         tvTitle.setTextSize(17f);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         tvTitle.setTextColor(textPrimary);
@@ -200,45 +195,25 @@ public class KpiBiometricHelper {
         optionsRow.addView(btnFace);
         root.addView(optionsRow);
 
-        // Fila activable: Recordar mi elección
-        LinearLayout rememberRow = new LinearLayout(context);
-        rememberRow.setOrientation(LinearLayout.HORIZONTAL);
-        rememberRow.setGravity(Gravity.CENTER_VERTICAL);
-        rememberRow.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
-        GradientDrawable remBg = new GradientDrawable();
-        remBg.setCornerRadius(dp(context, 12));
-        remBg.setColor(isDark ? Color.parseColor("#0F172A") : Color.parseColor("#FAF5FF"));
-        remBg.setStroke(dp(context, 1), borderNeutral);
-        rememberRow.setBackground(remBg);
-        LinearLayout.LayoutParams remLp = new LinearLayout.LayoutParams(
+        // Always present the password option, including on devices with enrolled biometrics.
+
+        TextView passwordOption = new TextView(context);
+        passwordOption.setText("Usar contraseña de mi cuenta");
+        passwordOption.setTextSize(13f);
+        passwordOption.setTypeface(Typeface.DEFAULT_BOLD);
+        passwordOption.setTextColor(primaryColor);
+        passwordOption.setGravity(Gravity.CENTER);
+        passwordOption.setPadding(dp(context, 10), dp(context, 12), dp(context, 10), dp(context, 12));
+        LinearLayout.LayoutParams passwordLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        remLp.topMargin = dp(context, 14);
-        rememberRow.setLayoutParams(remLp);
-
-        LinearLayout remTexts = new LinearLayout(context);
-        remTexts.setOrientation(LinearLayout.VERTICAL);
-        remTexts.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView tvRemTitle = new TextView(context);
-        tvRemTitle.setText("Recordar tipo de biométrico");
-        tvRemTitle.setTextSize(12.5f);
-        tvRemTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        tvRemTitle.setTextColor(textPrimary);
-        remTexts.addView(tvRemTitle);
-
-        TextView tvRemDesc = new TextView(context);
-        tvRemDesc.setText("Para no volver a preguntar cada vez que guardes");
-        tvRemDesc.setTextSize(10.5f);
-        tvRemDesc.setTextColor(textSecondary);
-        remTexts.addView(tvRemDesc);
-
-        SwitchMaterial swRemember = new SwitchMaterial(context);
-        swRemember.setChecked(false);
-
-        rememberRow.addView(remTexts);
-        rememberRow.addView(swRemember);
-        rememberRow.setOnClickListener(v -> swRemember.setChecked(!swRemember.isChecked()));
-        root.addView(rememberRow);
+        passwordLp.topMargin = dp(context, 12);
+        passwordOption.setLayoutParams(passwordLp);
+        passwordOption.setBackgroundResource(R.drawable.kpi_designer_bg_day_unselected);
+        passwordOption.setOnClickListener(v -> {
+            dialog.dismiss();
+            showPasswordDialog(fragment, dayTitle, callback);
+        });
+        root.addView(passwordOption);
 
         // Botones inferiores: Cancelar | Confirmar
         LinearLayout actionsRow = new LinearLayout(context);
@@ -293,11 +268,11 @@ public class KpiBiometricHelper {
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
         btnContinue.setOnClickListener(v -> {
-            boolean rememberNow = swRemember.isChecked();
+            boolean rememberNow = false;
             context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                     .edit()
                     .putString(KEY_TYPE, selectedType[0])
-                    .putBoolean(KEY_REMEMBER, rememberNow)
+                    .putBoolean(KEY_REMEMBER, false)
                     .apply();
             dialog.dismiss();
             launchSelectedBiometric(fragment, dayTitle, selectedType[0], rememberNow, callback);
@@ -412,7 +387,8 @@ public class KpiBiometricHelper {
 
             @Override
             public void onCameraUnavailable(String message) {
-                callback.onError(-1, message);
+                clearRememberedPreference(context);
+                if (fragment.isAdded()) showBiometricTypeSelectorDialog(fragment, dayTitle, TYPE_FINGERPRINT, callback);
             }
         });
 
@@ -431,7 +407,8 @@ public class KpiBiometricHelper {
         BiometricStatus status = checkBiometricAvailability(context);
 
         if (!status.isAvailable) {
-            callback.onError(-1, status.message);
+            clearRememberedPreference(context);
+            if (fragment.isAdded()) showBiometricTypeSelectorDialog(fragment, dayTitle, TYPE_FINGERPRINT, callback);
             return;
         }
 
@@ -482,6 +459,79 @@ public class KpiBiometricHelper {
                 .build();
 
         biometricPrompt.authenticate(promptInfo);
+    }
+
+    private static void showPasswordDialog(Fragment fragment, String dayTitle, BiometricCallback callback) {
+        if (!fragment.isAdded()) return;
+        Context context = fragment.requireContext();
+        SessionManager session = new SessionManager(context);
+        if (!session.isLoggedIn() || session.getWorkerId() <= 0) {
+            callback.onError(-2, "Inicia sesión con tu cuenta para entregar el KPI.");
+            return;
+        }
+        final int userId = session.getUserId();
+        final int workerId = session.getWorkerId();
+        final String token = session.getAccessToken();
+        EditText password = new EditText(context);
+        password.setHint("Contraseña de tu cuenta");
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setSingleLine(true);
+        int padding = dp(context, 18);
+        password.setPadding(padding, dp(context, 10), padding, dp(context, 10));
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle("Confirmar entrega con contraseña")
+                .setMessage(dayTitle + "\nLa contraseña se verifica en el servidor y no se guarda en el teléfono.")
+                .setView(password)
+                .setNegativeButton("Cancelar", (d, which) -> password.setText(""))
+                .setPositiveButton("Verificar y entregar", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String entered = password.getText().toString();
+            if (entered.isEmpty()) {
+                password.setError("Escribe tu contraseña");
+                return;
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            JsonObject body = new JsonObject();
+            body.addProperty("password", entered);
+            password.setText("");
+            ApiClient.getService().confirmKpiPassword("Bearer " + token, body)
+                    .enqueue(new Callback<ApiResponse<JsonObject>>() {
+                        @Override public void onResponse(@NonNull Call<ApiResponse<JsonObject>> call,
+                                @NonNull Response<ApiResponse<JsonObject>> response) {
+                            if (response.errorBody() != null) response.errorBody().close();
+                            if (!fragment.isAdded() || !dialog.isShowing()) return;
+                            SessionManager current = new SessionManager(fragment.requireContext());
+                            if (!current.isLoggedIn() || current.getUserId() != userId
+                                    || current.getWorkerId() != workerId) {
+                                dialog.dismiss();
+                                callback.onError(-2, "La cuenta cambió. Vuelve a iniciar sesión.");
+                                return;
+                            }
+                            ApiResponse<JsonObject> envelope = response.body();
+                            JsonObject data = envelope == null ? null : envelope.getData();
+                            if (response.isSuccessful() && envelope != null && envelope.isSuccessful()
+                                    && data != null && data.has("verified") && data.get("verified").getAsBoolean()
+                                    && data.has("id_trabajador") && data.get("id_trabajador").getAsInt() == workerId) {
+                                dialog.dismiss();
+                                callback.onSuccess();
+                                return;
+                            }
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            password.setError(response.code() == 403 ? "Contraseña incorrecta"
+                                    : response.code() == 429 ? "Demasiados intentos. Espera unos minutos"
+                                    : "No se pudo verificar. Revisa la conexión e inténtalo de nuevo");
+                        }
+
+                        @Override public void onFailure(@NonNull Call<ApiResponse<JsonObject>> call,
+                                @NonNull Throwable error) {
+                            if (!fragment.isAdded() || !dialog.isShowing()) return;
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            password.setError("Sin conexión. No se entregó el KPI; inténtalo de nuevo");
+                        }
+                    });
+        }));
+        dialog.show();
     }
 
     private static int dp(Context context, int value) {

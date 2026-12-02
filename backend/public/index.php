@@ -151,6 +151,9 @@ if ($method === 'POST' && $route === '/auth/desafio') {
     \WebSitePlus\Auth\Authorization::require($session, 'kpi.entregar', (int) $session['id_trabajador']);
     (new AuthController())->requestChallenge($request, $session);
 }
+if ($method === 'POST' && $route === '/kpi/confirmar-clave') {
+    (new \WebSitePlus\Controllers\KpiFormsController())->confirmPassword($request, $authenticate());
+}
 
 // --- Rutas Protegidas de Auth ---
 if ($method === 'GET' && $route === '/auth/seguridad/dispositivos') {

@@ -1363,18 +1363,10 @@ public class KpiJuniorContainerFragment extends Fragment {
 
                     @Override
                     public void onError(int errorCode, String errorMessage) {
-                        if (errorCode == -1) {
-                            new AlertDialog.Builder(requireContext())
-                                    .setTitle("Confirmar Envío · Diseñador Jr")
-                                    .setMessage(
-                                            "¿Confirmas el envío de tu ficha de " + dayName + " (" + shiftName + ")?")
-                                    .setNegativeButton("Cancelar", null)
-                                    .setPositiveButton("Confirmar", (d, w) -> onJuniorDayVerified(dayIdx, dayName))
-                                    .show();
-                        } else {
-                            Toast.makeText(getContext(), "Verificación biométrica cancelada", Toast.LENGTH_SHORT)
-                                    .show();
-                        }
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
                     }
 
                     @Override

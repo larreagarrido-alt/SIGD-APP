@@ -14,6 +14,7 @@ import retrofit2.Call;
 import okhttp3.MultipartBody;
 
 public class TestApiService implements ApiService {
+    @Override public Call<ApiResponse<JsonObject>> confirmKpiPassword(String bearerToken, JsonObject body) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getOwnAttendance(String bearer,String month) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getAdminWellnessOverview(String bearer,String month,long campaignId,int agencyId) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getAdminWellnessParticipation(String bearer,String kind,String period,int agencyId,int cargoId) { return null; }

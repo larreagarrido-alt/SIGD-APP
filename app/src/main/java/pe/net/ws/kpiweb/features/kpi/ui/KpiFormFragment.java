@@ -964,7 +964,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
             btnSaveForm.setText("Día Futuro Bloqueado");
         } else if (isCurrentDaySent) {
             tvProgrammerReadOnlyBanner.setVisibility(View.VISIBLE);
-            tvProgrammerReadOnlyBanner.setText("🔒 Ficha de " + FULL_DAYS[selectedDayIndex] + " (" + shiftShort + ") enviada y sellada con huella (Solo lectura)");
+            tvProgrammerReadOnlyBanner.setText("🔒 Ficha de " + FULL_DAYS[selectedDayIndex] + " (" + shiftShort + ") enviada y confirmada (Solo lectura)");
             tvProgrammerReadOnlyBanner.setOnClickListener(null);
             tvProgrammerReadOnlyBanner.setClickable(false);
 
@@ -1664,11 +1664,10 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
 
                     @Override
                     public void onError(int errorCode, String errorMessage) {
-                        if (errorCode == -1) {
-                            persistProgrammerEvaluation(fecha, pct, obs);
-                        } else {
-                            Toast.makeText(getContext(), "Verificación biométrica cancelada", Toast.LENGTH_SHORT).show();
-                        }
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
                     }
 
                     @Override

@@ -671,17 +671,11 @@ public class KpiSalesContainerFragment extends Fragment {
 
             @Override
             public void onError(int errorCode, String errorMessage) {
-                if (errorCode == -1) {
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Confirmación de Cierre · Asesor de Ventas")
-                            .setMessage("Sensor biométrico no enrolado en este equipo (" + errorMessage + "). ¿Deseas confirmar y guardar la ficha KPI de " + day.getDayName() + "?")
-                            .setPositiveButton("Confirmar y Guardar", (d, w) -> saveCurrentDayData())
-                            .setNegativeButton("Cancelar", null)
-                            .show();
-                } else {
-                    Toast.makeText(getContext(), "Autenticación biométrica cancelada. Los datos siguen en borrador.", Toast.LENGTH_LONG).show();
-                }
-            }
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
+                    }
 
             @Override
             public void onFailed() {

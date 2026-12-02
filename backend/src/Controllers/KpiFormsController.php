@@ -4,6 +4,7 @@ namespace WebSitePlus\Controllers;
 
 use PDO;
 use WebSitePlus\Auth\Authorization;
+use WebSitePlus\Auth\RateLimiter;
 use WebSitePlus\Auth\LaborPolicy;
 use WebSitePlus\Auth\KpiLaborCalendar;
 use WebSitePlus\Core\Database;
@@ -20,6 +21,32 @@ final class KpiFormsController
     private const TYPES = ['VENTAS','DISENADOR','DISENADOR_JUNIOR','DISENADOR_SENIOR',
         'GERENCIA','PROGRAMACION','ADMINISTRACION','ASISTENCIA_ADMIN','CONTABILIDAD',
         'COMMUNITY','FOTOGRAFIA','TRAFFICKER','VIDEO'];
+
+    /** Confirms the current worker's account password before sealing a KPI on a device without biometrics. */
+    public function confirmPassword(Request $request, array $session): void
+    {
+        $worker = (int)($session['id_trabajador'] ?? 0);
+        $user = (int)($session['id_usuario'] ?? 0);
+        if ($worker <= 0 || $user <= 0) Response::error('Cuenta no vinculada',403,'FORBIDDEN');
+        Authorization::require($session,'kpi.entregar',$worker);
+        $password = $request->input('password');
+        if (!is_string($password) || $password === '' || strlen($password) > 1024)
+            Response::error('Escribe la contraseña de tu cuenta',422,'VALIDATION_FAILED');
+        $stmt = Database::getAttendanceConnection()->prepare('SELECT u.username,u.password
+            FROM usuarios u JOIN trabajadores t ON t.id_trabajador=u.id_trabajador
+            WHERE u.id_usuario=? AND u.id_trabajador=? AND t.estado="Activo" LIMIT 1');
+        $stmt->execute([$user,$worker]);
+        $account = $stmt->fetch(PDO::FETCH_ASSOC);
+        $username = (string)($account['username'] ?? $session['username'] ?? '');
+        $ip = $request->getIp();
+        if ($username === '' || !RateLimiter::checkLoginAttempts($username,$ip))
+            Response::error('Demasiados intentos. Vuelve a intentarlo más tarde',429,'TOO_MANY_ATTEMPTS');
+        if (!$account || !password_verify($password,(string)$account['password'])) {
+            RateLimiter::recordAttempt($username,$ip,false,'KPI_PASSWORD_INVALID');
+            Response::error('Contraseña incorrecta',403,'INVALID_CREDENTIALS');
+        }
+        Response::success(['verified'=>true,'id_trabajador'=>$worker]);
+    }
 
     /** Only mappings approved for the authenticated worker's current labor cargo. */
     public function allowed(Request $request, array $session): void

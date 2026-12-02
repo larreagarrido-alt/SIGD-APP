@@ -387,12 +387,11 @@ public class KpiDesignerReportDetailFragment extends Fragment {
 
                 @Override
                 public void onError(int errorCode, String errorMessage) {
-                    if (errorCode == -1 || errorMessage.contains("Ajustes de Seguridad") || errorMessage.contains("sensor biométrico")) {
-                        showFallbackBiometricActionsDialog(errorMessage);
-                    } else {
-                        Toast.makeText(getContext(), "Actualización biométrica cancelada", Toast.LENGTH_SHORT).show();
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
                     }
-                }
 
                 @Override
                 public void onFailed() {
@@ -412,17 +411,9 @@ public class KpiDesignerReportDetailFragment extends Fragment {
 
         new AlertDialog.Builder(requireContext())
                 .setTitle("Acciones Guardadas")
-                .setMessage("Las acciones efectuadas en la " + weekId + " han sido verificadas biométricamente y actualizadas exitosamente sin alterar los números de producción.")
+                .setMessage("Las acciones de la " + weekId + " se guardaron tras confirmar tu identidad, sin alterar los números de producción.")
                 .setPositiveButton("Aceptar", null)
                 .show();
     }
 
-    private void showFallbackBiometricActionsDialog(String message) {
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Validación de Identidad (Sandbox)")
-                .setMessage(message + "\n\n¿Deseas confirmar la actualización de acciones en el sandbox de desarrollo?")
-                .setPositiveButton("Confirmar y Guardar", (dialog, which) -> saveActionsInternal())
-                .setNegativeButton("Cancelar", null)
-                .show();
-    }
 }

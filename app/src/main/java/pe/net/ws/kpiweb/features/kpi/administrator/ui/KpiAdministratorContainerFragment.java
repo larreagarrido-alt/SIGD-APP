@@ -999,7 +999,7 @@ public class KpiAdministratorContainerFragment extends Fragment {
                 + "• Seguimientos ejecutados: " + seg + "\n"
                 + "• Reuniones / Coordinaciones: " + reu + "\n"
                 + "• Total actividades del día: " + total + "\n\n"
-                + "Al confirmar con tu huella o PIN, este día quedará bloqueado y se reflejará automáticamente en el Reporte Semanal de Administrador.";
+                + "Al confirmar tu identidad con huella, rostro o contraseña, este día quedará bloqueado y se reflejará en el Reporte Semanal de Administrador.";
 
         new AlertDialog.Builder(requireContext())
                 .setTitle("Confirmar Registro Diario · Administrador")
@@ -1017,12 +1017,11 @@ public class KpiAdministratorContainerFragment extends Fragment {
 
                                 @Override
                                 public void onError(int errorCode, String errorMessage) {
-                                    if (errorCode == -1) {
-                                        commitDaySave(rec);
-                                    } else {
-                                        Toast.makeText(getContext(), "Verificación biométrica cancelada", Toast.LENGTH_SHORT).show();
-                                    }
-                                }
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
+                    }
 
                                 @Override
                                 public void onFailed() {

@@ -931,17 +931,11 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
 
             @Override
             public void onError(int errorCode, String errorMessage) {
-                if (errorCode == -1) {
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Confirmar Envío · Gerente General")
-                            .setMessage("¿Confirmas el envío de Gestión y Supervisión de " + dayName + "?")
-                            .setNegativeButton("Cancelar", null)
-                            .setPositiveButton("Confirmar", (d, w) -> onManagerDayBiometricConfirmed())
-                            .show();
-                } else {
-                    Toast.makeText(getContext(), "Verificación biométrica cancelada", Toast.LENGTH_SHORT).show();
-                }
-            }
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
+                    }
 
             @Override
             public void onFailed() {

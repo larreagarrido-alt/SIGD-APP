@@ -221,6 +221,15 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  check(($login['data']['worker']['codigo_trabajador'] ?? null)==='WS-9012'
        && ($profile['data']['worker']['codigo_trabajador'] ?? null)==='WS-9012',
        'login and profile expose the assigned worker code, not the numeric database ID');
+ check(api('/kpi/confirmar-clave',['password'=>'Synthetic-only-123!'])['code']===401,
+       'KPI password confirmation requires an authenticated account');
+ check(api('/kpi/confirmar-clave',['password'=>'wrong'],$token)['code']===403,
+       'KPI confirmation rejects a wrong account password');
+ $confirmedPassword=api('/kpi/confirmar-clave',['password'=>'Synthetic-only-123!'],$token);
+ check($confirmedPassword['code']===200
+       && ($confirmedPassword['data']['verified']??false)===true
+       && (int)($confirmedPassword['data']['id_trabajador']??0)===1,
+       'KPI confirmation accepts only the current worker account password');
  check(in_array('kpi.ver',$profile['data']['permissions'] ?? [],true)
        && !in_array('dashboard.admin',$profile['data']['permissions'] ?? [],true),
        'HTTP effective permissions are resolved from the existing identity');

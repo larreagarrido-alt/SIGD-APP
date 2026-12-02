@@ -872,7 +872,7 @@ public class KpiVideographerContainerFragment extends Fragment {
                         + "• Videos Editados: " + e + "\n"
                         + "• Ajustes / Correcciones: " + a + "\n"
                         + "• Total Actividades: " + total + "\n\n"
-                        + "Al confirmar con huella/credencial, este día quedará bloqueado en modo lectura.")
+                        + "Al confirmar con huella, rostro o contraseña, este día quedará bloqueado en modo lectura.")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Autenticar y Bloquear", (dialog, which) ->
                         KpiBiometricHelper.authenticate(
@@ -886,12 +886,11 @@ public class KpiVideographerContainerFragment extends Fragment {
 
                                     @Override
                                     public void onError(int errorCode, String errorMessage) {
-                                        if (errorCode == -1) {
-                                            commitDaySave(current, g, e, a, obs);
-                                        } else {
-                                            Toast.makeText(getContext(), "Verificación biométrica cancelada", Toast.LENGTH_SHORT).show();
-                                        }
-                                    }
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
+                    }
 
                                     @Override
                                     public void onFailed() {

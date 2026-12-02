@@ -383,7 +383,7 @@ public class KpiDesignerFormFragment extends Fragment {
 
         containerDayLockBanner.setVisibility(View.VISIBLE);
         tvLockBannerTitle.setText("✓ " + record.getDayOfWeek() + " confirmado y bloqueado");
-        tvLockBannerSubtitle.setText("Registro diario validado con biometría (modo solo lectura).");
+        tvLockBannerSubtitle.setText("Registro diario confirmado (modo solo lectura).");
         containerDayLockBanner.setOnClickListener(null);
 
         tvFormModality.setText(record.getModality());
@@ -738,12 +738,11 @@ public class KpiDesignerFormFragment extends Fragment {
 
             @Override
             public void onError(int errorCode, String errorMessage) {
-                if (errorCode == -1 || errorMessage.contains("Ajustes de Seguridad") || errorMessage.contains("sensor biométrico")) {
-                    showFallbackBiometricDialog(errorMessage);
-                } else {
-                    Toast.makeText(getContext(), "Verificación biométrica cancelada", Toast.LENGTH_SHORT).show();
-                }
-            }
+                        if (isAdded()) Toast.makeText(getContext(),
+                                errorMessage == null || errorMessage.isEmpty()
+                                        ? "No se confirmó la identidad. La ficha sigue en borrador." : errorMessage,
+                                Toast.LENGTH_LONG).show();
+                    }
 
             @Override
             public void onFailed() {
@@ -839,15 +838,6 @@ public class KpiDesignerFormFragment extends Fragment {
             loadCalendarDate(currentSelectedCalendar);
             scrollToTop();
         }
-    }
-
-    private void showFallbackBiometricDialog(String message) {
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Validación de Identidad")
-                .setMessage(message + "\n\n¿Deseas confirmar tu identidad y enviar tu KPI?")
-                .setPositiveButton("Confirmar y Enviar", (dialog, which) -> finalizeDayAndAdvance())
-                .setNegativeButton("Cancelar", null)
-                .show();
     }
 
     private String capitalize(String str) {

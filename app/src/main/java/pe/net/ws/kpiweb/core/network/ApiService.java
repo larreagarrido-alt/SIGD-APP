@@ -143,6 +143,9 @@ public interface ApiService {
     @POST("kpi/formularios/sync")
     Call<ApiResponse<JsonObject>> syncKpiForms(@Header("Authorization") String bearerToken,
                                                @Body JsonObject batch);
+    @POST("kpi/confirmar-clave")
+    Call<ApiResponse<JsonObject>> confirmKpiPassword(@Header("Authorization") String bearerToken,
+                                                     @Body JsonObject body);
     @GET("kpi/formularios")
     Call<ApiResponse<JsonObject>> getKpiForms(@Header("Authorization") String bearerToken,
                                               @Query("tipo_formulario") String formType);
