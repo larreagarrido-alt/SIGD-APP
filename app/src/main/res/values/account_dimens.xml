@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Responsive dimensions for Mi cuenta profile hero — compact screens (< 360dp width) -->
+<resources>
+    <dimen name="account_hero_pad_h">16dp</dimen>
+    <dimen name="account_hero_pad_v">18dp</dimen>
+    <dimen name="account_hero_avatar_outer">86dp</dimen>
+    <dimen name="account_hero_avatar_ring_pad">5dp</dimen>
+    <dimen name="account_hero_avatar_text">28sp</dimen>
+    <dimen name="account_hero_name_text">19sp</dimen>
+    <dimen name="account_hero_name_line_spacing">3dp</dimen>
+    <dimen name="account_hero_text_margin_h">4dp</dimen>
+    <dimen name="account_hero_job_text">13sp</dimen>
+    <dimen name="account_hero_badge_text">11.5sp</dimen>
+    <dimen name="account_hero_info_text">11.5sp</dimen>
+</resources>

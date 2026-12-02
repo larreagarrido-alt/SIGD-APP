@@ -304,17 +304,27 @@ final class KpiController
             if ($coverage['incidencias']>0) throw new \WebSitePlus\Core\HttpException('Hay faltas pendientes de revision en Asistencias',409,'ATTENDANCE_REVIEW_REQUIRED');
             if ($coverage['turnos_programados']===0) throw new \WebSitePlus\Core\HttpException('No hay turnos programados verificables',409,'CALENDAR_UNAVAILABLE');
             if ($coverage['turnos_exigibles']===0) throw new \WebSitePlus\Core\HttpException('El periodo no tiene turnos KPI exigibles',409,'KPI_NOT_REQUIRED');
-            $metric=$pdo->prepare('SELECT tipo_metrica FROM wp_kpi_definiciones WHERE id_kpi=?');
+            $metric=$pdo->prepare('SELECT codigo,tipo_metrica FROM wp_kpi_definiciones WHERE id_kpi=?');
             $metric->execute([(int)$eval['id_kpi']]);
+            $definition=$metric->fetch(PDO::FETCH_ASSOC);
+            if (!$definition) throw new \WebSitePlus\Core\HttpException('Indicador KPI no disponible',409,'KPI_UNAVAILABLE');
+            // Official form KPIs must originate from the server-calculated report review.
+            // The legacy numeric submission endpoint must not award points for them.
+            if (str_starts_with((string)$definition['codigo'], 'SIGD-OFICIAL-CARGO-') && !$linked)
+                throw new \WebSitePlus\Core\HttpException('El KPI oficial requiere un formulario revisado',409,'FORM_REVIEW_REQUIRED');
             \WebSitePlus\Auth\PointsLock::acquire($pdo, (int) $eval['id_trabajador']);
             $meta = (float) $eval['meta_snapshot'];
-            if ($metric->fetchColumn()==='NUMERICO' && $meta>0)
+            if ($definition['tipo_metrica']==='NUMERICO' && $meta>0)
                 $meta=max(0.01,round($meta*$coverage['turnos_exigibles']/$coverage['turnos_programados'],2));
             $valor = (float) $eval['valor_reportado'];
             // Calcular porcentaje en el servidor
-            $pctCumplimiento = ($meta > 0) ? min(150.00, round(($valor / $meta) * 100, 2)) : 100.00;
+            $pctCumplimiento = ($meta > 0) ? min(100.00, max(0.00, round(($valor / $meta) * 100, 2))) : 100.00;
             $puntosOtorgados = ($nuevoEstado === 'Aprobado')
                 ? \WebSitePlus\Kpi\KpiPointsPolicy::forPercentage($pctCumplimiento) : 0;
+            $managerAccount=Database::getAttendanceConnection()->prepare(
+                'SELECT 1 FROM usuarios WHERE id_trabajador=? AND id_rol=1 LIMIT 1');
+            $managerAccount->execute([(int)$eval['id_trabajador']]);
+            if ($managerAccount->fetchColumn()) $puntosOtorgados=0;
 
             // Actualizar evaluación
             $upd = $pdo->prepare('
@@ -365,7 +375,23 @@ final class KpiController
                 VALUES (?, ?, ?, "Calificacion por supervisor", ?, ?, NOW())
             ');
             $stRev->execute([$evalId, $eval['estado'], $nuevoEstado, $observaciones, $session['id_usuario']]);
+            $notice=$pdo->prepare('INSERT INTO wp_notificaciones
+                (id_trabajador,tipo,titulo,mensaje,referencia_tipo,referencia_id)
+                VALUES (?,"KPI_REVISADO",?,?,"kpi_evaluacion",?)');
+            $notice->execute([(int)$eval['id_trabajador'],
+                $nuevoEstado==='Aprobado' ? 'Tu evaluación KPI fue aprobada' : 'Tu evaluación KPI requiere correcciones',
+                $nuevoEstado==='Aprobado'
+                    ? 'Tu evaluación fue validada. Consulta el resultado en Mis KPI.'
+                    : 'Revisa la observación del supervisor en Mis KPI.', $evalId]);
         });
+
+        try {
+            $notice = Database::getConnection()->prepare('SELECT id_notificacion FROM wp_notificaciones
+                WHERE referencia_tipo="kpi_evaluacion" AND referencia_id=? AND id_trabajador=?
+                ORDER BY id_notificacion DESC LIMIT 1');
+            $notice->execute([$evalId, (int)$eval['id_trabajador']]);
+            \WebSitePlus\Push\FcmPushService::dispatchIds([(int)$notice->fetchColumn()]);
+        } catch (\Throwable $e) { error_log('SIGD FCM dispatch unavailable after KPI review'); }
 
         AuditService::log('kpi', 'evaluacion_calificada', 'EXITO', (int) $session['id_usuario'], $session['username'], (int) $eval['id_trabajador'], 'wp_kpi_evaluaciones', $evalId, ['estado' => $nuevoEstado]);
 

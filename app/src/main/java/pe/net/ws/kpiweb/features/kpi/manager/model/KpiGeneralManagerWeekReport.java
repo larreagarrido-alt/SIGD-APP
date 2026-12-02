@@ -32,8 +32,8 @@ public class KpiGeneralManagerWeekReport implements Serializable {
     private String improvementPlan = "";
 
     // Totales semanales de resumen (Sección 3)
-    private int weeklyIndicatorsReviewed = 18;
-    private int weeklyIssuesResolved = 11;
+    private int weeklyIndicatorsReviewed = 0;
+    private int weeklyIssuesResolved = 0;
 
     public KpiGeneralManagerWeekReport() {
     }

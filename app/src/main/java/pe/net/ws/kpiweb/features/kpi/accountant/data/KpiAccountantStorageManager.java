@@ -29,8 +29,8 @@ public class KpiAccountantStorageManager {
 
     private static final String PREF_NAME = "kpi_accountant_storage_v1";
     private static final String KEY_WEEKS_DATA = "kpi_acc_weeks_json";
-    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
     private static final String KEY_CURRENT_WEEK_ID = "kpi_acc_current_week_id";
+    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
 
     public static final String[] DAY_NAMES = {
             "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"
@@ -50,12 +50,12 @@ public class KpiAccountantStorageManager {
     };
 
     public static final String[] DEFAULT_GOAL_LABELS = {
-            "≥ 20 comprobantes",
-            "1 conciliación",
-            "≥ 10 registros",
-            "1 reporte",
-            "1 declaración\n(según cronograma)",
-            "1 validación\n(semanal)"
+            "≥ 45",
+            "≥ 17",
+            "≥ 24",
+            "≥ 12",
+            "≥ 8",
+            "≥ 12"
     };
 
     public static final int[] DEFAULT_DAILY_EXPECTED_TOTALS = {
@@ -83,8 +83,8 @@ public class KpiAccountantStorageManager {
     public static synchronized KpiAccountantStorageManager getInstance(Context context) {
         int userId = new pe.net.ws.kpiweb.core.session.SessionManager(context).getUserId();
         if (instance == null || instanceUserId != userId) {
-            instance = new KpiAccountantStorageManager(context);
             instanceUserId = userId;
+            instance = new KpiAccountantStorageManager(context);
         }
         return instance;
     }
@@ -138,15 +138,19 @@ public class KpiAccountantStorageManager {
             activeReport.setStatus("En curso");
             activeReport.setMorningShift(true);
             activeReport.setOtherActivitiesChecked(false);
-            activeReport.setGeneralObservations(
-                    ""
-            );
+            activeReport.setGeneralObservations("");
 
             Map<String, KpiAccountantWeekReport> reordered = new LinkedHashMap<>();
             reordered.put(realWeekId, activeReport);
             reordered.putAll(weekStore);
             weekStore.clear();
             weekStore.putAll(reordered);
+        } else {
+            KpiAccountantWeekReport existing = weekStore.get(realWeekId);
+            if (existing != null && existing.getGeneralObservations() != null
+                    && existing.getGeneralObservations().contains("Se cumplió con el registro contable")) {
+                existing.setGeneralObservations("");
+            }
         }
 
         prefs.edit().putString(KEY_CURRENT_WEEK_ID, realWeekId).apply();
@@ -284,7 +288,6 @@ public class KpiAccountantStorageManager {
             current.setGeneralObservations(generalObservations.trim());
         }
         saveToPrefs();
-            syncCurrentWeek();
     }
 
     public synchronized void markCurrentWeekSubmitted() {
@@ -292,20 +295,19 @@ public class KpiAccountantStorageManager {
         if (current != null) {
             current.setStatus("Enviado ✓");
             saveToPrefs();
-            syncCurrentWeek();
         }
     }
 
     private void loadFromPrefs() {
+        weekStore.clear();
         String fullJson = prefs.getString(KEY_FULL_WEEKS, null);
         if (fullJson != null) {
             try {
                 java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, KpiAccountantWeekReport>>() {}.getType();
                 Map<String, KpiAccountantWeekReport> full = new com.google.gson.Gson().fromJson(fullJson, type);
                 if (full != null) { weekStore.clear(); weekStore.putAll(full); return; }
-            } catch (RuntimeException ignored) { /* Preserve the legacy readable format. */ }
+            } catch (RuntimeException ignored) { /* Preserve legacy format. */ }
         }
-        weekStore.clear();
         String json = prefs.getString(KEY_WEEKS_DATA, null);
         if (json == null || json.trim().isEmpty()) return;
         try {
@@ -389,8 +391,9 @@ public class KpiAccountantStorageManager {
         } catch (JSONException ignored) {
         }
     }
+
     private void syncCurrentWeek() {
-        var week = getCurrentWeek();
+        KpiAccountantWeekReport week = getCurrentWeek();
         if (week != null) pe.net.ws.kpiweb.features.kpi.sync.KpiFormSyncManager.enqueue(
                 appContext, "CONTABILIDAD", week.getWeekId(), week);
     }
@@ -405,6 +408,4 @@ public class KpiAccountantStorageManager {
         saveToPrefs();
         return true;
     }
-
 }
-

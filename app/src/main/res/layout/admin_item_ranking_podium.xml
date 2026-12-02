@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/podium_card_root"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
@@ -14,7 +15,7 @@
     android:paddingEnd="8dp"
     android:paddingBottom="12dp">
 
-    <!-- Medalla vectorial + puesto -->
+    <!-- Corona / Medalla vectorial + puesto -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -23,8 +24,8 @@
 
         <ImageView
             android:id="@+id/podium_medal_icon"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:contentDescription="@null"
             android:src="@drawable/admin_ic_medal" />
 
@@ -34,22 +35,37 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:text="#1"
-            android:textColor="#F2C36D"
-            android:textSize="12sp"
+            android:textColor="@color/sigd_award_gold"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Avatar circular con iniciales -->
-    <TextView
-        android:id="@+id/podium_avatar"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginTop="9dp"
-        android:gravity="center"
-        android:text="AM"
-        android:textColor="@android:color/white"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+    <!-- Avatar circular con foto real + fallback iniciales -->
+    <FrameLayout
+        android:id="@+id/podium_avatar_frame"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:clipToOutline="true">
+
+        <ImageView
+            android:id="@+id/podium_photo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/podium_avatar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="AM"
+            android:textColor="@android:color/white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </FrameLayout>
 
     <!-- Nombre -->
     <TextView
@@ -61,7 +77,7 @@
         android:gravity="center"
         android:lineSpacingExtra="1dp"
         android:maxLines="2"
-        android:textColor="@color/admin_text_primary"
+        android:textColor="@color/sigd_award_text_primary"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -71,7 +87,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="@color/admin_status_delivered"
+        android:textColor="@color/sigd_award_mint"
         android:textSize="12.5sp"
         android:textStyle="bold" />
 
@@ -81,6 +97,41 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:textColor="@color/admin_text_secondary"
+        android:textColor="@color/sigd_award_text_secondary"
         android:textSize="11sp" />
+
+    <!-- Indicador de premio real registrado (oculto si no ganó premio) -->
+    <LinearLayout
+        android:id="@+id/podium_award_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="7dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="7dp"
+        android:paddingBottom="3dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:contentDescription="@null"
+            android:src="@drawable/collab_ic_gift"
+            app:tint="@color/sigd_award_gold" />
+
+        <TextView
+            android:id="@+id/podium_award_badge_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:maxLines="1"
+            android:text="Premio"
+            android:textColor="@color/sigd_award_gold"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

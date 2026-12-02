@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Circular violet contour ring around the user's profile photograph (Light & Dark aware) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/collab_bg_surface" />
+    <stroke
+        android:width="2.5dp"
+        android:color="@color/admin_purple_highlight" />
+</shape>

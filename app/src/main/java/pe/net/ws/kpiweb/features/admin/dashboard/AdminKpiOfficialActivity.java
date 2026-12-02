@@ -49,6 +49,8 @@ import retrofit2.Response;
  */
 public final class AdminKpiOfficialActivity extends AppCompatActivity {
     public static final String EXTRA_REPORTS_CENTER = "reports_center";
+    public static final String EXTRA_RECEIVED_DATE = "received_date";
+    public static final String EXTRA_EVALUATION_STATE = "evaluation_state";
     private static final int REPORT_PREVIEW_LIMIT = 3;
 
     private TextView periodValue, periodBadge, periodDetail, closeCardStatus;
@@ -72,6 +74,8 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
     private boolean showingAllReports = false;
     private boolean closingMonth = false;
     private boolean reportsCenter = false;
+    private String receivedDateFilter = "";
+    private String evaluationStateFilter = "";
 
     private Call<ApiResponse<JsonObject>> definitionsCall;
     private Call<ApiResponse<JsonObject>> reportsCall;
@@ -135,6 +139,12 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
         reportsToggleIcon = findViewById(R.id.kpi_reports_toggle_icon);
 
         reportsCenter = getIntent().getBooleanExtra(EXTRA_REPORTS_CENTER, false);
+        receivedDateFilter = getIntent().getStringExtra(EXTRA_RECEIVED_DATE);
+        if (receivedDateFilter == null || !receivedDateFilter.matches("\\d{4}-\\d{2}-\\d{2}"))
+            receivedDateFilter = "";
+        evaluationStateFilter = getIntent().getStringExtra(EXTRA_EVALUATION_STATE);
+        if (!"Pendiente".equals(evaluationStateFilter) && !"Vencido".equals(evaluationStateFilter))
+            evaluationStateFilter = "";
         showingAllReports = reportsCenter;
         reportAdapter = new AdminKpiReportAdapter(this::openReceivedReport);
         reportsRecycler.setLayoutManager(new LinearLayoutManager(this));
@@ -170,7 +180,9 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
             TextView heading = findViewById(R.id.kpi_official_heading);
             heading.setText("Reportes recibidos");
             ((TextView) findViewById(R.id.kpi_official_header_subtitle))
-                    .setText("Consulta el estado y abre cada formulario");
+                    .setText(!receivedDateFilter.isEmpty() ? "Recibidos el " + receivedDateFilter
+                            : !evaluationStateFilter.isEmpty() ? "Evaluaciones " + evaluationStateFilter.toLowerCase()
+                            : "Consulta el estado y abre cada formulario");
             ((android.widget.ImageView) findViewById(R.id.kpi_official_header_icon))
                     .setImageResource(R.drawable.admin_ic_reports);
             findViewById(R.id.kpi_official_header_card)
@@ -404,13 +416,18 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
         String query = reportsSearch != null ? reportsSearch.getText().toString().trim() : "";
         List<JsonObject> filtered = new ArrayList<>();
         for (JsonObject item : allReports) {
+            if ((!receivedDateFilter.isEmpty()
+                    && !AdminKpiOfficialFormatter.safeString(item, "actualizado_en").startsWith(receivedDateFilter))
+                    || (!evaluationStateFilter.isEmpty()
+                    && !evaluationStateFilter.equals(AdminKpiOfficialFormatter.safeString(item, "estado_evaluacion"))))
+                continue;
             if (AdminKpiOfficialFormatter.matchesReportQuery(item, query)) {
                 filtered.add(item);
             }
         }
 
         if (query.isEmpty()) {
-            reportsCount.setText(String.valueOf(allReports.size()));
+            reportsCount.setText(String.valueOf(filtered.size()));
         } else {
             reportsCount.setText(filtered.size() + " de " + allReports.size());
         }
@@ -426,7 +443,9 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                     reportsEmptySubtitle.setText("No hay formularios recibidos para revisar.");
                 } else {
                     reportsEmptyTitle.setText("Sin coincidencias");
-                    reportsEmptySubtitle.setText("No se encontraron reportes que coincidan con \"" + query + "\".");
+                    reportsEmptySubtitle.setText(query.isEmpty()
+                            ? "No hay formularios para este día o estado en la lista recibida."
+                            : "No se encontraron reportes que coincidan con \"" + query + "\".");
                 }
             }
             return;
@@ -494,8 +513,18 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                 String estimated = string(report, "porcentaje_estimado");
                 String percent = estimated.isEmpty()
                         ? string(report, "porcentaje_cumplimiento") : estimated;
+                String detail = "";
+                if (report.has("detalle_calculo") && report.get("detalle_calculo").isJsonObject()) {
+                    JsonObject breakdown = report.getAsJsonObject("detalle_calculo");
+                    detail = string(breakdown, "entregadas_tipo") + " de "
+                            + string(breakdown, "meta_tareas") + " tareas de tipo "
+                            + string(breakdown, "tipo_esperado") + " entregadas";
+                    int other = number(breakdown, "entregadas_otras");
+                    if (other > 0) detail += "; " + other + " de otro tipo no suman a esta meta";
+                }
+                final String calculationDetail = detail;
                 if (worker > 0) pe.net.ws.kpiweb.features.kpi.ui.KpiServerReportBrowser
-                        .show(this, worker, reportId, percent, () -> decideReport(report));
+                        .show(this, worker, reportId, percent, calculationDetail, () -> decideReport(report));
                 return;
             }
         }
@@ -573,9 +602,17 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
 
     private void closeMonth() {
         if (closingMonth) return;
-        form("Cerrar ranking mensual", new String[]{"Mes concluido YYYY-MM"}, fields -> {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.add(java.util.Calendar.MONTH, -1);
+        String defaultPeriod = String.format(java.util.Locale.US, "%04d-%02d",
+                cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1);
+        form("Cerrar ranking mensual", new String[]{"Mes concluido YYYY-MM (ej. " + defaultPeriod + ")"}, fields -> {
             String period = fields[0].getText().toString().trim();
-            showCloseConfirmModal(period);
+            if (period.isEmpty()) period = defaultPeriod;
+            AdminMonthlyClosePreviewDialog.show(this, period, () -> {
+                showFeedback("Cierre mensual oficial procesado correctamente.");
+                refresh();
+            });
         });
     }
 

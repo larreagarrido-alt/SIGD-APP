@@ -261,7 +261,7 @@ final class KpiOfficialAdminController
         $effectiveMeta=$row['tipo_metrica']==='PORCENTAJE' ? (float)$row['meta_esperada']
             : max(0.01,round((float)$row['meta_esperada']
                 *$coverage['turnos_exigibles']/$coverage['turnos_programados'],2));
-        $percentage=min(150.0,round($value/$effectiveMeta*100,2));
+        $percentage=min(100.0,round($value/$effectiveMeta*100,2));
         $scoreBreakdown=$row['tipo_formulario']==='PROGRAMACION'
             ? KpiOfficialScore::programmerBreakdown($payload,$day,$coverage,$goals) : null;
         $projectedPoints=KpiPointsPolicy::forPercentage($percentage);
@@ -336,77 +336,29 @@ final class KpiOfficialAdminController
         Response::success(['id_politica'=>(int)$db->lastInsertId(),'periodo_clave'=>$month]);
     }
 
+    /** GET /api/v1/ranking/cierres/vista-previa?periodo_clave=YYYY-MM — Dry-run preview (zero writes, zero notices). */
+    public function previewClose(Request $request, array $session): void
+    {
+        Authorization::require($session, 'ranking.cerrar');
+        $month = (string)($request->getQuery('periodo_clave') ?? date('Y-m', strtotime('first day of last month')));
+        $preview = \WebSitePlus\Services\MonthlyAwardEngine::preview($month);
+        Response::success($preview);
+    }
+
     public function close(Request $request, array $session): void
     {
-        Authorization::require($session,'ranking.cerrar');
-        $month=(string)$request->input('periodo_clave','');
-        if (!self::month($month)) self::denied('Mes invalido');
-        if ($month>=date('Y-m')) self::denied('Solo puede cerrarse un mes concluido');
-        $result=Database::transaction(function(PDO $db) use($month,$session): array {
-            $p=$db->prepare('SELECT * FROM wp_ranking_politicas WHERE periodo_clave=? FOR UPDATE');
-            $p->execute([$month]); $policy=$p->fetch(PDO::FETCH_ASSOC);
-            if (!$policy || !(int)$policy['comparacion_cargos_aprobada']) self::denied('Falta aprobar la regla de comparacion entre cargos',409);
-            $existing=$db->prepare('SELECT 1 FROM wp_ranking_cierres WHERE periodo_clave=?');
-            $existing->execute([$month]); if ($existing->fetchColumn()) self::denied('Mes ya cerrado',409);
-            $rows=$db->prepare('SELECT e.id_evaluacion,e.id_trabajador,e.estado,e.porcentaje_cumplimiento,
-                e.puntos_otorgados,e.peso_snapshot,e.fecha_calificacion,v.sources_ok,v.cargo_del_reporte
-                FROM wp_kpi_evaluaciones e JOIN (
-                    SELECT l.id_evaluacion,MIN(l.payload_sha256=f.payload_sha256) AS sources_ok,
-                           MIN(f.id_cargo) AS cargo_del_reporte
-                    FROM wp_kpi_reporte_evaluaciones l
-                    JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
-                    GROUP BY l.id_evaluacion
-                ) v ON v.id_evaluacion=e.id_evaluacion
-                WHERE e.fecha_limite>=? AND e.fecha_limite<? ORDER BY e.id_trabajador,e.id_evaluacion FOR UPDATE');
-            $rows->execute([$month.'-01 00:00:00',date('Y-m-d 00:00:00',strtotime($month.'-01 +1 month'))]);
-            $evaluations=$rows->fetchAll(PDO::FETCH_ASSOC);
-            if (!$evaluations) self::denied('No existen evaluaciones oficiales vinculadas a reportes',409);
-            $persons=[];
-            $approvedCount=0;
-            foreach ($evaluations as $e) {
-                // Gerencia conserva su evaluación propia, pero no condiciona el ranking del equipo.
-                if ((int)$e['cargo_del_reporte']===1) continue;
-                // Un reporte observado no genera puntos y no impide cerrar el mes.
-                if ($e['estado']==='Observado') continue;
-                if ($e['estado']!=='Aprobado' || $e['porcentaje_cumplimiento']===null || $e['puntos_otorgados']===null
-                    || $e['fecha_calificacion']===null || !(int)$e['sources_ok'])
-                    self::denied('Hay evaluaciones pendientes o reportes modificados',409);
-                $approvedCount++;
-                $worker=(int)$e['id_trabajador'];
-                $weight=(float)$e['peso_snapshot'];
-                if ($weight<=0) self::denied('Peso no valido',409);
-                $persons[$worker]??=['weight'=>0.0,'weighted'=>0.0,'points'=>0,'count'=>0];
-                $persons[$worker]['weight']+=$weight;
-                $persons[$worker]['weighted']+=$weight*(float)$e['porcentaje_cumplimiento'];
-                $persons[$worker]['points']+=(int)$e['puntos_otorgados'];
-                $persons[$worker]['count']++;
-            }
-            $rank=[];
-            foreach ($persons as $worker=>$v) $rank[]=['worker'=>$worker,'percent'=>round($v['weighted']/$v['weight'],2),
-                'points'=>$v['points'],'count'=>$v['count']];
-            // Un mes con solo evaluaciones de Gerencia se cierra sin participantes.
-            // Gerencia conserva su evaluación, pero nunca ocupa un puesto.
-            usort($rank,fn($a,$b)=>$b['percent']<=>$a['percent'] ?: $b['points']<=>$a['points'] ?: $a['worker']<=>$b['worker']);
-            $digest=hash('sha256',json_encode($evaluations,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
-            $c=$db->prepare('INSERT INTO wp_ranking_cierres
-                (periodo_clave,id_politica,evaluaciones_aprobadas,participantes,origen_sha256,cerrado_por)
-                VALUES (?,?,?,?,?,?)');
-            $c->execute([$month,(int)$policy['id_politica'],$approvedCount,count($rank),$digest,(int)$session['id_usuario']]);
-            $insert=$db->prepare('INSERT INTO wp_ranking_historico
-                (periodo_tipo,periodo_clave,id_trabajador,puntos_kpi_periodo,porcentaje_cumplimiento,
-                 kpis_asignados,kpis_aprobados,puesto,medalla,cerrado_por) VALUES ("MENSUAL",?,?,?,?,?,?,?,?,?)');
-            $previous=null; $position=0;
-            foreach ($rank as $index=>$r) {
-                $key=$r['percent'].':'.$r['points'];
-                if ($key!==$previous) $position=$index+1;
-                $previous=$key;
-                $medal=match($position){1=>'ORO',2=>'PLATA',3=>'BRONCE',default=>'NINGUNA'};
-                $insert->execute([$month,$r['worker'],$r['points'],$r['percent'],$r['count'],$r['count'],
-                    $position,$medal,(int)$session['id_usuario']]);
-            }
-            return ['periodo_clave'=>$month,'participantes'=>count($rank),'evaluaciones_aprobadas'=>$approvedCount,
-                'origen_sha256'=>$digest];
-        });
+        Authorization::require($session, 'ranking.cerrar');
+        $month = (string)$request->input('periodo_clave', '');
+        $body = $request->getBody();
+        $tieResolutions = isset($body['resoluciones_empate']) && is_array($body['resoluciones_empate'])
+            ? $body['resoluciones_empate']
+            : [];
+        $result = \WebSitePlus\Services\MonthlyAwardEngine::executeClose(
+            $month,
+            (int)$session['id_usuario'],
+            $tieResolutions,
+            false
+        );
         Response::success($result);
     }
 

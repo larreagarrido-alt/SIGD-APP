@@ -73,6 +73,12 @@ return [
         'max_image_bytes' => 5242880, // 5 MB; PHP upload_max_filesize/post_max_size must also permit this.
     ],
 
+    'push' => [
+        'project_id' => 'sigd-88eb2',
+        // Este JSON privado va fuera de public_html y nunca se guarda en GitHub.
+        'service_account_path' => __DIR__ . '/firebase-service-account.json',
+    ],
+
     // Proveedor de Inteligencia Artificial (futuro chatbot)
     'ai_provider' => [
         'enabled'      => false,

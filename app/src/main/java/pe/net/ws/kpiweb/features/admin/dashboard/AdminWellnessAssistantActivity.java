@@ -1,5 +1,6 @@
 package pe.net.ws.kpiweb.features.admin.dashboard;
 
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -19,6 +20,11 @@ import android.widget.TextView;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import pe.net.ws.kpiweb.features.collaborator.wellness.WellnessConversationEngine;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -48,6 +54,9 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
     public static final String EXTRA_INITIAL_QUESTION = "extra_initial_question";
 
     private final List<Call<ApiResponse<JsonObject>>> activeCalls = new ArrayList<>();
+    private WellnessConversationEngine engine;
+    private String historyScopeKey;
+    private String displayName = "";
 
     private ScrollView scrollView;
     private LinearLayout messagesContainer;
@@ -65,11 +74,22 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
         pe.net.ws.kpiweb.features.collaborator.common.CollaboratorThemeHelper.applySavedTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.admin_activity_wellness_assistant);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         pe.net.ws.kpiweb.features.collaborator.common.CollaboratorThemeHelper.setupSystemBars(this);
 
-        SessionManager session = new SessionManager(this);
-        token = session.getBearerToken();
-        userId = session.getUserId();
+        View rootView = findViewById(R.id.admin_assistant_root);
+        if (rootView != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                if (ime.bottom > 0 && scrollView != null) {
+                    scrollToBottom();
+                }
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(rootView);
+        }
 
         scrollView = findViewById(R.id.assistant_scroll);
         messagesContainer = findViewById(R.id.assistant_messages_container);
@@ -78,6 +98,8 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
         sendBtn = findViewById(R.id.assistant_btn_send);
 
         findViewById(R.id.assistant_btn_back).setOnClickListener(v -> finish());
+        View btnMenu = findViewById(R.id.admin_assistant_btn_clear);
+        if (btnMenu != null) btnMenu.setOnClickListener(v -> showChatOptionsDialog());
         sendBtn.setOnClickListener(v -> sendTypedQuestion());
         inputField.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
@@ -87,9 +109,7 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
             return false;
         });
 
-        // Mensaje de bienvenida del Asistente SIGD
-        addAssistantMessage(AssistantRole.ADMIN.welcomeMessage, null, false);
-        renderSuggestedQuestions();
+        bindAuthenticatedAccount();
 
         AdminTypography.apply(this, findViewById(android.R.id.content));
 
@@ -99,9 +119,176 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
         }
     }
 
-    private void renderSuggestedQuestions() {
+    @Override
+    protected void onResume() {
+        super.onResume();
+        pe.net.ws.kpiweb.features.collaborator.common.CollaboratorThemeHelper.setupSystemBars(this);
+        if (!sameAccount()) {
+            SessionManager s = new SessionManager(this);
+            if (!s.isLoggedIn() || s.getUserId() <= 0) {
+                finish();
+                return;
+            }
+            bindAuthenticatedAccount();
+        }
+    }
+
+    private void bindAuthenticatedAccount() {
+        SessionManager session = new SessionManager(this);
+        token = session.getBearerToken();
+        userId = session.getUserId();
+        displayName = session.getFullName();
+        historyScopeKey = pe.net.ws.kpiweb.features.collaborator.wellness.WellnessChatHistoryStore.scopeKey(true, userId);
+
+        engine = new WellnessConversationEngine(true);
+        if (historyScopeKey != null) {
+            engine.attachAccountMemory(
+                    pe.net.ws.kpiweb.features.collaborator.wellness.WellnessChatHistoryStore.loadAccountMemory(this, historyScopeKey));
+        }
+        renderActiveSession();
+    }
+
+    private void renderActiveSession() {
+        messagesContainer.removeAllViews();
+
+        pe.net.ws.kpiweb.features.collaborator.wellness.WellnessMemoryModel.ChatSession active =
+                engine.getAccountMemory().getOrCreateActiveSession(System.currentTimeMillis());
+        if (!active.messages.isEmpty()) {
+            for (pe.net.ws.kpiweb.features.collaborator.wellness.WellnessMemoryModel.ChatMessage entry : active.messages) {
+                if (entry.fromUser) {
+                    renderUserBubble(entry.text);
+                } else {
+                    renderAssistantBubble(entry.text, null, entry.urgent, false);
+                }
+            }
+            renderSuggestedQuestions(engine.resumeSuggestions());
+            scrollToBottom();
+        } else {
+            String welcome = engine.welcomeMessage(displayName);
+            active.messages.add(new pe.net.ws.kpiweb.features.collaborator.wellness.WellnessMemoryModel.ChatMessage(
+                    false, welcome, false, "", System.currentTimeMillis(), false));
+            persistAccountMemory();
+            renderAssistantBubble(welcome, null, false, false);
+            renderSuggestedQuestions(WellnessConversationEngine.adminStarterSuggestions());
+        }
+    }
+
+    private void showChatOptionsDialog() {
+        int sessionCount = engine.getAccountMemory().sessions.size();
+        String[] options = {
+                "Nueva conversación",
+                "Conversaciones anteriores (" + sessionCount + ")",
+                "Ver qué recuerda de mí",
+                "Olvidar lo aprendido",
+                "Borrar todo el historial y memoria"
+        };
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Opciones del chat")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        engine.startNewSession();
+                        persistAccountMemory();
+                        renderActiveSession();
+                    } else if (which == 1) {
+                        showSessionsHistoryDialog();
+                    } else if (which == 2) {
+                        new androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("Qué recuerda de ti")
+                                .setMessage(engine.buildMemorySummary())
+                                .setPositiveButton("Entendido", null)
+                                .show();
+                    } else if (which == 3) {
+                        confirmForgetLearnedOnly();
+                    } else if (which == 4) {
+                        confirmDeleteAllHistoryAndMemory();
+                    }
+                })
+                .setNegativeButton("Cerrar", null)
+                .show();
+    }
+
+    private void showSessionsHistoryDialog() {
+        List<pe.net.ws.kpiweb.features.collaborator.wellness.WellnessMemoryModel.ChatSession> sessions =
+                engine.getAccountMemory().sessions;
+        if (sessions.isEmpty()) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Conversaciones anteriores")
+                    .setMessage("Aún no tienes conversaciones guardadas en esta cuenta.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault());
+        String[] labels = new String[sessions.size()];
+        String activeId = engine.getAccountMemory().activeSessionId;
+        for (int i = 0; i < sessions.size(); i++) {
+            pe.net.ws.kpiweb.features.collaborator.wellness.WellnessMemoryModel.ChatSession s = sessions.get(i);
+            String mark = s.sessionId.equals(activeId) ? " [Actual]" : "";
+            labels[i] = s.displayTitle() + " · " + fmt.format(new java.util.Date(s.updatedAtMs))
+                    + " (" + s.userMessageCount() + " msg)" + mark;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Conversaciones guardadas")
+                .setItems(labels, (d, index) -> showSingleSessionActions(sessions.get(index)))
+                .setNegativeButton("Cerrar", null)
+                .show();
+    }
+
+    private void showSingleSessionActions(pe.net.ws.kpiweb.features.collaborator.wellness.WellnessMemoryModel.ChatSession chosen) {
+        String[] actions = {"Continuar esta conversación", "Borrar esta conversación"};
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(chosen.displayTitle())
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) {
+                        engine.openSession(chosen.sessionId);
+                        persistAccountMemory();
+                        renderActiveSession();
+                    } else {
+                        new androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("Borrar conversación")
+                                .setMessage("¿Eliminar únicamente «" + chosen.displayTitle() + "»? Las demás conversaciones y tus preferencias se conservarán.")
+                                .setNegativeButton("Cancelar", null)
+                                .setPositiveButton("Borrar", (d2, w2) -> {
+                                    engine.getAccountMemory().deleteSession(chosen.sessionId);
+                                    persistAccountMemory();
+                                    renderActiveSession();
+                                })
+                                .show();
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void confirmForgetLearnedOnly() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Olvidar lo aprendido")
+                .setMessage("Se borrarán tu nombre preferido, estilo de conversación, exclusiones y datos recordados en esta cuenta. Las conversaciones guardadas permanecerán intactas.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Olvidar", (d, w) -> {
+                    engine.getAccountMemory().clearLearnedOnly();
+                    engine.resetConversationState();
+                    persistAccountMemory();
+                    renderSuggestedQuestions(engine.resumeSuggestions());
+                })
+                .show();
+    }
+
+    private void confirmDeleteAllHistoryAndMemory() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Borrar todo")
+                .setMessage("Se eliminarán todas tus conversaciones guardadas y toda la memoria aprendida de esta cuenta en este teléfono. Esta acción no se puede deshacer.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Borrar todo", (d, w) -> {
+                    pe.net.ws.kpiweb.features.collaborator.wellness.WellnessChatHistoryStore.deleteAllForAccount(this, historyScopeKey);
+                    engine.attachAccountMemory(new pe.net.ws.kpiweb.features.collaborator.wellness.WellnessMemoryModel.AccountMemory());
+                    renderActiveSession();
+                })
+                .show();
+    }
+
+    private void renderSuggestedQuestions(List<SuggestedQuestion> items) {
         suggestionsList.removeAllViews();
-        List<SuggestedQuestion> items = AdminWellnessAssistantHelper.adminSuggestedQuestions();
         for (int i = 0; i < items.size(); i++) {
             SuggestedQuestion item = items.get(i);
             LinearLayout chip = new LinearLayout(this);
@@ -163,64 +350,55 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
 
     private void sendQuestion(String question) {
         if (waitingResponse) return;
-        addUserMessage(question);
-        boolean urgentCue = AdminWellnessAssistantHelper.containsUrgentSupportCue(question);
+        renderUserBubble(question);
+
+        WellnessConversationEngine.Reply reply = engine.respond(question);
+        persistAccountMemory();
+
+        if (reply.clearHistoryRequested) {
+            messagesContainer.removeAllViews();
+            renderAssistantBubble(reply.text, null, false, false);
+            renderSuggestedQuestions(reply.suggestions);
+            return;
+        }
 
         waitingResponse = true;
         sendBtn.setEnabled(false);
         sendBtn.setAlpha(0.6f);
         showLoadingBubble();
 
-        JsonObject body = new JsonObject();
-        body.addProperty("pregunta", question);
-        Call<ApiResponse<JsonObject>> call = ApiClient.getService().askAdminWellnessAssistant(token, body);
-        activeCalls.add(call);
-        call.enqueue(new Callback<ApiResponse<JsonObject>>() {
-            @Override
-            public void onResponse(Call<ApiResponse<JsonObject>> c, Response<ApiResponse<JsonObject>> response) {
-                activeCalls.remove(c);
-                hideLoadingBubble();
-                waitingResponse = false;
-                sendBtn.setEnabled(true);
-                sendBtn.setAlpha(1f);
-                if (!sameAccount() || isFinishing()) return;
-
-                ApiResponse<JsonObject> resp = response.body();
-                if (response.isSuccessful() && resp != null && resp.isSuccessful() && resp.getData() != null) {
-                    JsonObject data = resp.getData();
-                    String answer = cleanString(data, "respuesta");
-                    String notice = cleanString(data, "aviso");
-                    if (answer.isEmpty()) {
-                        addErrorBubble("El servidor devolvió una respuesta vacía.", question);
-                    } else {
-                        addAssistantMessage(answer, notice, urgentCue);
-                    }
-                } else {
-                    String msg = response.code() == 403
-                            ? "Tu cuenta no tiene permiso para usar el asistente administrativo."
-                            : response.code() == 401
-                            ? "Sesión vencida. Vuelve a iniciar sesión."
-                            : "No se pudo obtener respuesta del servidor (HTTP " + response.code() + ").";
-                    addErrorBubble(msg, question);
-                }
-                if (response.errorBody() != null) response.errorBody().close();
-            }
-
-            @Override
-            public void onFailure(Call<ApiResponse<JsonObject>> c, Throwable error) {
-                activeCalls.remove(c);
-                hideLoadingBubble();
-                waitingResponse = false;
-                sendBtn.setEnabled(true);
-                sendBtn.setAlpha(1f);
-                if (sameAccount() && !isFinishing()) {
-                    addErrorBubble("Sin conexión con el servidor. Verifica tu red e inténtalo de nuevo.", question);
-                }
-            }
-        });
+        scrollView.postDelayed(() -> {
+            if (isFinishing()) return;
+            hideLoadingBubble();
+            waitingResponse = false;
+            sendBtn.setEnabled(true);
+            sendBtn.setAlpha(1f);
+            renderAssistantBubble(reply.text, null, reply.urgent, reply.showFeedbackActions);
+            renderSuggestedQuestions(reply.suggestions.isEmpty()
+                    ? AdminWellnessAssistantHelper.followUpQuestions(question)
+                    : reply.suggestions);
+        }, 180L);
     }
 
-    private void addUserMessage(String text) {
+    private void handleQuickFeedback(boolean helpful, View feedbackRow) {
+        if (waitingResponse) return;
+        if (feedbackRow != null) feedbackRow.setVisibility(View.GONE);
+        WellnessConversationEngine.Reply reply = engine.recordFeedback(helpful);
+        persistAccountMemory();
+        renderAssistantBubble(reply.text, null, reply.urgent, reply.showFeedbackActions);
+        if (!reply.suggestions.isEmpty()) {
+            renderSuggestedQuestions(reply.suggestions);
+        }
+    }
+
+    private void persistAccountMemory() {
+        if (engine != null && historyScopeKey != null) {
+            pe.net.ws.kpiweb.features.collaborator.wellness.WellnessChatHistoryStore.saveAccountMemory(
+                    this, historyScopeKey, engine.getAccountMemory());
+        }
+    }
+
+    private void renderUserBubble(String text) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.END);
@@ -248,7 +426,7 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
         scrollToBottom();
     }
 
-    private void addAssistantMessage(String rawText, @Nullable String serverNotice, boolean includeUrgentNotice) {
+    private void renderAssistantBubble(String rawText, @Nullable String serverNotice, boolean includeUrgentNotice, boolean showFeedback) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.TOP);
@@ -350,6 +528,43 @@ public final class AdminWellnessAssistantActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             uLp.topMargin = dp(8);
             bubble.addView(urgentTv, uLp);
+        }
+
+        if (showFeedback) {
+            LinearLayout fbRow = new LinearLayout(this);
+            fbRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams fbLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fbLp.topMargin = dp(10);
+
+            TextView btnUseful = new TextView(this);
+            btnUseful.setText("Me sirvió");
+            btnUseful.setTextColor(getColor(R.color.admin_status_delivered));
+            btnUseful.setTextSize(11.5f);
+            btnUseful.setTypeface(null, Typeface.BOLD);
+            btnUseful.setBackgroundResource(R.drawable.admin_bg_wellness_stat_card);
+            btnUseful.setPadding(dp(11), dp(5), dp(11), dp(5));
+            btnUseful.setClickable(true);
+            btnUseful.setFocusable(true);
+            btnUseful.setOnClickListener(v -> handleQuickFeedback(true, fbRow));
+            fbRow.addView(btnUseful);
+
+            TextView btnOther = new TextView(this);
+            btnOther.setText("Otra idea");
+            btnOther.setTextColor(headingColor);
+            btnOther.setTextSize(11.5f);
+            btnOther.setTypeface(null, Typeface.BOLD);
+            btnOther.setBackgroundResource(R.drawable.admin_bg_wellness_stat_card);
+            btnOther.setPadding(dp(11), dp(5), dp(11), dp(5));
+            btnOther.setClickable(true);
+            btnOther.setFocusable(true);
+            btnOther.setOnClickListener(v -> handleQuickFeedback(false, fbRow));
+            LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            oLp.setMarginStart(dp(8));
+            fbRow.addView(btnOther, oLp);
+
+            bubble.addView(fbRow, fbLp);
         }
 
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(

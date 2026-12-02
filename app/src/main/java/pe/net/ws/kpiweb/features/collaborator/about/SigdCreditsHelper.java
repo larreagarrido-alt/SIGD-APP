@@ -12,6 +12,8 @@ import pe.net.ws.kpiweb.R;
 /**
  * Fuente única de identidad institucional, versión real y créditos compartidos
  * entre Administrador y Colaborador para SIGD by website.
+ *
+ * @author Jadiel - Equipo de desarrollo SIGD
  */
 public final class SigdCreditsHelper {
 
@@ -19,10 +21,10 @@ public final class SigdCreditsHelper {
     public static final String APP_DESCRIPTIVE_NAME = "Sistema Integral de Gestión de Desempeño";
     public static final String DEVELOPER_NAME = "Website";
     public static final String COPYRIGHT_YEAR = "2026";
-    public static final String CREDIT_SIGNATURE = "2026-jadiel";
+    public static final String CREDIT_SIGNATURE = "";
     public static final String DEVELOPED_BY_LABEL = "Desarrollado por Website";
     public static final String COPYRIGHT_LINE = "© 2026 WEBSITE · Todos los derechos reservados";
-    public static final String FOOTER_META_LINE = "2026-jadiel";
+    public static final String FOOTER_META_LINE = "Agencia Creativa · 2026";
 
     private SigdCreditsHelper() { }
 
@@ -51,7 +53,6 @@ public final class SigdCreditsHelper {
     public static void bindMenuFooter(Context context, View root, boolean alwaysDarkSurface) {
         if (context == null || root == null) return;
         ImageView ivLogo = root.findViewById(R.id.sigd_credits_footer_logo);
-        TextView tvDev = root.findViewById(R.id.sigd_credits_footer_dev);
         TextView tvMeta = root.findViewById(R.id.sigd_credits_footer_meta);
 
         boolean darkSurface = alwaysDarkSurface || isNightMode(context);
@@ -59,10 +60,6 @@ public final class SigdCreditsHelper {
             ivLogo.setImageResource(darkSurface
                     ? R.drawable.collab_logo_website_white
                     : R.drawable.collab_logo_website_purple);
-        }
-        if (tvDev != null) {
-            tvDev.setText(DEVELOPED_BY_LABEL);
-            tvDev.setTextColor(darkSurface ? Color.parseColor("#BCA6DA") : Color.parseColor("#665575"));
         }
         if (tvMeta != null) {
             tvMeta.setText(FOOTER_META_LINE);

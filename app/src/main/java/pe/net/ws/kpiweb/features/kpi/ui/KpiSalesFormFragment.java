@@ -117,11 +117,11 @@ public class KpiSalesFormFragment extends Fragment implements KpiSalesActivityAd
         etSalesAdvisorName.setText(currentReport.getAsesor());
 
         String[] supervisores = {"Carlos Ramírez", "María José Sánchez"};
-        ArrayAdapter<String> supAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, supervisores);
+        ArrayAdapter<String> supAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, supervisores);
         spSalesSupervisor.setAdapter(supAdapter);
 
         String[] turnos = {"Turno Mañana", "Turno Tarde"};
-        ArrayAdapter<String> turnoAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, turnos);
+        ArrayAdapter<String> turnoAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, turnos);
         spSalesTurno.setAdapter(turnoAdapter);
 
         swSalesCampo.setChecked(currentReport.isEsSalidaCampo());

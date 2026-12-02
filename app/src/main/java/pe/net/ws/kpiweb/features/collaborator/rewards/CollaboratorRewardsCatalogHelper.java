@@ -60,6 +60,12 @@ public final class CollaboratorRewardsCatalogHelper {
         public final int secondsRemaining;
         public final String endDate;
         public final String effectiveStatus;
+        public final String modality;
+        public final String periodKey;
+        public final boolean stockUnlimited;
+        public final int stockAvailable;
+        public final String deliveryInstructions;
+        public final JsonObject rawJson;
 
         public RewardItem(int id,
                           String title,
@@ -70,6 +76,26 @@ public final class CollaboratorRewardsCatalogHelper {
                           int secondsRemaining,
                           String endDate,
                           String effectiveStatus) {
+            this(id, title, description, imageUrl, category, pointsRequired, secondsRemaining,
+                    endDate, effectiveStatus, pointsRequired > 0 ? "CANJE_PUNTOS" : "", "",
+                    true, 0, "", new JsonObject());
+        }
+
+        public RewardItem(int id,
+                          String title,
+                          String description,
+                          String imageUrl,
+                          String category,
+                          int pointsRequired,
+                          int secondsRemaining,
+                          String endDate,
+                          String effectiveStatus,
+                          String modality,
+                          String periodKey,
+                          boolean stockUnlimited,
+                          int stockAvailable,
+                          String deliveryInstructions,
+                          JsonObject rawJson) {
             this.id = id;
             this.title = title == null ? "" : title.trim();
             this.description = description == null ? "" : description.trim();
@@ -79,10 +105,22 @@ public final class CollaboratorRewardsCatalogHelper {
             this.secondsRemaining = secondsRemaining;
             this.endDate = endDate == null ? "" : endDate.trim();
             this.effectiveStatus = effectiveStatus == null ? "" : effectiveStatus.trim();
+            this.modality = modality == null ? "" : modality.trim();
+            this.periodKey = periodKey == null ? "" : periodKey.trim();
+            this.stockUnlimited = stockUnlimited;
+            this.stockAvailable = Math.max(0, stockAvailable);
+            this.deliveryInstructions = deliveryInstructions == null ? "" : deliveryInstructions.trim();
+            this.rawJson = rawJson == null ? new JsonObject() : rawJson;
         }
 
         public boolean hasPointsCost() {
             return pointsRequired > 0;
+        }
+
+        public boolean isRedeemableByPoints() {
+            return "CANJE_PUNTOS".equalsIgnoreCase(modality)
+                    && pointsRequired > 0
+                    && (stockUnlimited || stockAvailable > 0);
         }
 
         public boolean hasRealImage() {
@@ -189,6 +227,16 @@ public final class CollaboratorRewardsCatalogHelper {
         int secondsRemaining = getInt(obj, "segundos_restantes", -1);
         String endDate = getString(obj, "fin_en");
         String effectiveStatus = getString(obj, "estado_efectivo");
+        String modality = getString(obj, "modalidad_obtencion");
+        if (modality.isEmpty() && pointsRequired > 0) modality = "CANJE_PUNTOS";
+        String periodKey = getString(obj, "periodo_clave");
+        boolean stockUnlimited = !obj.has("stock_ilimitado") || obj.get("stock_ilimitado").isJsonNull()
+                || (obj.get("stock_ilimitado").isJsonPrimitive()
+                && (obj.get("stock_ilimitado").getAsJsonPrimitive().isBoolean()
+                ? obj.get("stock_ilimitado").getAsBoolean()
+                : getInt(obj, "stock_ilimitado", 1) != 0));
+        int stockAvailable = getInt(obj, "stock_disponible", 0);
+        String deliveryInstructions = getString(obj, "indicaciones_entrega");
         return new RewardItem(
                 id,
                 title,
@@ -198,7 +246,13 @@ public final class CollaboratorRewardsCatalogHelper {
                 pointsRequired,
                 secondsRemaining,
                 endDate,
-                effectiveStatus
+                effectiveStatus,
+                modality,
+                periodKey,
+                stockUnlimited,
+                stockAvailable,
+                deliveryInstructions,
+                obj
         );
     }
 

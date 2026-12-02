@@ -14,6 +14,10 @@ public class CollaboratorNotificationItem {
         KPI_VENCIDO("KPI", "KPI vencido"),
         ACTIVIDAD_COMPLETADA("ACTIVIDADES", "Puntos ganados"),
         PREMIO_DESBLOQUEADO("ACTIVIDADES", "Premio desbloqueado"),
+        RANKING_DISPONIBLE("RANKING", "Ranking disponible"),
+        PREMIO_GANADO("PREMIOS", "Premio ganado"),
+        PREMIO_ENTREGADO("PREMIOS", "Premio entregado"),
+        PREMIO_ACTUALIZADO("PREMIOS", "Premio actualizado"),
         RECORDATORIO_BIENESTAR("GENERAL", "Test de bienestar"),
         RECORDATORIO_EVALUACION("EVALUACION", "Actualización de evaluación"),
         CAMBIO_ESTADO("ACTIVIDADES", "Cambio de estado"),
@@ -39,7 +43,10 @@ public class CollaboratorNotificationItem {
     public enum TargetModule {
         MIS_KPI("Ir a Mis KPI"),
         PREMIOS("Ir a Premios"),
+        MIS_PREMIOS("Ver mi premio"),
+        MIS_PREMIOS_ENTREGA("Ver reconocimiento"),
         RANKING_PUNTOS("Ver Ranking y Puntos"),
+        RANKING_MENSUAL("Ver ranking"),
         BIENESTAR("Ir a Test de Bienestar"),
         DASHBOARD("Ir a Mi Inicio"),
         CONFIGURACION("Ir a Configuración"),
@@ -64,11 +71,22 @@ public class CollaboratorNotificationItem {
     private final String dateTimeDisplay;
     private final long sortTimestamp;
     private final TargetModule targetModule;
+    private final boolean important;
+    private final long referenceId;
+    private final String referencePeriod;
     private boolean isRead;
 
     public CollaboratorNotificationItem(String id, String collaboratorId, NotificationType type,
                                         String title, String message, String dateTimeDisplay,
                                         long sortTimestamp, TargetModule targetModule, boolean isRead) {
+        this(id, collaboratorId, type, title, message, dateTimeDisplay, sortTimestamp, targetModule,
+                isRead, false, 0L, "");
+    }
+
+    public CollaboratorNotificationItem(String id, String collaboratorId, NotificationType type,
+                                        String title, String message, String dateTimeDisplay,
+                                        long sortTimestamp, TargetModule targetModule, boolean isRead,
+                                        boolean important, long referenceId, String referencePeriod) {
         this.id = id;
         this.collaboratorId = collaboratorId;
         this.type = type;
@@ -78,6 +96,21 @@ public class CollaboratorNotificationItem {
         this.sortTimestamp = sortTimestamp;
         this.targetModule = targetModule;
         this.isRead = isRead;
+        this.important = important;
+        this.referenceId = referenceId;
+        this.referencePeriod = referencePeriod == null ? "" : referencePeriod;
+    }
+
+    public boolean isImportant() {
+        return important;
+    }
+
+    public long getReferenceId() {
+        return referenceId;
+    }
+
+    public String getReferencePeriod() {
+        return referencePeriod;
     }
 
     public String getId() {

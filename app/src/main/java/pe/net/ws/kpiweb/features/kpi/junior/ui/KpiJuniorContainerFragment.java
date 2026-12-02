@@ -13,6 +13,7 @@ import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -87,7 +88,11 @@ public class KpiJuniorContainerFragment extends Fragment {
     private TextView tvLiveMetricsSummary;
     private TextView tvScoreBadge;
     private CheckBox cbGoalMet, cbOnTime, cbBriefing, cbQuality, cbFiles, cbComm;
+    private android.widget.RadioGroup rgJuniorIncident;
+    private android.widget.RadioButton rbJuniorIncNo, rbJuniorIncSi;
     private TextView tvObservationsBox;
+    private TextView tvJuniorSignPracticante;
+    private TextView tvJuniorSignMonitor;
     private TextView btnSubmitFinalAction;
 
     // Vistas Reporte Junior
@@ -138,6 +143,10 @@ public class KpiJuniorContainerFragment extends Fragment {
                 }
             }
         }
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .syncTemplateToRoleForms(requireContext(), "Diseñador Gráfico Junior");
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .applyTemplateToFormView(requireContext(), "Diseñador Gráfico Junior", root);
         loadDateRecord(openCal);
         return root;
     }
@@ -253,21 +262,19 @@ public class KpiJuniorContainerFragment extends Fragment {
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView btnBack = new TextView(requireContext());
-        btnBack.setText("←");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(20f);
-        btnBack.setTypeface(Typeface.DEFAULT_BOLD);
-        btnBack.setGravity(Gravity.CENTER);
-        btnBack.setMinimumWidth(dp(44));
-        btnBack.setMinimumHeight(dp(44));
+        ImageView btnBack = new ImageView(requireContext());
+        btnBack.setImageResource(R.drawable.kpi_ic_arrow_back_bold);
+        btnBack.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        btnBack.setPadding(dp(9), dp(9), dp(9), dp(9));
+        btnBack.setBackgroundResource(R.drawable.kpi_bg_translucent_pill);
+        btnBack.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
         btnBack.setOnClickListener(v -> navigateBack());
         if (!(requireActivity() instanceof pe.net.ws.kpiweb.features.collaborator.kpi.CollaboratorKpiIntegrationActivity)) topRow.addView(btnBack);
 
         LinearLayout titleCol = new LinearLayout(requireContext());
         titleCol.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        colLp.leftMargin = dp(8);
+        colLp.leftMargin = dp(10);
         titleCol.setLayoutParams(colLp);
 
         TextView tvBadge = new TextView(requireContext());
@@ -308,12 +315,14 @@ public class KpiJuniorContainerFragment extends Fragment {
 
         TextView btnGoToReport = new TextView(requireContext());
         btnGoToReport.setText("Reporte");
+        btnGoToReport.setCompoundDrawablesWithIntrinsicBounds(R.drawable.kpi_ic_report_bar, 0, 0, 0);
+        btnGoToReport.setCompoundDrawablePadding(dp(6));
         btnGoToReport.setTextSize(12f);
         btnGoToReport.setTypeface(Typeface.DEFAULT_BOLD);
         btnGoToReport.setTextColor(Color.WHITE);
-        btnGoToReport.setGravity(Gravity.CENTER);
+        btnGoToReport.setGravity(Gravity.CENTER_VERTICAL);
         btnGoToReport.setBackgroundResource(R.drawable.kpi_bg_translucent_pill);
-        btnGoToReport.setPadding(dp(12), dp(8), dp(12), dp(8));
+        btnGoToReport.setPadding(dp(12), dp(8), dp(14), dp(8));
         btnGoToReport.setOnClickListener(v -> {
             if (getActivity() != null) {
                 String collabName = pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager.getInstance()
@@ -508,7 +517,7 @@ public class KpiJuniorContainerFragment extends Fragment {
 
         spShift = new Spinner(requireContext());
         String[] shifts = { "Turno Mañana", "Turno Tarde" };
-        spShift.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, shifts));
+        spShift.setAdapter(new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, shifts));
         spShift.setVisibility(View.GONE);
         dateCard.addView(spShift);
 
@@ -594,7 +603,8 @@ public class KpiJuniorContainerFragment extends Fragment {
                 }
                 if (currentRecord != null) {
                     currentRecord.setGoal(g);
-                    currentRecord.recalculateMetrics();
+                    pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                            .applyEditorGoalsToJuniorDesignerRecord("Diseñador Gráfico Junior", currentRecord);
                     refreshGoalSelectionUi();
                     refreshLiveSummaryUi();
                 }
@@ -636,14 +646,14 @@ public class KpiJuniorContainerFragment extends Fragment {
 
         body.addView(actSectionCard);
 
-        // 4. Resumen en Vivo + 6 Criterios de Evaluación Rápida Automática
+        // 3. Cumplimiento de Meta Diaria (Sin Evaluación Rápida) + 4. Incidencias, Observaciones y Firmas
         LinearLayout evalCard = createSectionCard();
         evalFieldsContainer = new LinearLayout(requireContext());
         evalFieldsContainer.setOrientation(LinearLayout.VERTICAL);
-        evalFieldsContainer.addView(createSectionTitle("3. CUMPLIMIENTO Y EVALUACIÓN AUTOMÁTICA"));
+        evalFieldsContainer.addView(createSectionTitle("3. CUMPLIMIENTO DE META DIARIA"));
 
         TextView tvEvalSub = new TextView(requireContext());
-        tvEvalSub.setText("Calculado en tiempo real según las piezas y actividades registradas:");
+        tvEvalSub.setText("Calculado automáticamente según el avance contra tu meta diaria (máx. 100%):");
         tvEvalSub.setTextSize(11f);
         tvEvalSub.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_secondary));
         tvEvalSub.setPadding(0, 0, 0, dp(4));
@@ -664,32 +674,69 @@ public class KpiJuniorContainerFragment extends Fragment {
         tvScoreBadge.setPadding(dp(12), dp(6), dp(12), dp(6));
         evalFieldsContainer.addView(tvScoreBadge);
 
-        cbGoalMet = createEvalCheck("Cumplió la meta diaria de piezas según modalidad");
-        cbOnTime = createEvalCheck("Entregó todas las piezas registradas (sin pendientes)");
-        cbBriefing = createEvalCheck("Produjo los formatos requeridos (posts/videos)");
-        cbQuality = createEvalCheck("Calidad óptima verificada (sin exceso de correcciones)");
-        cbFiles = createEvalCheck("Piezas terminadas y ordenadas");
-        cbComm = createEvalCheck("Sin incidencias ni bloqueos reportados");
+        // Evaluación Rápida eliminada (se mantienen ocultas para compatibilidad interna)
+        cbGoalMet = createEvalCheck("");
+        cbOnTime = createEvalCheck("");
+        cbBriefing = createEvalCheck("");
+        cbQuality = createEvalCheck("");
+        cbFiles = createEvalCheck("");
+        cbComm = createEvalCheck("");
+        cbGoalMet.setVisibility(View.GONE);
+        cbOnTime.setVisibility(View.GONE);
+        cbBriefing.setVisibility(View.GONE);
+        cbQuality.setVisibility(View.GONE);
+        cbFiles.setVisibility(View.GONE);
+        cbComm.setVisibility(View.GONE);
 
-        evalFieldsContainer.addView(cbGoalMet);
-        evalFieldsContainer.addView(cbOnTime);
-        evalFieldsContainer.addView(cbBriefing);
-        evalFieldsContainer.addView(cbQuality);
-        evalFieldsContainer.addView(cbFiles);
-        evalFieldsContainer.addView(cbComm);
-
-        TextView tvObsLabel = createSectionTitle("4. OBSERVACIONES / INCIDENCIAS DEL PRACTICANTE");
+        // 4. BLOQUE UNIFICADO: INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS
+        TextView tvObsLabel = createSectionTitle("4. INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS");
         LinearLayout.LayoutParams obsLblLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        obsLblLp.topMargin = dp(12);
+        obsLblLp.topMargin = dp(14);
         tvObsLabel.setLayoutParams(obsLblLp);
         evalFieldsContainer.addView(tvObsLabel);
 
+        TextView tvIncQuestion = new TextView(requireContext());
+        tvIncQuestion.setText("¿Hubo dificultad para cumplir la meta diaria?");
+        tvIncQuestion.setTextSize(12f);
+        tvIncQuestion.setTypeface(Typeface.DEFAULT_BOLD);
+        tvIncQuestion.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
+        tvIncQuestion.setPadding(0, dp(6), 0, dp(4));
+        evalFieldsContainer.addView(tvIncQuestion);
+
+        rgJuniorIncident = new android.widget.RadioGroup(requireContext());
+        rgJuniorIncident.setOrientation(LinearLayout.HORIZONTAL);
+        rbJuniorIncNo = new android.widget.RadioButton(requireContext());
+        rbJuniorIncNo.setId(View.generateViewId());
+        rbJuniorIncNo.setText("No");
+        rbJuniorIncNo.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
+        rbJuniorIncNo.setPadding(0, 0, dp(24), 0);
+
+        rbJuniorIncSi = new android.widget.RadioButton(requireContext());
+        rbJuniorIncSi.setId(View.generateViewId());
+        rbJuniorIncSi.setText("Sí");
+        rbJuniorIncSi.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
+
+        rgJuniorIncident.addView(rbJuniorIncNo);
+        rgJuniorIncident.addView(rbJuniorIncSi);
+        rgJuniorIncident.setOnCheckedChangeListener((group, checkedId) -> {
+            boolean hasDiff = (checkedId == rbJuniorIncSi.getId());
+            if (currentRecord != null) {
+                currentRecord.setHasIncident(hasDiff);
+            }
+            if (tvObservationsBox != null) {
+                tvObservationsBox.setHint(hasDiff
+                        ? "Toca para explicar por qué hubo dificultad con la meta..."
+                        : "Toca para explicar por qué no hubo dificultad o agregar un comentario...");
+            }
+        });
+        evalFieldsContainer.addView(rgJuniorIncident);
+
         tvObservationsBox = new TextView(requireContext());
-        tvObservationsBox.setHint("Toca para anotar observaciones o aprendizajes del día...");
+        tvObservationsBox.setHint("Toca para explicar por qué no hubo dificultad o agregar un comentario...");
         tvObservationsBox.setTextSize(12f);
         tvObservationsBox.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
-        tvObservationsBox.setHintTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_gray_light));
+        tvObservationsBox.setHintTextColor(Color.parseColor("#94A3B8"));
         tvObservationsBox.setBackgroundResource(R.drawable.kpi_junior_bg_input);
         tvObservationsBox.setPadding(dp(12), dp(12), dp(12), dp(12));
         tvObservationsBox.setMinimumHeight(dp(56));
@@ -702,18 +749,78 @@ public class KpiJuniorContainerFragment extends Fragment {
                 jumpToNextPendingJuniorDay();
                 return;
             }
+            boolean hasDiff = rbJuniorIncSi != null && rbJuniorIncSi.isChecked();
             KpiCustomKeypadDialog.showText(
                     requireContext(),
-                    "Observaciones · Diseñador Jr",
-                    "Comentarios o incidencias del día",
+                    "Incidencias / Comentario · Diseñador Jr",
+                    hasDiff ? "¿Por qué hubo dificultad con la meta?" : "¿Por qué no hubo dificultad? / Comentario del día",
                     tvObservationsBox.getText().toString(),
                     text -> {
                         tvObservationsBox.setText(text);
-                        if (currentRecord != null)
+                        if (currentRecord != null) {
+                            currentRecord.setIncidentDetail(text);
                             currentRecord.setSupervisorObservation(text);
+                        }
                     });
         });
         evalFieldsContainer.addView(tvObservationsBox);
+
+        // Firmas debajo dentro del mismo bloque 4
+        LinearLayout signsRow = new LinearLayout(requireContext());
+        signsRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams signsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        signsLp.topMargin = dp(10);
+        signsRow.setLayoutParams(signsLp);
+
+        LinearLayout boxSignPract = new LinearLayout(requireContext());
+        boxSignPract.setOrientation(LinearLayout.VERTICAL);
+        boxSignPract.setGravity(Gravity.CENTER);
+        boxSignPract.setBackgroundResource(R.drawable.kpi_designer_bg_day_unselected);
+        boxSignPract.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        spLp.rightMargin = dp(4);
+        boxSignPract.setLayoutParams(spLp);
+
+        tvJuniorSignPracticante = new TextView(requireContext());
+        tvJuniorSignPracticante.setTextSize(12f);
+        tvJuniorSignPracticante.setTypeface(null, Typeface.ITALIC);
+        tvJuniorSignPracticante.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
+        tvJuniorSignPracticante.setGravity(Gravity.CENTER);
+        boxSignPract.addView(tvJuniorSignPracticante);
+
+        TextView tvLblSignPract = new TextView(requireContext());
+        tvLblSignPract.setText("Firma del practicante (Sesión)");
+        tvLblSignPract.setTextSize(10f);
+        tvLblSignPract.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_secondary));
+        boxSignPract.addView(tvLblSignPract);
+
+        LinearLayout boxSignMon = new LinearLayout(requireContext());
+        boxSignMon.setOrientation(LinearLayout.VERTICAL);
+        boxSignMon.setGravity(Gravity.CENTER);
+        boxSignMon.setBackgroundResource(R.drawable.kpi_designer_bg_day_unselected);
+        boxSignMon.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams smBoxLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        smBoxLp.leftMargin = dp(4);
+        boxSignMon.setLayoutParams(smBoxLp);
+
+        tvJuniorSignMonitor = new TextView(requireContext());
+        tvJuniorSignMonitor.setTextSize(12f);
+        tvJuniorSignMonitor.setTypeface(null, Typeface.ITALIC);
+        tvJuniorSignMonitor.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
+        tvJuniorSignMonitor.setGravity(Gravity.CENTER);
+        boxSignMon.addView(tvJuniorSignMonitor);
+
+        TextView tvLblSignMon = new TextView(requireContext());
+        tvLblSignMon.setText("Monitor a cargo (BD)");
+        tvLblSignMon.setTextSize(10f);
+        tvLblSignMon.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_secondary));
+        boxSignMon.addView(tvLblSignMon);
+
+        signsRow.addView(boxSignPract);
+        signsRow.addView(boxSignMon);
+        evalFieldsContainer.addView(signsRow);
+
         evalCard.addView(evalFieldsContainer);
 
         btnSubmitFinalAction = new TextView(requireContext());
@@ -873,40 +980,52 @@ public class KpiJuniorContainerFragment extends Fragment {
                 currentRecord.setUserName(authUser);
             }
             if (currentRecord.getSupervisor() == null || currentRecord.getSupervisor().isEmpty() || "Carlos Ruiz".equals(currentRecord.getSupervisor())) {
-                currentRecord.setSupervisor("Lic. Jefferson Cueva (Supervisor Creativo)");
+                currentRecord.setSupervisor(resolveDbSupervisor());
             }
         } else {
             currentRecord = new KpiJuniorDayRecord();
             currentRecord.setDate(shortDate);
             currentRecord.setUserName((authUser != null && !authUser.trim().isEmpty()) ? authUser : "Practicante Diseñador Junior");
-            currentRecord.setSupervisor("Lic. Jefferson Cueva (Supervisor Creativo)");
+            currentRecord.setSupervisor(resolveDbSupervisor());
             currentRecord.setShift("MANANA".equals(currentShiftTag)
                     ? "Turno Mañana (08:00 AM - 01:30 PM)"
                     : "Turno Tarde (03:30 PM - 06:30 PM)");
             currentRecord.setGoal(KpiJuniorProductionGoal.PRODUCCION_MIXTA);
             currentRecord.setActivities(new ArrayList<>());
-            currentRecord.recalculateMetrics();
+            pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                    .applyEditorGoalsToJuniorDesignerRecord("Diseñador Gráfico Junior", currentRecord);
         }
 
         boolean hasAttendance = (att != null && (att.morningAttended || att.afternoonAttended));
         boolean isFuture = (selDayIdx > todayIdx);
         boolean locked = currentRecord.isBiometricVerified() || isFuture || !hasAttendance;
 
-        cbGoalMet.setChecked(Boolean.TRUE.equals(currentRecord.getEvalGoalMet()));
-        cbOnTime.setChecked(Boolean.TRUE.equals(currentRecord.getEvalDeliveredOnTime()));
-        cbBriefing.setChecked(Boolean.TRUE.equals(currentRecord.getEvalBriefingMet()));
-        cbQuality.setChecked(Boolean.TRUE.equals(currentRecord.getEvalQualityAdequate()));
-        cbFiles.setChecked(Boolean.TRUE.equals(currentRecord.getEvalFilesOrganized()));
-        cbComm.setChecked(Boolean.TRUE.equals(currentRecord.getEvalCommunication()));
-        tvObservationsBox.setText(
-                currentRecord.getSupervisorObservation() != null ? currentRecord.getSupervisorObservation() : "");
+        if (rbJuniorIncSi != null && rbJuniorIncNo != null) {
+            if (currentRecord.isHasIncident()) {
+                rbJuniorIncSi.setChecked(true);
+            } else {
+                rbJuniorIncNo.setChecked(true);
+            }
+            rbJuniorIncSi.setEnabled(!locked);
+            rbJuniorIncNo.setEnabled(!locked);
+        }
+        String savedComment = currentRecord.getIncidentDetail();
+        if (savedComment == null || savedComment.trim().isEmpty()) {
+            savedComment = currentRecord.getSupervisorObservation();
+        }
+        tvObservationsBox.setText(savedComment != null ? savedComment : "");
 
-        cbGoalMet.setEnabled(!locked);
-        cbOnTime.setEnabled(!locked);
-        cbBriefing.setEnabled(!locked);
-        cbQuality.setEnabled(!locked);
-        cbFiles.setEnabled(!locked);
-        cbComm.setEnabled(!locked);
+        String loggedUser = KpiDefaultSessionManager.getInstance().getAuthenticatedUserName();
+        if (loggedUser == null || loggedUser.trim().isEmpty() || "Colaborador WebSite+".equals(loggedUser)) {
+            loggedUser = currentRecord.getUserName();
+        }
+        if (tvJuniorSignPracticante != null) {
+            tvJuniorSignPracticante.setText(loggedUser != null && !loggedUser.trim().isEmpty() ? loggedUser : "Usuario en sesión");
+        }
+        if (tvJuniorSignMonitor != null) {
+            String monitor = currentRecord.getSupervisor();
+            tvJuniorSignMonitor.setText(monitor != null && !monitor.trim().isEmpty() ? monitor : "Monitor a cargo (BD)");
+        }
 
         float alpha = locked ? 0.45f : 1.0f;
         goalSectionCard.setAlpha(alpha);
@@ -1150,7 +1269,7 @@ public class KpiJuniorContainerFragment extends Fragment {
 
         Spinner spType = new Spinner(requireContext());
         spType.setAdapter(new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_dropdown_item, new String[] { "Post Gráfico", "Video / Reel" }));
+                pe.net.ws.kpiweb.R.layout.sigd_spinner_item, new String[] { "Post Gráfico", "Video / Reel" }));
         form.addView(spType);
 
         EditText etHours = new EditText(requireContext());
@@ -1339,7 +1458,7 @@ public class KpiJuniorContainerFragment extends Fragment {
         };
 
         new AlertDialog.Builder(requireContext())
-                .setTitle("Alarmas & Asistencia en BD (MySQL)")
+                .setTitle("Alarmas & Asistencia Oficial (SIGD)")
                 .setItems(options, (dialog, which) -> {
                     switch (which) {
                         case 0:
@@ -1460,5 +1579,16 @@ public class KpiJuniorContainerFragment extends Fragment {
 
     private int dp(int val) {
         return Math.round(val * requireContext().getResources().getDisplayMetrics().density);
+    }
+
+    private String resolveDbSupervisor() {
+        try {
+            pe.net.ws.kpiweb.core.session.SessionManager sm =
+                    new pe.net.ws.kpiweb.core.session.SessionManager(requireContext());
+            if (sm.isLoggedIn() && sm.getSupervisorName() != null && !sm.getSupervisorName().trim().isEmpty()) {
+                return sm.getSupervisorName().trim();
+            }
+        } catch (Exception ignored) {}
+        return "Supervisor sin asignar en Asistencias";
     }
 }

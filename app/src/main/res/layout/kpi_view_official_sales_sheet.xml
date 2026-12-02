@@ -13,6 +13,7 @@
 
     <!-- SUB-TOGGLE: METAS DIARIAS OBLIGATORIAS vs HOJA DE RUTA -->
     <LinearLayout
+        android:id="@+id/llSalesSubToggle"
         android:layout_width="match_parent"
         android:layout_height="32dp"
         android:layout_marginBottom="8dp"
@@ -74,7 +75,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-black"
-                    android:text="SIGD"
+                    android:text="website+"
                     android:textColor="#1E1B4B"
                     android:textSize="18sp" />
 
@@ -1542,6 +1543,90 @@
         android:orientation="vertical"
         android:visibility="gone">
 
+        <!-- SELECTOR DE HOJA DE RUTA DIARIA (UNA HOJA INDEPENDIENTE POR DÍA) -->
+        <LinearLayout
+            android:id="@+id/llRouteDaySelectorBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:background="#F1F5F9"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="3dp"
+            android:weightSum="6">
+
+            <TextView
+                android:id="@+id/btnRouteSheetDay_0"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="LUN"
+                android:textColor="#475569"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRouteSheetDay_1"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="MAR"
+                android:textColor="#475569"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRouteSheetDay_2"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="MIÉ"
+                android:textColor="#475569"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRouteSheetDay_3"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="JUE"
+                android:textColor="#475569"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRouteSheetDay_4"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="VIE"
+                android:textColor="#475569"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRouteSheetDay_5"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="SÁB"
+                android:textColor="#475569"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <!-- CABECERA HOJA DE RUTA -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -1558,7 +1643,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-black"
-                    android:text="SIGD"
+                    android:text="website+"
                     android:textColor="#1E1B4B"
                     android:textSize="18sp" />
 

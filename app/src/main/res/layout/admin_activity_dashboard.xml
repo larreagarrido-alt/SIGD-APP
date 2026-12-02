@@ -604,6 +604,74 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- 2C. TARJETA COMPACTA: RECONOCIMIENTOS DEL PERÍODO (VISIBLE SOLO CON DATOS REALES) -->
+            <LinearLayout
+                android:id="@+id/admin_card_period_recognitions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/admin_bg_wellness_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="13dp"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/collab_bg_icon_badge_amber">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/collaborator_ic_trophy"
+                        app:tint="@color/sigd_award_gold_bright" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/admin_tv_period_rec_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Reconocimientos del período"
+                        android:textColor="@color/admin_text_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/admin_tv_period_rec_sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/admin_ic_dash_chevron_right"
+                    app:tint="@color/admin_purple_accent" />
+            </LinearLayout>
+
             <!-- 3. TARJETA DESTACADA HERO: RESUMEN SEMANAL (UNIFICADA CON EL COLABORADOR) -->
             <LinearLayout
                 android:id="@+id/admin_card_hero_performance"
@@ -819,6 +887,8 @@
 
                 <!-- Card 1: Personal registrado -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/admin_card_stat_personal"
+                    android:foreground="?attr/selectableItemBackground"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_marginEnd="6dp"
@@ -896,6 +966,8 @@
 
                 <!-- Card 2: Formularios recibidos -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/admin_card_stat_reports"
+                    android:foreground="?attr/selectableItemBackground"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_marginStart="6dp"
@@ -985,6 +1057,8 @@
 
                 <!-- Card 3: KPI pendientes -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/admin_card_stat_pending"
+                    android:foreground="?attr/selectableItemBackground"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_marginEnd="6dp"
@@ -1062,6 +1136,8 @@
 
                 <!-- Card 4: KPI vencidos -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/admin_card_stat_overdue"
+                    android:foreground="?attr/selectableItemBackground"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_marginStart="6dp"

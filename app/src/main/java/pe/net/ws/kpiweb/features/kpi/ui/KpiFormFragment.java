@@ -326,6 +326,28 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
         rbNivelRegular = root.findViewById(R.id.rbNivelRegular);
         rbNivelDeficiente = root.findViewById(R.id.rbNivelDeficiente);
 
+        // El Practicante NO puede autocalificarse ni manipular valoración desde su teléfono;
+        // los 5 niveles quedan bloqueados y solo el Administrador autorizado puede aprobar.
+        pe.net.ws.kpiweb.core.session.SessionManager authSession =
+                new pe.net.ws.kpiweb.core.session.SessionManager(requireContext());
+        boolean isAuthorizedAdmin = authSession.isLoggedIn()
+                ? (authSession.getRoleId() == 1)
+                : pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager.getInstance().hasAdminPrivileges();
+        final RadioButton[] autoLevels = {rbNivelExcelente, rbNivelMuyBueno, rbNivelBueno, rbNivelRegular, rbNivelDeficiente};
+        final String[] levelNames = {"EXCELENTE", "MUY BUENO", "BUENO", "REGULAR", "DEFICIENTE"};
+        for (int i = 0; i < autoLevels.length; i++) {
+            final RadioButton rb = autoLevels[i];
+            final String lvlName = levelNames[i];
+            if (rb != null) {
+                rb.setEnabled(isAuthorizedAdmin);
+                rb.setClickable(isAuthorizedAdmin);
+                rb.setFocusable(isAuthorizedAdmin);
+                if (isAuthorizedAdmin) {
+                    rb.setOnClickListener(v -> promptLicenciadoApproveGrade(lvlName, autoLevels, levelNames));
+                }
+            }
+        }
+
         btnProgrammerBack = root.findViewById(R.id.btnProgrammerBack);
         btnProgrammerGoToReport = root.findViewById(R.id.btnProgrammerGoToReport);
         btnClearForm = root.findViewById(R.id.btnClearForm);
@@ -625,7 +647,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
         currentReport.setFirmaSupervisor(realAccount ? "" : "Ing. Jair Valdera");
 
         String[] turnos = {"Turno Mañana (08:00 AM - 01:30 PM)", "Turno Tarde (03:30 PM - 06:30 PM)"};
-        ArrayAdapter<String> adapterTurnos = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, turnos);
+        ArrayAdapter<String> adapterTurnos = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, turnos);
         spTurno.setAdapter(adapterTurnos);
 
         poblarMetasProduccionCompactas();
@@ -1168,6 +1190,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
     }
 
     private void poblarEvaluacionRapida() {
+        if (llEvaluationCriteria == null) return;
         llEvaluationCriteria.removeAllViews();
         pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine template =
                 pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext());
@@ -1307,11 +1330,65 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
     }
 
     private void actualizarNivelProductividad(String nivel) {
-        rbNivelExcelente.setChecked("EXCELENTE".equalsIgnoreCase(nivel));
-        rbNivelMuyBueno.setChecked("MUY BUENO".equalsIgnoreCase(nivel));
-        rbNivelBueno.setChecked("BUENO".equalsIgnoreCase(nivel));
-        rbNivelRegular.setChecked("REGULAR".equalsIgnoreCase(nivel));
-        rbNivelDeficiente.setChecked("DEFICIENTE".equalsIgnoreCase(nivel));
+        SharedPreferences p = getWeekPrefs();
+        String approvedGrade = p != null ? p.getString("licenciado_approved_grade_day_" + selectedDayIndex, null) : null;
+        String effectiveNivel = (approvedGrade != null && !approvedGrade.isEmpty()) ? approvedGrade : nivel;
+        rbNivelExcelente.setChecked("EXCELENTE".equalsIgnoreCase(effectiveNivel));
+        rbNivelMuyBueno.setChecked("MUY BUENO".equalsIgnoreCase(effectiveNivel));
+        rbNivelBueno.setChecked("BUENO".equalsIgnoreCase(effectiveNivel));
+        rbNivelRegular.setChecked("REGULAR".equalsIgnoreCase(effectiveNivel));
+        rbNivelDeficiente.setChecked("DEFICIENTE".equalsIgnoreCase(effectiveNivel));
+        if (approvedGrade != null && !approvedGrade.isEmpty() && p != null) {
+            String notifKey = "licenciado_grade_notified_day_" + selectedDayIndex + "_" + approvedGrade;
+            if (!p.getBoolean(notifKey, false)) {
+                p.edit().putBoolean(notifKey, true).apply();
+                Toast.makeText(requireContext(),
+                        "Notificación de Administración: Tu KPI de " + FULL_DAYS[selectedDayIndex]
+                                + " fue aprobado con nivel " + approvedGrade,
+                        Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void promptLicenciadoApproveGrade(String selectedGrade, RadioButton[] buttons, String[] names) {
+        pe.net.ws.kpiweb.core.session.SessionManager authSession =
+                new pe.net.ws.kpiweb.core.session.SessionManager(requireContext());
+        if (authSession.isLoggedIn() && authSession.getRoleId() != 1) {
+            actualizarNivelProductividad(currentReport.getNivelProductividad());
+            return;
+        }
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Confirmar aprobación de nivel KPI")
+                .setMessage("¿Deseas confirmar el nivel \"" + selectedGrade
+                        + "\" para este reporte de " + FULL_DAYS[selectedDayIndex]
+                        + " y enviar la notificación correspondiente al practicante?")
+                .setPositiveButton("Aprobar y Notificar", (d, w) -> {
+                    SharedPreferences p = getWeekPrefs();
+                    if (p != null) {
+                        p.edit()
+                                .putString("licenciado_approved_grade_day_" + selectedDayIndex, selectedGrade)
+                                .putBoolean("licenciado_grade_notified_day_" + selectedDayIndex + "_" + selectedGrade, false)
+                                .apply();
+                    }
+                    for (int i = 0; i < buttons.length; i++) {
+                        if (buttons[i] != null) buttons[i].setChecked(names[i].equalsIgnoreCase(selectedGrade));
+                    }
+                    if (tvSupervisorObservation != null) {
+                        String obs = "Calificación aprobada por administración: " + selectedGrade;
+                        tvSupervisorObservation.setText(obs);
+                        currentReport.setObservacionSupervisor(obs);
+                    }
+                    pe.net.ws.kpiweb.features.kpi.notification.KpiDailyReminderReceiver.showInstantCustomNotification(
+                            requireContext(),
+                            "KPI Aprobado por Administración",
+                            "Tu reporte de " + FULL_DAYS[selectedDayIndex] + " fue aprobado con nivel: " + selectedGrade
+                    );
+                    Toast.makeText(requireContext(),
+                            "Nivel " + selectedGrade + " confirmado y notificación enviada al practicante.",
+                            Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton("Cancelar", (d, w) -> actualizarNivelProductividad(currentReport.getNivelProductividad()))
+                .show();
     }
 
     private void showCampoTimePicker(boolean isStart) {
@@ -1481,7 +1558,14 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
 
         if (rgDificultad != null) {
             rgDificultad.setOnCheckedChangeListener((group, checkedId) -> {
-                currentReport.setHuboDificultad(checkedId == R.id.rbDificultadSi);
+                boolean hubo = (checkedId == R.id.rbDificultadSi);
+                currentReport.setHuboDificultad(hubo);
+                if (etDetalleDificultad != null) {
+                    etDetalleDificultad.setVisibility(View.VISIBLE);
+                    etDetalleDificultad.setHint(hubo
+                            ? "Detalla la incidencia o dificultad presentada hoy..."
+                            : "Explica brevemente por qué no hubo dificultades o comentarios del día...");
+                }
                 saveCurrentDraft();
             });
         }

@@ -1165,31 +1165,13 @@ public class KpiOfficialTemplateEngine {
         symScrollLp.topMargin = dp(context, 8);
         root.addView(symScroll, symScrollLp);
 
-        // Fila de herramientas rápidas: Teclado Interno SIGD + Restaurar original
+        // Fila de herramientas rápidas: Restaurar valor original (teclado genérico nativo de Android)
         LinearLayout toolsRow = new LinearLayout(context);
         toolsRow.setOrientation(LinearLayout.HORIZONTAL);
-        toolsRow.setGravity(Gravity.CENTER_VERTICAL);
+        toolsRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams toolsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         toolsLp.topMargin = dp(context, 8);
-
-        TextView btnCustomKeypad = new TextView(context);
-        btnCustomKeypad.setText("⌨ Usar Teclado Interno SIGD");
-        btnCustomKeypad.setTextColor(Color.parseColor("#4F46E5"));
-        btnCustomKeypad.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        btnCustomKeypad.setTypeface(null, Typeface.BOLD);
-        btnCustomKeypad.setPadding(dp(context, 8), dp(context, 6), dp(context, 8), dp(context, 6));
-        btnCustomKeypad.setOnClickListener(v -> KpiCustomKeypadDialog.showText(
-                context,
-                semanticDescription,
-                "Editar texto de la plantilla",
-                etValue.getText().toString(),
-                newText -> {
-                    etValue.setText(newText);
-                    etValue.setSelection(etValue.getText().length());
-                }
-        ));
-        toolsRow.addView(btnCustomKeypad, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView btnRestoreCell = new TextView(context);
         btnRestoreCell.setText("↺ Valor original");
@@ -1897,15 +1879,16 @@ public class KpiOfficialTemplateEngine {
                     if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiAdministratorDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalLabel(goal);
-                            if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
-                            sm.saveDayRecord(d);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
                         }
+                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
+                        sm.saveDayRecord(d);
                     }
                 }
                 break;
@@ -1918,15 +1901,16 @@ public class KpiOfficialTemplateEngine {
                     if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiAccountantDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalLabel(goal);
-                            if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
-                            sm.saveDayRecord(d);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
                         }
+                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
+                        sm.saveDayRecord(d);
                     }
                 }
                 break;
@@ -1939,15 +1923,16 @@ public class KpiOfficialTemplateEngine {
                     if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiAdminAssistantDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalLabel(goal);
-                            if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
-                            sm.saveDayRecord(d);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
                         }
+                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
+                        sm.saveDayRecord(d);
                     }
                 }
                 break;
@@ -1960,14 +1945,15 @@ public class KpiOfficialTemplateEngine {
                     if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiCommunityDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalLabel(goal);
-                            if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
                         }
+                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
                     }
                     sm.saveShift(week.isMorningShift());
                 }
@@ -1981,15 +1967,16 @@ public class KpiOfficialTemplateEngine {
                     if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiPhotographerDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalLabel(goal);
-                            if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
-                            sm.saveDayRecord(d);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
                         }
+                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
+                        sm.saveDayRecord(d);
                     }
                 }
                 break;
@@ -2002,15 +1989,16 @@ public class KpiOfficialTemplateEngine {
                     if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiVideographerDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalLabel(goal);
-                            if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
-                            sm.saveDayRecord(d);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
                         }
+                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
+                        sm.saveDayRecord(d);
                     }
                 }
                 break;
@@ -2023,15 +2011,16 @@ public class KpiOfficialTemplateEngine {
                     if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiTraffickerDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalLabel(goal);
-                            if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
-                            sm.saveDayRecord(d);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
                         }
+                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
+                        sm.saveDayRecord(d);
                     }
                 }
                 break;
@@ -2042,11 +2031,16 @@ public class KpiOfficialTemplateEngine {
                 if (week != null && week.getDays() != null) {
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiGeneralManagerDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setMainIndicator(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalText(goal);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setMainIndicator(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalText(goal);
+                            if (d.isRegistered() || d.isLocked()) {
+                                int goalNum = extractFirstPositiveInt(goal, 1);
+                                int recalculated = goalNum <= 0 ? 100 : Math.min(100, Math.round((d.getPriorityCount() * 100f) / goalNum));
+                                d.setOwnCompliancePct(recalculated);
+                            }
                         }
                     }
                     sm.saveToPrefs();
@@ -2057,15 +2051,37 @@ public class KpiOfficialTemplateEngine {
                 KpiDesignerMemoryRepository repo = KpiDesignerMemoryRepository.getInstance(context);
                 KpiDesignerWeekReport week = repo.getCurrentWeekReport();
                 if (week != null && week.getDays() != null) {
+                    String obs = getSemanticField(cargo, "general_observations", null);
+                    if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiDesignerDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String act = getSemanticField(cargo, "day_activity_" + i, null);
-                            String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                            if (act != null && !act.isEmpty()) d.setModality(act);
-                            if (goal != null && !goal.isEmpty()) d.setDailyGoalDescription(goal);
+                        String act = getSemanticField(cargo, "day_activity_" + i, null);
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        if (act != null && !act.isEmpty()) d.setModality(act);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalDescription(goal);
+                            if (goal.contains("+")) {
+                                String[] parts = goal.split("\\+");
+                                if (parts.length >= 2) {
+                                    int first = extractFirstPositiveInt(parts[0], d.getVideosGoal());
+                                    int second = extractFirstPositiveInt(parts[1], d.getDesignsGoal());
+                                    d.setVideosGoal(first);
+                                    d.setDesignsGoal(second);
+                                }
+                            } else {
+                                int parsed = extractFirstPositiveInt(goal, d.getTotalGoal());
+                                if (parsed > 0) {
+                                    if (d.getPhotosGoal() > 0 && d.getDesignsGoal() == 0 && d.getVideosGoal() == 0) {
+                                        d.setPhotosGoal(parsed);
+                                    } else {
+                                        d.setDesignsGoal(parsed);
+                                        d.setVideosGoal(0);
+                                    }
+                                }
+                            }
                         }
                     }
+                    week.recalculateMetrics();
                 }
                 break;
             }
@@ -2075,14 +2091,102 @@ public class KpiOfficialTemplateEngine {
                 if (week != null && week.getDays() != null) {
                     for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
                         KpiSeniorDayRecord d = week.getDays().get(i);
-                        if (!d.isLocked()) {
-                            String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                            if (exp != null && !exp.isEmpty()) {
-                                d.setDailyGoal(parseSafeInt(exp, d.getDailyGoal()));
+                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
+                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
+                        if (goal != null && !goal.isEmpty()) {
+                            d.setDailyGoalLabel(goal);
+                            if (goal.contains("+")) {
+                                String[] parts = goal.split("\\+");
+                                if (parts.length >= 2) {
+                                    int first = extractFirstPositiveInt(parts[0], 0);
+                                    int second = extractFirstPositiveInt(parts[1], 0);
+                                    String p0 = parts[0].toLowerCase(Locale.ROOT);
+                                    String p1 = parts[1].toLowerCase(Locale.ROOT);
+                                    if (p0.contains("v") && p1.contains("d")) {
+                                        d.setVideosGoal(first);
+                                        d.setDesignsGoal(second);
+                                        d.setPhotosGoal(0);
+                                    } else if (p0.contains("d") && (p1.contains("f") || p1.contains("s"))) {
+                                        d.setDesignsGoal(first);
+                                        d.setPhotosGoal(second);
+                                        d.setVideosGoal(0);
+                                    } else {
+                                        d.setVideosGoal(first);
+                                        d.setDesignsGoal(second);
+                                    }
+                                    d.setDailyGoal(Math.max(1, first + second));
+                                }
+                            } else {
+                                int parsed = extractFirstPositiveInt(goal, d.getDailyGoal());
+                                if (parsed > 0) d.setDailyGoal(parsed);
                             }
+                        }
+                        if (exp != null && !exp.isEmpty()) {
+                            d.setDailyGoal(parseSafeInt(exp, d.getDailyGoal()));
                         }
                     }
                     sm.saveToPrefs();
+                }
+                break;
+            }
+            case "DISENADOR_GRAFICO_JUNIOR": {
+                pe.net.ws.kpiweb.features.kpi.junior.data.KpiJuniorMemoryRepository repo =
+                        pe.net.ws.kpiweb.features.kpi.junior.data.KpiJuniorMemoryRepository.getInstance(context);
+                java.util.Calendar mon = java.util.Calendar.getInstance();
+                int dow = mon.get(java.util.Calendar.DAY_OF_WEEK);
+                int diff = (dow == java.util.Calendar.SUNDAY) ? 6 : (dow - java.util.Calendar.MONDAY);
+                mon.add(java.util.Calendar.DAY_OF_MONTH, -diff);
+                java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault());
+                for (int i = 0; i < 6; i++) {
+                    java.util.Calendar c = (java.util.Calendar) mon.clone();
+                    c.add(java.util.Calendar.DAY_OF_MONTH, i);
+                    String dStr = df.format(c.getTime());
+                    String[] shifts = {"MANANA", "TARDE"};
+                    for (String sh : shifts) {
+                        pe.net.ws.kpiweb.features.kpi.junior.model.KpiJuniorDayRecord rec = repo.getShiftRecord(dStr, sh);
+                        if (rec != null) {
+                            applyEditorGoalsToJuniorDesignerRecord(cargo, rec);
+                            repo.saveShiftRecord(dStr, sh, rec);
+                        }
+                    }
+                }
+                break;
+            }
+            case "PROGRAMADOR_JUNIOR": {
+                android.content.SharedPreferences progPrefs = context.getApplicationContext().getSharedPreferences(
+                        pe.net.ws.kpiweb.features.kpi.ui.KpiFormFragment.PREF_PROGRAMMER_WEEK, Context.MODE_PRIVATE);
+                int g0 = extractFirstPositiveInt(getSemanticField(cargo, "prog_goal_title_0", ""), 0);
+                int g1 = extractFirstPositiveInt(getSemanticField(cargo, "prog_goal_title_1", ""), 0);
+                int g2 = extractFirstPositiveInt(getSemanticField(cargo, "prog_goal_title_2", ""), 0);
+                if (g0 <= 0) g0 = extractFirstPositiveInt(getSemanticField(cargo, "prog_goal_desc_0", ""), 0);
+                if (g1 <= 0) g1 = extractFirstPositiveInt(getSemanticField(cargo, "prog_goal_desc_1", ""), 0);
+                if (g2 <= 0) g2 = extractFirstPositiveInt(getSemanticField(cargo, "prog_goal_desc_2", ""), 0);
+
+                if (g0 > 0 || g1 > 0 || g2 > 0) {
+                    int dailyMin = g0 > 0 ? g0 : (g1 > 0 ? g1 : g2);
+                    for (int d = 0; d < 6; d++) {
+                        for (int sh = 0; sh < 2; sh++) {
+                            String kJson = "day_" + d + "_shift_" + sh + "_json";
+                            String raw = progPrefs.getString(kJson, null);
+                            if (raw != null) {
+                                try {
+                                    org.json.JSONObject obj = new org.json.JSONObject(raw);
+                                    org.json.JSONArray acts = obj.optJSONArray("acts");
+                                    int comp = 0;
+                                    if (acts != null) {
+                                        for (int a = 0; a < acts.length(); a++) {
+                                            String st = acts.getJSONObject(a).optString("estado", "");
+                                            if (st.contains("Complet") || st.contains("Entreg") || st.contains("100%")) comp++;
+                                        }
+                                    }
+                                    int newPct = Math.min(100, Math.max(0, Math.round((comp * 100f) / Math.max(1, dailyMin))));
+                                    obj.put("cumplimientoMeta", newPct);
+                                    progPrefs.edit().putString(kJson, obj.toString()).apply();
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
+                    }
                 }
                 break;
             }
@@ -2091,6 +2195,51 @@ public class KpiOfficialTemplateEngine {
         // El Editor de KPI es el principal: sincronizar metas hacia el Horario del cargo
         // y activar la alerta para que el Licenciado revise/ajuste las horas del horario.
         syncMasterGoalsToSchedule(context, cargo);
+    }
+
+    public void applyEditorGoalsToJuniorDesignerRecord(
+            String cargo, pe.net.ws.kpiweb.features.kpi.junior.model.KpiJuniorDayRecord rec) {
+        if (rec == null || rec.getGoal() == null) return;
+        int idx;
+        if (rec.getGoal() == pe.net.ws.kpiweb.features.kpi.junior.model.KpiJuniorProductionGoal.DISENO_GRAFICO) {
+            idx = 0;
+        } else if (rec.getGoal() == pe.net.ws.kpiweb.features.kpi.junior.model.KpiJuniorProductionGoal.PRODUCCION_AUDIOVISUAL) {
+            idx = 1;
+        } else {
+            idx = 2;
+        }
+        String t = getSemanticField(cargo, "jr_des_goal_title_" + idx, "");
+        String desc = getSemanticField(cargo, "jr_des_goal_desc_" + idx, "");
+        String combined = ((t != null ? t : "") + " " + (desc != null ? desc : "")).trim();
+        if (combined.isEmpty()) {
+            rec.setCustomEditorTargets(0, 0, 0);
+            rec.recalculateMetrics();
+            return;
+        }
+        if (idx == 2) {
+            java.util.List<Integer> nums = new java.util.ArrayList<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(combined);
+            while (m.find()) {
+                try {
+                    int v = Integer.parseInt(m.group());
+                    if (v > 0) nums.add(v);
+                } catch (NumberFormatException ignored) {}
+            }
+            if (nums.size() >= 2) {
+                int vGoal = nums.get(0);
+                int pGoal = nums.get(1);
+                rec.setCustomEditorTargets(vGoal + pGoal, pGoal, vGoal);
+            } else if (nums.size() == 1) {
+                rec.setCustomEditorTargets(nums.get(0), 0, 0);
+            }
+        } else {
+            int n = extractFirstPositiveInt(combined, 0);
+            if (n > 0) {
+                if (idx == 1) rec.setCustomEditorTargets(n, 0, n);
+                else rec.setCustomEditorTargets(n, n, 0);
+            }
+        }
+        rec.recalculateMetrics();
     }
 
     private void syncMasterGoalsToSchedule(Context context, String cargo) {
@@ -2590,6 +2739,18 @@ public class KpiOfficialTemplateEngine {
             }
         }
         return found && sum > 0 ? sum : fallback;
+    }
+
+    private int extractFirstPositiveInt(String text, int fallback) {
+        if (text == null) return fallback;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(text);
+        if (m.find()) {
+            try {
+                int v = Integer.parseInt(m.group(1));
+                if (v > 0) return v;
+            } catch (NumberFormatException ignored) { }
+        }
+        return fallback;
     }
 
     private int parseSafeInt(String val, int fallback) {

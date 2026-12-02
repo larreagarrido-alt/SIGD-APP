@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -31,6 +32,7 @@ import java.util.Locale;
 
 import pe.net.ws.kpiweb.R;
 import pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager;
+import pe.net.ws.kpiweb.features.kpi.data.KpiBiometricHelper;
 import pe.net.ws.kpiweb.features.kpi.community.data.KpiCommunityStorageManager;
 import pe.net.ws.kpiweb.features.kpi.community.model.KpiCommunityDayRecord;
 import pe.net.ws.kpiweb.features.kpi.community.model.KpiCommunityWeekReport;
@@ -129,6 +131,10 @@ public class KpiCommunityContainerFragment extends Fragment {
         buildSaturdayNoticeCard(contentContainer);
         buildWeeklySummaryAndActionsCard(contentContainer);
 
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .syncTemplateToRoleForms(requireContext(), "Community Manager");
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .applyTemplateToFormView(requireContext(), "Community Manager", rootScroll);
         loadDayData(currentDayIndex);
         return rootScroll;
     }
@@ -213,15 +219,14 @@ public class KpiCommunityContainerFragment extends Fragment {
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView btnBack = new TextView(ctx);
-        btnBack.setText("← Volver");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(13f);
-        btnBack.setTypeface(null, Typeface.BOLD);
-        btnBack.setPadding(dp(14), dp(8), dp(14), dp(8));
+        ImageView btnBack = new ImageView(ctx);
+        btnBack.setImageResource(R.drawable.kpi_ic_arrow_back_bold);
+        btnBack.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        btnBack.setPadding(dp(9), dp(9), dp(9), dp(9));
+        btnBack.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
         GradientDrawable backBg = new GradientDrawable();
         backBg.setColor(Color.parseColor("#33FFFFFF"));
-        backBg.setCornerRadius(dp(20));
+        backBg.setCornerRadius(dp(19));
         btnBack.setBackground(backBg);
         btnBack.setOnClickListener(v -> {
             if (getParentFragmentManager() != null && getParentFragmentManager().getBackStackEntryCount() > 0) {
@@ -241,11 +246,14 @@ public class KpiCommunityContainerFragment extends Fragment {
         topRow.addView(spacer);
 
         TextView btnOpenReport = new TextView(ctx);
-        btnOpenReport.setText("📊 Reporte");
+        btnOpenReport.setText("Reporte");
+        btnOpenReport.setCompoundDrawablesWithIntrinsicBounds(R.drawable.kpi_ic_report_bar, 0, 0, 0);
+        btnOpenReport.setCompoundDrawablePadding(dp(6));
+        btnOpenReport.setGravity(Gravity.CENTER_VERTICAL);
         btnOpenReport.setTextColor(Color.WHITE);
         btnOpenReport.setTextSize(13f);
         btnOpenReport.setTypeface(null, Typeface.BOLD);
-        btnOpenReport.setPadding(dp(16), dp(8), dp(16), dp(8));
+        btnOpenReport.setPadding(dp(14), dp(8), dp(16), dp(8));
         GradientDrawable repBg = new GradientDrawable();
         repBg.setColor(Color.parseColor("#40FFFFFF"));
         repBg.setStroke(dp(1), Color.parseColor("#80FFFFFF"));
@@ -407,22 +415,6 @@ public class KpiCommunityContainerFragment extends Fragment {
 
     private void selectDayTab(int index) {
         this.currentDayIndex = index;
-        for (int i = 0; i < dayTabs.size(); i++) {
-            TextView tab = dayTabs.get(i);
-            GradientDrawable gd = new GradientDrawable();
-            if (i == index) {
-                gd.setColor(Color.parseColor("#4C1D95"));
-                tab.setTextColor(Color.WHITE);
-                tab.setTypeface(null, Typeface.BOLD);
-            } else {
-                gd.setColor(Color.WHITE);
-                tab.setTextColor(Color.parseColor("#64748B"));
-                tab.setTypeface(null, Typeface.NORMAL);
-                gd.setStroke(dp(1), Color.parseColor("#E2E8F0"));
-            }
-            gd.setCornerRadius(dp(10));
-            tab.setBackground(gd);
-        }
         loadDayData(index);
     }
 
@@ -535,6 +527,7 @@ public class KpiCommunityContainerFragment extends Fragment {
         compBg.setColor(Color.parseColor("#16A34A"));
         compBg.setCornerRadius(dp(12));
         tvDailyComplianceValue.setBackground(compBg);
+        tvDailyComplianceValue.setVisibility(View.GONE);
         sumRow.addView(tvDailyComplianceValue);
 
         formCardContainer.addView(sumRow);
@@ -621,7 +614,8 @@ public class KpiCommunityContainerFragment extends Fragment {
 
         EditText etValue = new EditText(ctx);
         etValue.setInputType(InputType.TYPE_CLASS_NUMBER);
-        etValue.setText("0");
+        etValue.setText("");
+        etValue.setHint("");
         etValue.setGravity(Gravity.CENTER);
         etValue.setTextSize(14f);
         etValue.setTypeface(null, Typeface.BOLD);
@@ -632,11 +626,13 @@ public class KpiCommunityContainerFragment extends Fragment {
         etValue.setLayoutParams(etLp);
 
         TextView btnMinus = createStepperButton(ctx, "−", () -> {
+            if (!etValue.isEnabled()) return;
             int val = parseInt(etValue.getText().toString());
             if (val > 0) etValue.setText(String.valueOf(val - 1));
         });
 
         TextView btnPlus = createStepperButton(ctx, "+", () -> {
+            if (!etValue.isEnabled()) return;
             int val = parseInt(etValue.getText().toString());
             etValue.setText(String.valueOf(val + 1));
         });
@@ -686,15 +682,16 @@ public class KpiCommunityContainerFragment extends Fragment {
         lp.bottomMargin = dp(16);
         weeklySummaryCard.setLayoutParams(lp);
 
-        // Título Bloque 2
+        // Título Bloque 2 (Oculto para colaborador)
         TextView tvSec2 = new TextView(ctx);
         tvSec2.setText("2. RESUMEN SEMANAL DE PRODUCCIÓN");
         tvSec2.setTextSize(14f);
         tvSec2.setTypeface(null, Typeface.BOLD);
         tvSec2.setTextColor(Color.parseColor("#311068"));
+        tvSec2.setVisibility(View.GONE);
         weeklySummaryCard.addView(tvSec2);
 
-        // Card Acumulados
+        // Card Acumulados (Oculto para colaborador)
         LinearLayout grid = new LinearLayout(ctx);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -703,16 +700,17 @@ public class KpiCommunityContainerFragment extends Fragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         gLp.topMargin = dp(8);
         grid.setLayoutParams(gLp);
+        grid.setVisibility(View.GONE);
 
-        tvWeeklySumPub = createSummaryMetricRow(grid, "📢 Publicaciones (Meta ≥ 10):", "9 (90%)");
-        tvWeeklySumInt = createSummaryMetricRow(grid, "💬 Interacciones atendidas (Meta ≥ 50):", "50 (100%)");
-        tvWeeklySumOtr = createSummaryMetricRow(grid, "📋 Otras actividades:", "6");
-        tvWeeklySumTotal = createSummaryMetricRow(grid, "⭐ Total Actividades Semanal:", "65");
-        tvWeeklyGeneralCompliance = createSummaryMetricRow(grid, "📊 Cumplimiento General (4 indicadores):", "98%");
+        tvWeeklySumPub = createSummaryMetricRow(grid, "Publicaciones (Meta ≥ 10):", "0 (0%)");
+        tvWeeklySumInt = createSummaryMetricRow(grid, "Interacciones atendidas (Meta ≥ 50):", "0 (0%)");
+        tvWeeklySumOtr = createSummaryMetricRow(grid, "Otras actividades:", "0");
+        tvWeeklySumTotal = createSummaryMetricRow(grid, "Total Actividades Semanal:", "0");
+        tvWeeklyGeneralCompliance = createSummaryMetricRow(grid, "Cumplimiento General (3 indicadores):", "0%");
 
         weeklySummaryCard.addView(grid);
 
-        // Bloque 3: Acciones que realiza el Community Manager
+        // Bloque 3: Acciones que realiza el Community Manager (Oculto de forma reversible)
         TextView tvSec3 = new TextView(ctx);
         tvSec3.setText("3. ACCIONES QUE REALIZA EL COMMUNITY MANAGER");
         tvSec3.setTextSize(14f);
@@ -722,6 +720,7 @@ public class KpiCommunityContainerFragment extends Fragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         s3Lp.topMargin = dp(18);
         tvSec3.setLayoutParams(s3Lp);
+        tvSec3.setVisibility(View.GONE);
         weeklySummaryCard.addView(tvSec3);
 
         String[] actionLabels = {
@@ -739,6 +738,7 @@ public class KpiCommunityContainerFragment extends Fragment {
             cbActions[i].setChecked(true);
             cbActions[i].setTextColor(Color.parseColor("#0F172A"));
             cbActions[i].setTextSize(12.5f);
+            cbActions[i].setVisibility(View.GONE);
             weeklySummaryCard.addView(cbActions[i]);
         }
 
@@ -747,11 +747,12 @@ public class KpiCommunityContainerFragment extends Fragment {
         cbOtherActivities.setChecked(false);
         cbOtherActivities.setTextColor(Color.parseColor("#64748B"));
         cbOtherActivities.setTextSize(12.5f);
+        cbOtherActivities.setVisibility(View.GONE);
         weeklySummaryCard.addView(cbOtherActivities);
 
-        // Bloque 4: Nivel KPI de Productividad
+        // Bloque 4: Nivel KPI de Productividad (Oculto para colaborador)
         TextView tvSec4 = new TextView(ctx);
-        tvSec4.setText("4. EVALUACIÓN KPI - PRODUCTIVIDAD");
+        tvSec4.setText("3. EVALUACIÓN KPI - PRODUCTIVIDAD");
         tvSec4.setTextSize(14f);
         tvSec4.setTypeface(null, Typeface.BOLD);
         tvSec4.setTextColor(Color.parseColor("#311068"));
@@ -759,10 +760,11 @@ public class KpiCommunityContainerFragment extends Fragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         s4Lp.topMargin = dp(18);
         tvSec4.setLayoutParams(s4Lp);
+        tvSec4.setVisibility(View.GONE);
         weeklySummaryCard.addView(tvSec4);
 
         tvWeeklyKpiLevelBadge = new TextView(ctx);
-        tvWeeklyKpiLevelBadge.setText("Nivel KPI · pendiente de actividades");
+        tvWeeklyKpiLevelBadge.setText("");
         tvWeeklyKpiLevelBadge.setTextSize(12f);
         tvWeeklyKpiLevelBadge.setTextColor(Color.parseColor("#15803D"));
         tvWeeklyKpiLevelBadge.setTypeface(null, Typeface.BOLD);
@@ -775,22 +777,25 @@ public class KpiCommunityContainerFragment extends Fragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lvlLp.topMargin = dp(6);
         tvWeeklyKpiLevelBadge.setLayoutParams(lvlLp);
+        tvWeeklyKpiLevelBadge.setVisibility(View.GONE);
         weeklySummaryCard.addView(tvWeeklyKpiLevelBadge);
 
-        // Bloque 5: Observaciones Generales
+        // Bloque 4: Observaciones Generales de la Semana
         TextView tvSec5 = new TextView(ctx);
-        tvSec5.setText("5. OBSERVACIONES GENERALES");
+        tvSec5.setText("4. OBSERVACIONES GENERALES DE LA SEMANA");
         tvSec5.setTextSize(14f);
         tvSec5.setTypeface(null, Typeface.BOLD);
         tvSec5.setTextColor(Color.parseColor("#311068"));
         LinearLayout.LayoutParams s5Lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        s5Lp.topMargin = dp(18);
+        s5Lp.topMargin = dp(4);
         tvSec5.setLayoutParams(s5Lp);
         weeklySummaryCard.addView(tvSec5);
 
         etGeneralObservations = new EditText(ctx);
-        etGeneralObservations.setText("Se cumplió con la gestión de redes sociales, la publicación de 9 contenidos, la atención de 50 interacciones y la entrega del reporte semanal, alcanzando un 98% de cumplimiento general.");
+        etGeneralObservations.setText("");
+        etGeneralObservations.setHint("Ej. Resumen de publicaciones, interacciones y resultados de la semana...");
+        etGeneralObservations.setHintTextColor(Color.parseColor("#94A3B8"));
         etGeneralObservations.setTextSize(12.5f);
         etGeneralObservations.setTextColor(Color.parseColor("#0F172A"));
         etGeneralObservations.setBackgroundResource(R.drawable.kpi_bg_card_white);
@@ -799,22 +804,22 @@ public class KpiCommunityContainerFragment extends Fragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         genLp.topMargin = dp(6);
         etGeneralObservations.setLayoutParams(genLp);
+        etGeneralObservations.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!isUpdatingUi && currentDayIndex == 5) {
+                    saveClosingMetadataSilently();
+                }
+            }
+        });
         weeklySummaryCard.addView(etGeneralObservations);
 
-        // Botón Guardar Cierre Semanal
+        // Botón Guardar Cierre Semanal (oculto: el cierre se confirma con el botón biométrico del Sábado)
         Button btnSaveSaturday = new Button(ctx);
-        btnSaveSaturday.setText("🔒 Guardar Cierre Semanal");
-        btnSaveSaturday.setTextColor(Color.WHITE);
-        btnSaveSaturday.setTextSize(14f);
-        btnSaveSaturday.setTypeface(null, Typeface.BOLD);
-        GradientDrawable satBg = new GradientDrawable();
-        satBg.setColor(Color.parseColor("#311068"));
-        satBg.setCornerRadius(dp(12));
-        btnSaveSaturday.setBackground(satBg);
-        LinearLayout.LayoutParams satLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        satLp.topMargin = dp(16);
-        btnSaveSaturday.setLayoutParams(satLp);
+        btnSaveSaturday.setText("Guardar Cierre Semanal");
+        btnSaveSaturday.setVisibility(View.GONE);
         btnSaveSaturday.setOnClickListener(v -> saveSaturdayData());
         weeklySummaryCard.addView(btnSaveSaturday);
 
@@ -857,6 +862,31 @@ public class KpiCommunityContainerFragment extends Fragment {
             return;
         }
 
+        // Actualizar pestañas de días (seleccionado morado, bloqueado verde con ✓, pendiente blanco)
+        List<KpiCommunityDayRecord> days = week.getDays();
+        for (int i = 0; i < dayTabs.size() && i < days.size(); i++) {
+            TextView tab = dayTabs.get(i);
+            KpiCommunityDayRecord d = days.get(i);
+            tab.setText(d.getDayShort() + (d.isLocked() ? " ✓" : ""));
+            GradientDrawable gd = new GradientDrawable();
+            if (i == dayIndex) {
+                gd.setColor(Color.parseColor("#4C1D95"));
+                tab.setTextColor(Color.WHITE);
+                tab.setTypeface(null, Typeface.BOLD);
+            } else if (d.isLocked()) {
+                gd.setColor(Color.parseColor("#DCFCE7"));
+                tab.setTextColor(Color.parseColor("#15803D"));
+                tab.setTypeface(null, Typeface.BOLD);
+            } else {
+                gd.setColor(Color.WHITE);
+                tab.setTextColor(Color.parseColor("#64748B"));
+                tab.setTypeface(null, Typeface.NORMAL);
+                gd.setStroke(dp(1), Color.parseColor("#E2E8F0"));
+            }
+            gd.setCornerRadius(dp(10));
+            tab.setBackground(gd);
+        }
+
         // Datos del Colaborador
         String collabName = "NICOL RAMOS";
         String weekRange = week.getDateRange();
@@ -864,15 +894,41 @@ public class KpiCommunityContainerFragment extends Fragment {
         tvHeaderWeekRange.setText(week.getWeekId() + " · " + weekRange);
         updateShiftSelection(week.isMorningShift());
 
-        KpiCommunityDayRecord rec = week.getDays().get(dayIndex);
+        KpiCommunityDayRecord rec = days.get(dayIndex);
+        boolean locked = rec.isLocked();
+        boolean isSaturday = (dayIndex == 5);
+
+        tvLockStatusBanner.setText("DÍA CONFIRMADO Y BLOQUEADO CON BIOMETRÍA (SOLO LECTURA)");
+        tvLockStatusBanner.setTextColor(Color.parseColor("#15803D"));
+        tvLockStatusBanner.setBackgroundColor(Color.parseColor("#DCFCE7"));
+        tvLockStatusBanner.setTypeface(null, Typeface.BOLD);
+        tvLockStatusBanner.setVisibility(locked ? View.VISIBLE : View.GONE);
+
         tvDayTitle.setText(rec.getDayName().toUpperCase(Locale.getDefault()) + " (" + rec.getDate() + ")");
         tvMainActivityBadge.setText("Modalidad: " + rec.getMainActivity().replace("\n", " "));
-        tvDailyGoalBadge.setText("Meta esperada: " + rec.getDailyGoalLabel() + " · Total base: " + rec.getDailyExpectedTotal() + " actividades");
+        tvDailyGoalBadge.setText("Meta diaria: " + rec.getDailyGoalLabel());
 
-        etPublicaciones.setText(String.valueOf(rec.getPublicacionesCount()));
-        etInteracciones.setText(String.valueOf(rec.getInteraccionesCount()));
-        etOtrasActividades.setText(String.valueOf(rec.getOtrasActividadesCount()));
+        if (rec.isRegistered() || rec.isLocked()) {
+            etPublicaciones.setText(String.valueOf(rec.getPublicacionesCount()));
+            etInteracciones.setText(String.valueOf(rec.getInteraccionesCount()));
+            etOtrasActividades.setText(String.valueOf(rec.getOtrasActividadesCount()));
+        } else {
+            etPublicaciones.setText("");
+            etInteracciones.setText("");
+            etOtrasActividades.setText("");
+        }
         etDayObservations.setText(rec.getObservations());
+        etDayObservations.setVisibility(View.VISIBLE);
+
+        etPublicaciones.setEnabled(!locked);
+        etInteracciones.setEnabled(!locked);
+        etOtrasActividades.setEnabled(!locked);
+        etDayObservations.setEnabled(!locked);
+        btnSaveDay.setEnabled(!locked);
+        btnSaveDay.setText(locked ? "DÍA CONFIRMADO Y BLOQUEADO ✓" :
+                (isSaturday ? "GUARDAR SÁBADO Y CERRAR SEMANA (BIOMETRÍA)" :
+                        "GUARDAR Y CONFIRMAR " + rec.getDayName().toUpperCase(Locale.getDefault()) + " (BIOMETRÍA)"));
+        formCardContainer.setAlpha(locked ? 0.45f : 1.0f);
 
         // CheckBoxes de Acciones
         cbActions[0].setChecked(week.isAction1GestionarRedes());
@@ -883,15 +939,15 @@ public class KpiCommunityContainerFragment extends Fragment {
         cbActions[5].setChecked(week.isAction6CoordinarPresencia());
         cbOtherActivities.setChecked(week.isOtherActivitiesChecked());
         etGeneralObservations.setText(week.getGeneralObservations());
+        etGeneralObservations.setEnabled(!locked && isSaturday);
 
         isUpdatingUi = false;
         recalculateDailyTotals();
         updateWeeklySummaryDisplay(week);
 
-        // Control de visibilidad del Cierre Semanal
-        boolean isSaturday = (dayIndex == 5) || (storage.getTodayDayIndex() == 5);
+        // Observaciones Generales de la Semana solo visibles en Sábado; aviso de cierre semanal oculto
         if (saturdayNoticeCard != null) {
-            saturdayNoticeCard.setVisibility(isSaturday ? View.GONE : View.VISIBLE);
+            saturdayNoticeCard.setVisibility(View.GONE);
         }
         if (weeklySummaryCard != null) {
             weeklySummaryCard.setVisibility(isSaturday ? View.VISIBLE : View.GONE);
@@ -911,39 +967,141 @@ public class KpiCommunityContainerFragment extends Fragment {
                 ? week.getDays().get(currentDayIndex).getDailyExpectedTotal() : 1;
         int pct = expected > 0 ? Math.min(100, Math.round((total * 100f) / expected)) : 100;
         tvDailyComplianceValue.setText(pct + "%");
+        updateWeeklySummaryDisplay(week);
     }
 
     private void updateWeeklySummaryDisplay(KpiCommunityWeekReport week) {
-        if (week == null) return;
-        int totPub = week.getTotalPublicaciones();
-        int totInt = week.getTotalInteracciones();
-        int totOtr = week.getTotalOtrasActividades();
-        int grandTotal = week.getTotalActivities();
-        int genPct = week.getGeneralCompliancePercentage();
+        if (week == null || week.getDays() == null) return;
+        int livePub = etPublicaciones != null ? parseInt(etPublicaciones.getText().toString()) : 0;
+        int liveInt = etInteracciones != null ? parseInt(etInteracciones.getText().toString()) : 0;
+        int liveOtr = etOtrasActividades != null ? parseInt(etOtrasActividades.getText().toString()) : 0;
+        int totPub = 0, totInt = 0, totOtr = 0;
+        List<pe.net.ws.kpiweb.features.kpi.community.model.KpiCommunityDayRecord> days = week.getDays();
+        for (int i = 0; i < days.size(); i++) {
+            pe.net.ws.kpiweb.features.kpi.community.model.KpiCommunityDayRecord d = days.get(i);
+            if (i == currentDayIndex) {
+                totPub += livePub;
+                totInt += liveInt;
+                totOtr += liveOtr;
+            } else if (d.isRegistered() || d.isLocked()) {
+                totPub += d.getPublicacionesCount();
+                totInt += d.getInteraccionesCount();
+                totOtr += d.getOtrasActividadesCount();
+            }
+        }
+        int grandTotal = totPub + totInt + totOtr;
+        int pubPct = Math.min(100, Math.round((totPub * 100f) / 10f));
+        int intPct = Math.min(100, Math.round((totInt * 100f) / 50f));
+        int genPct = Math.min(100, Math.round((grandTotal * 100f) / 62f));
 
-        tvWeeklySumPub.setText(totPub + " (" + week.getPublicacionesCompliance() + "%)");
-        tvWeeklySumInt.setText(totInt + " (" + week.getInteraccionesCompliance() + "%)");
+        tvWeeklySumPub.setText(totPub + " (" + pubPct + "%)");
+        tvWeeklySumInt.setText(totInt + " (" + intPct + "%)");
         tvWeeklySumOtr.setText(String.valueOf(totOtr));
         tvWeeklySumTotal.setText(String.valueOf(grandTotal));
         tvWeeklyGeneralCompliance.setText(genPct + "%");
 
-        String lvl = week.getProductivityLevel();
+        String lvl = genPct >= 90 ? "EXCELENTE" : genPct >= 80 ? "MUY BUENO" : genPct >= 60 ? "BUENO" : genPct >= 40 ? "REGULAR" : "DEFICIENTE";
         String desc = week.getProductivityDescription();
-        tvWeeklyKpiLevelBadge.setText("⭐ " + lvl + " (" + week.getProductivityPercentage() + "%) · " + grandTotal + " actividades\n" + desc);
+        tvWeeklyKpiLevelBadge.setText("⭐ " + lvl + " (" + genPct + "%) · " + grandTotal + " actividades\n" + desc);
     }
 
     private void saveCurrentDayData() {
+        KpiCommunityWeekReport week = storage.getCurrentWeekReport();
+        if (week == null || week.getDays() == null || currentDayIndex >= week.getDays().size()) return;
+        KpiCommunityDayRecord current = week.getDays().get(currentDayIndex);
+
+        if (current.isLocked()) {
+            Toast.makeText(requireContext(), "Este día ya fue bloqueado.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         int pub = parseInt(etPublicaciones.getText().toString());
         int inter = parseInt(etInteracciones.getText().toString());
         int otr = parseInt(etOtrasActividades.getText().toString());
+        int total = pub + inter + otr;
         String obs = etDayObservations.getText().toString().trim();
 
-        storage.saveDayRecord(currentDayIndex, pub, inter, otr, obs);
-        KpiCommunityWeekReport week = storage.getCurrentWeekReport();
-        updateWeeklySummaryDisplay(week);
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Confirmar Registro Diario • " + current.getDayName())
+                .setMessage("Se registrarán:\n"
+                        + "• Publicaciones realizadas: " + pub + "\n"
+                        + "• Interacciones atendidas: " + inter + "\n"
+                        + "• Otras actividades: " + otr + "\n"
+                        + "• Total Actividades: " + total + "\n\n"
+                        + "Al confirmar con huella/credencial, este día quedará bloqueado en modo lectura.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Autenticar y Bloquear", (dialog, which) ->
+                        KpiBiometricHelper.authenticate(
+                                KpiCommunityContainerFragment.this,
+                                "Confirmar KPI de " + current.getDayName() + " · Community Manager",
+                                new KpiBiometricHelper.BiometricCallback() {
+                                    @Override
+                                    public void onSuccess() {
+                                        commitDaySave(current, pub, inter, otr, obs);
+                                    }
 
-        KpiSoundHelper.playDailySuccess(requireContext());
-        Toast.makeText(requireContext(), "✅ Registro diario de Community Manager guardado correctamente", Toast.LENGTH_SHORT).show();
+                                    @Override
+                                    public void onError(int errorCode, String errorMessage) {
+                                        if (errorCode == -1) {
+                                            commitDaySave(current, pub, inter, otr, obs);
+                                        } else {
+                                            Toast.makeText(getContext(), "Verificación biométrica cancelada", Toast.LENGTH_SHORT).show();
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onFailed() {
+                                        Toast.makeText(getContext(), "Biometría no reconocida", Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                        )
+                )
+                .show();
+    }
+
+    private void commitDaySave(KpiCommunityDayRecord current, int pub, int inter, int otr, String obs) {
+        storage.saveDayRecord(currentDayIndex, pub, inter, otr, obs);
+        saveClosingMetadataSilently();
+
+        boolean isSaturday = (currentDayIndex == 5);
+        boolean allComplete = storage.areAllCurrentWeekDaysLocked();
+        int nextIdx = storage.getNextUnlockedDayIndexAfter(currentDayIndex);
+
+        if (isSaturday || allComplete) {
+            storage.markCurrentWeekSubmitted();
+            KpiSoundHelper.playCollaboratorWeekendSuccess(requireContext());
+            loadDayData(currentDayIndex);
+            KpiPandaSuccessDialog.show(requireContext(), "Community Manager", false,
+                    allComplete ? "KPI Semanal Completo" : current.getDayName(),
+                    current.getCompliancePercentage(), Math.max(10, current.getTotalActivities()), () -> {
+                        if (nextIdx >= 0 && nextIdx != currentDayIndex) {
+                            currentDayIndex = nextIdx;
+                            loadDayData(currentDayIndex);
+                        }
+                    });
+        } else {
+            KpiSoundHelper.playDailySuccess(requireContext());
+            Toast.makeText(requireContext(),
+                    "✓ " + current.getDayName() + " guardado y actualizado en el Reporte Semanal.",
+                    Toast.LENGTH_SHORT).show();
+            if (nextIdx >= 0) {
+                currentDayIndex = nextIdx;
+            }
+            loadDayData(currentDayIndex);
+        }
+    }
+
+    private void saveClosingMetadataSilently() {
+        if (currentDayIndex != 5) return;
+        boolean a1 = cbActions[0] != null && cbActions[0].isChecked();
+        boolean a2 = cbActions[1] != null && cbActions[1].isChecked();
+        boolean a3 = cbActions[2] != null && cbActions[2].isChecked();
+        boolean a4 = cbActions[3] != null && cbActions[3].isChecked();
+        boolean a5 = cbActions[4] != null && cbActions[4].isChecked();
+        boolean a6 = cbActions[5] != null && cbActions[5].isChecked();
+        boolean other = cbOtherActivities != null && cbOtherActivities.isChecked();
+        String genObs = etGeneralObservations != null ? etGeneralObservations.getText().toString().trim() : "";
+        storage.saveSaturdayClosing(a1, a2, a3, a4, a5, a6, other, genObs);
     }
 
     private void saveSaturdayData() {
@@ -976,8 +1134,7 @@ public class KpiCommunityContainerFragment extends Fragment {
             getActivity().getSupportFragmentManager().beginTransaction()
                     .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out,
                             android.R.anim.fade_in, android.R.anim.fade_out)
-                    .replace(R.id.main, KpiReportsHubFragment.newInstanceExclusive("Community Manager",
-                            pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager.getInstance().getAuthenticatedUserName()))
+                    .replace(R.id.main, KpiReportsHubFragment.newInstanceExclusive("Community Manager", "NICOL RAMOS"))
                     .addToBackStack(null)
                     .commit();
         }

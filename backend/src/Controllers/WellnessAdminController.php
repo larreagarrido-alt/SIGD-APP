@@ -29,6 +29,148 @@ final class WellnessAdminController
         Authorization::require($session, 'bienestar.ver_agregado');
     }
 
+    /** Participation only. Psychological answers and individual scores never leave this endpoint. */
+    public function regularParticipation(Request $request, array $session): void
+    {
+        self::aggregate($session);
+        $kind = strtoupper((string)$request->getQuery('tipo', 'SEMANAL'));
+        if (!in_array($kind, ['SEMANAL', 'MENSUAL'], true)) self::fail('Tipo de evaluación inválido');
+        $period = (string)$request->getQuery('periodo', $kind === 'SEMANAL' ? date('o-\\WW') : date('Y-m'));
+        if ($kind === 'SEMANAL' && !preg_match('/^\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])$/D', $period))
+            self::fail('Semana inválida');
+        if ($kind === 'MENSUAL' && !preg_match('/^\d{4}-(?:0[1-9]|1[0-2])$/D', $period))
+            self::fail('Mes inválido');
+        if ($kind === 'SEMANAL') {
+            [$isoYear, $isoWeek] = array_map('intval', explode('-W', $period));
+            if ((new \DateTimeImmutable())->setISODate($isoYear, $isoWeek, 1)->format('o-\WW') !== $period)
+                self::fail('Semana inválida');
+        }
+        $agency = filter_var($request->getQuery('id_agencia', 0), FILTER_VALIDATE_INT);
+        if ($agency === false || $agency < 0) self::fail('Agencia inválida');
+        $cargo = filter_var($request->getQuery('id_cargo', 0), FILTER_VALIDATE_INT);
+        if ($cargo === false || $cargo < 0) self::fail('Cargo inválido');
+        $attendance = Database::getAttendanceConnection();
+        $agencies = $attendance->query('SELECT id_agencia,nombre FROM agencias ORDER BY nombre')
+            ->fetchAll(PDO::FETCH_ASSOC);
+        $cargos = $attendance->query('SELECT id_cargo,nombre FROM cargos ORDER BY nombre')
+            ->fetchAll(PDO::FETCH_ASSOC);
+        if ($agency && !in_array($agency, array_map(fn($a) => (int)$a['id_agencia'], $agencies), true))
+            self::fail('Agencia inexistente', 404);
+        if ($cargo && !in_array($cargo, array_map(fn($a) => (int)$a['id_cargo'], $cargos), true))
+            self::fail('Cargo inexistente', 404);
+        $workers = $attendance->prepare('SELECT DISTINCT t.id_trabajador FROM trabajadores t
+            JOIN usuarios u ON u.id_trabajador=t.id_trabajador AND u.id_rol IN (5,6)
+            WHERE t.estado="Activo" AND (?=0 OR t.id_agencia=?) AND (?=0 OR t.id_cargo=?)');
+        $workers->execute([$agency, $agency, $cargo, $cargo]);
+        $eligible = array_map('intval', $workers->fetchAll(PDO::FETCH_COLUMN));
+        $eligibleSet = array_fill_keys($eligible, true);
+        $db = Database::getConnection();
+        $test = $db->prepare('SELECT id_test,creado_en FROM wp_bienestar_tests WHERE codigo=? AND activo=1 LIMIT 1');
+        $test->execute(['DANI_'.$kind]);
+        $testRow = $test->fetch(PDO::FETCH_ASSOC) ?: [];
+        $testId = (int)($testRow['id_test'] ?? 0);
+        $completed = [];
+        if ($testId > 0) {
+            $done = $db->prepare('SELECT DISTINCT id_trabajador FROM wp_bienestar_evaluaciones
+                WHERE id_test=? AND periodo_clave=? AND estado="COMPLETADA"');
+            $done->execute([$testId, $period]);
+            foreach ($done->fetchAll(PDO::FETCH_COLUMN) as $worker)
+                if (isset($eligibleSet[(int)$worker])) $completed[(int)$worker] = true;
+        }
+        $total = count($eligible);
+        $visible = $total >= self::MIN_GROUP;
+        $trend = self::regularTrend($db, $kind, $period, $testId,
+            (string)($testRow['creado_en'] ?? ''), $eligible, $visible);
+        $results = $visible && count($completed) >= 10
+            ? self::regularResults($db, $testId, $period, $eligible, count($completed)) : [];
+        Response::success([
+            'tipo' => $kind, 'periodo' => $period, 'id_agencia' => $agency ?: null,
+            'id_cargo' => $cargo ?: null, 'agencias' => $agencies, 'cargos' => $cargos,
+            'cuestionario_activo' => $testId > 0,
+            'participantes_elegibles' => $visible ? $total : null,
+            'evaluaciones_completadas' => $visible ? count($completed) : null,
+            'evaluaciones_pendientes' => $visible && $testId > 0 ? $total-count($completed) : null,
+            'participacion_porcentaje' => $visible && $testId > 0 && $total > 0
+                ? round(100*count($completed)/$total, 1) : null,
+            'tendencia_participacion' => $trend,
+            'resultados_preguntas' => $results,
+            'resultados_restringidos' => $visible && count($completed) > 0 && !$results,
+            'minimo_anonimato' => self::MIN_GROUP,
+            'nota' => $visible ? 'La participación no mide salud mental. No se muestran respuestas individuales.'
+                : 'Grupo pequeño: participación oculta para proteger la privacidad.',
+        ]);
+    }
+
+    /** Same current eligible cohort in each period; never returns individual records. */
+    private static function regularTrend(PDO $db, string $kind, string $period, int $testId,
+        string $testCreated, array $eligible, bool $visible): array
+    {
+        $cursor = $kind === 'MENSUAL'
+            ? new \DateTimeImmutable($period.'-01')
+            : (new \DateTimeImmutable())->setISODate((int)substr($period,0,4), (int)substr($period,6,2), 1);
+        $eligibleSet = array_fill_keys($eligible, true);
+        $trend = [];
+        $done = $db->prepare('SELECT DISTINCT id_trabajador FROM wp_bienestar_evaluaciones
+            WHERE id_test=? AND periodo_clave=? AND estado="COMPLETADA"');
+        for ($i=5; $i>=0; $i--) {
+            $date = $cursor->modify('-'.$i.($kind === 'MENSUAL' ? ' months' : ' weeks'));
+            $key = $date->format($kind === 'MENSUAL' ? 'Y-m' : 'o-\WW');
+            $periodEnd=$date->modify($kind === 'MENSUAL' ? 'last day of this month' : '+6 days')
+                ->format('Y-m-d');
+            $available=$testId > 0 && ($testCreated === '' || $periodEnd >= substr($testCreated,0,10));
+            $completed = 0;
+            if ($visible && $available) {
+                $done->execute([$testId, $key]);
+                foreach ($done->fetchAll(PDO::FETCH_COLUMN) as $worker)
+                    if (isset($eligibleSet[(int)$worker])) $completed++;
+            }
+            $trend[] = ['periodo'=>$key,
+                'participacion_porcentaje'=>$visible && $available && count($eligible) > 0
+                    ? round(100*$completed/count($eligible),1) : null,
+                'evaluaciones_completadas'=>$visible && $available ? $completed : null];
+        }
+        return $trend;
+    }
+
+    /** Question wording and option labels come from the active instrument. Suppress sparse cells. */
+    private static function regularResults(PDO $db, int $testId, string $period,
+        array $eligible, int $completed): array
+    {
+        if ($testId <= 0 || $completed < 10 || count($eligible) < self::MIN_GROUP) return [];
+        $holders = implode(',', array_fill(0, count($eligible), '?'));
+        $st = $db->prepare('SELECT q.id_pregunta,q.orden,q.enunciado,o.texto AS opcion,
+            COUNT(DISTINCT e.id_trabajador) AS cantidad
+            FROM wp_bienestar_evaluaciones e
+            JOIN wp_bienestar_respuestas r ON r.id_evaluacion_bienestar=e.id_evaluacion_bienestar
+            JOIN wp_bienestar_preguntas q ON q.id_pregunta=r.id_pregunta AND q.id_test=e.id_test
+            JOIN wp_bienestar_opciones o ON o.id_opcion=r.id_opcion_seleccionada
+            WHERE e.id_test=? AND e.periodo_clave=? AND e.estado="COMPLETADA"
+                AND e.id_trabajador IN ('.$holders.') AND q.tipo_respuesta="OPCION_MULTIPLE"
+            GROUP BY q.id_pregunta,q.orden,q.enunciado,o.id_opcion,o.texto
+            ORDER BY q.orden,o.orden');
+        $st->execute([$testId,$period,...$eligible]);
+        $questions=[];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $id=(int)$row['id_pregunta'];
+            $questions[$id]??=['pregunta'=>(string)$row['enunciado'],
+                'orden'=>(int)$row['orden'],'opciones'=>[],'total_respuestas'=>0,'restringida'=>false];
+            $n=(int)$row['cantidad'];
+            if ($n < self::MIN_GROUP) $questions[$id]['restringida']=true;
+            $questions[$id]['total_respuestas']+=$n;
+            $questions[$id]['opciones'][]=['opcion'=>(string)$row['opcion'],'cantidad'=>$n];
+        }
+        $result=[];
+        foreach ($questions as $question) {
+            if ($question['restringida'] || $question['total_respuestas']<10) continue;
+            unset($question['restringida']);
+            foreach ($question['opciones'] as &$option)
+                $option['porcentaje']=round(100*$option['cantidad']/$question['total_respuestas'],1);
+            unset($option);
+            $result[]=$question;
+        }
+        return $result;
+    }
+
     private static function fail(string $message, int $status = 422): never
     {
         Response::error($message, $status, $status === 403 ? 'FORBIDDEN' : 'VALIDATION_FAILED');
@@ -346,6 +488,15 @@ final class WellnessAdminController
             || !in_array($state,['PENDIENTE','EN_PROCESO','COMPLETADA'],true)
             || mb_strlen($notes)>5000) self::fail('Plan incompleto');
         $db=Database::getConnection();
+        $before=null;
+        if ($id!==null) {
+            $previous=$db->prepare('SELECT fecha_programada,hora_inicio,hora_fin,estado_publicacion
+                FROM wp_bienestar_planes WHERE id_plan=?');
+            $previous->execute([$id]);
+            $before=$previous->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+        $db->beginTransaction();
+        try {
         if ($id===null) {
             $st=$db->prepare('INSERT INTO wp_bienestar_planes
                 (nombre,objetivo,dimension,responsable,fecha_programada,hora_inicio,hora_fin,estado,
@@ -369,9 +520,68 @@ final class WellnessAdminController
                 $check->execute([$id]); if (!$check->fetchColumn()) self::fail('Plan inexistente',404);
             }
         }
+        self::notifyPlan($db,$id,$name,$day,$start,$end,$publish,$visibility,$agencies,$campaigns,$workers,$before);
+        $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $error;
+        }
         AuditService::log('bienestar','plan_guardado','EXITO',(int)$session['id_usuario'],null,null,'wp_bienestar_planes',$id);
         Response::success(['id_plan'=>$id,'estado'=>$state,'estado_publicacion'=>$publish?'PUBLICADA':'BORRADOR',
             'publicada'=>$publish,'visibilidad'=>$visibility]);
+    }
+
+    private static function notifyPlan(PDO $db, int $id, string $name, string $day, string $start,
+        string $end, bool $publish, string $visibility, array $agencies, array $campaigns,
+        array $workers, ?array $before): void
+    {
+        if (!$publish) {
+            $removeAll=$db->prepare('DELETE FROM wp_notificaciones
+                WHERE referencia_tipo="bienestar_plan" AND referencia_id=?');
+            $removeAll->execute([$id]);
+            return;
+        }
+        $attendance=Database::getAttendanceConnection();
+        $people=$attendance->query('SELECT DISTINCT t.id_trabajador,t.id_agencia,u.id_rol
+            FROM trabajadores t JOIN usuarios u ON u.id_trabajador=t.id_trabajador
+            WHERE t.estado="Activo" AND u.id_rol IN (5,6)')->fetchAll(PDO::FETCH_ASSOC);
+        $eligible=[];
+        $activeCampaigns=$db->prepare('SELECT id_campana FROM wp_bienestar_campanas
+            WHERE estado="PUBLICADA" AND inicio_en<=NOW() AND fin_en>=NOW()
+            AND audiencia IN ("AMBOS",?) AND (id_agencia IS NULL OR id_agencia=?)');
+        if ($publish) foreach ($people as $person) {
+            $worker=(int)$person['id_trabajador'];
+            $agency=(int)$person['id_agencia'];
+            $allowed=$visibility==='TODO_EQUIPO'
+                || ($visibility==='COLABORADORES' && in_array($worker,$workers,true))
+                || ($visibility==='AGENCIA_CAMPANA' && in_array($agency,$agencies,true));
+            if (!$allowed && $visibility==='AGENCIA_CAMPANA' && $campaigns) {
+                $activeCampaigns->execute([(int)$person['id_rol']===5?'COLABORADOR':'PRACTICANTE',$agency]);
+                foreach ($activeCampaigns->fetchAll(PDO::FETCH_COLUMN) as $campaignId)
+                    if (in_array((int)$campaignId,$campaigns,true)) { $allowed=true; break; }
+            }
+            if ($allowed) $eligible[]=$worker;
+        }
+        $existing=$db->prepare('SELECT DISTINCT id_trabajador FROM wp_notificaciones
+            WHERE referencia_tipo="bienestar_plan" AND referencia_id=?');
+        $existing->execute([$id]);
+        $remove=$db->prepare('DELETE FROM wp_notificaciones
+            WHERE id_trabajador=? AND referencia_tipo="bienestar_plan" AND referencia_id=?');
+        foreach ($existing->fetchAll(PDO::FETCH_COLUMN) as $oldWorker)
+            if (!in_array((int)$oldWorker,$eligible,true)) $remove->execute([(int)$oldWorker,$id]);
+        $dateChanged=$before!==null && $before['estado_publicacion']==='PUBLICADA'
+            && ($before['fecha_programada']!==$day
+                || substr((string)$before['hora_inicio'],0,5)!==$start
+                || substr((string)$before['hora_fin'],0,5)!==$end);
+        $title=$dateChanged?'Cambió la fecha de una actividad':'Nueva actividad de bienestar';
+        $message='«'.$name.'» · '.$day.($start!==''?' '.$start.'–'.$end:'').'. Consulta los detalles en Bienestar.';
+        $insert=$db->prepare('INSERT INTO wp_notificaciones
+            (id_trabajador,tipo,titulo,mensaje,referencia_tipo,referencia_id)
+            SELECT ?,"AVISO_GENERAL",?, ?,"bienestar_plan",?
+            WHERE NOT EXISTS (SELECT 1 FROM wp_notificaciones WHERE id_trabajador=?
+                AND referencia_tipo="bienestar_plan" AND referencia_id=? AND titulo=? AND mensaje=?)');
+        foreach ($eligible as $worker)
+            $insert->execute([$worker,$title,$message,$id,$worker,$id,$title,$message]);
     }
 
     public function assistant(Request $request, array $session): void

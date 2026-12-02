@@ -99,7 +99,7 @@ public class KpiDynamicHistoryFragment extends Fragment {
 
     private void setupFilterSpinner() {
         if (getContext() == null) return;
-        ArrayAdapter<String> roleAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, FILTER_ROLES);
+        ArrayAdapter<String> roleAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, FILTER_ROLES);
         spHistFilterRole.setAdapter(roleAdapter);
 
         for (int i = 0; i < FILTER_ROLES.length; i++) {

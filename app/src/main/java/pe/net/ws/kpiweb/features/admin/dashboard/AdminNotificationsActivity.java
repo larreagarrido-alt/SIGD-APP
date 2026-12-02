@@ -88,6 +88,9 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
 
     private boolean noticesLoading = false;
     private boolean noticesLoadedOnce = false;
+    private boolean kpiRemindersVerified = true;
+    private String kpiDiagnostic;
+    private Boolean pushDeviceRegistered = null;
     private String noticesErrorTitle = null;
     private String noticesErrorDetail = null;
     private boolean noticesErrorRetryable = false;
@@ -110,6 +113,7 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        pe.net.ws.kpiweb.features.notifications.PushRegistration.ensure(this);
         loadAll();
     }
 
@@ -124,6 +128,14 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
 
     private void bindViews() {
         tvUnreadBadge = findViewById(R.id.admin_notifs_tv_unread_badge);
+        tvUnreadBadge.setOnClickListener(v -> {
+            if (kpiRemindersVerified) return;
+            new AlertDialog.Builder(this)
+                    .setTitle("Avisos KPI sin verificar")
+                    .setMessage("El servidor no pudo comprobar los recordatorios KPI. Código de soporte: "
+                            + (kpiDiagnostic == null ? "sin detalle" : kpiDiagnostic))
+                    .setPositiveButton("Entendido", null).show();
+        });
         headerBellDot = findViewById(R.id.admin_notifs_header_bell_dot);
         btnMarkAllRead = findViewById(R.id.admin_notifs_btn_mark_all_read);
         tvTotalCount = findViewById(R.id.admin_notifs_tv_total_count);
@@ -163,7 +175,7 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
             @Override
             public void onActionClick(AdminNoticeItem item, AdminTarget target) {
                 if (!item.leida) setRemoteRead(item, true);
-                navigateToAdminTarget(target);
+                navigateToAdminTarget(item, target);
             }
 
             @Override
@@ -185,7 +197,23 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
         btnRetryNotices.setOnClickListener(v -> loadOwnNotifications(true));
         summaryRetryBtn.setOnClickListener(v -> loadOperationalSummary());
 
-        formsCard.setOnClickListener(v -> openPersonalReports());
+        formsCard.setOnClickListener(v -> openKpiReports());
+        bindInfoShortcut(R.id.admin_notif_shortcut_kpi, this::openKpiReports);
+        bindInfoShortcut(R.id.admin_notif_shortcut_approvals,
+                () -> navigateToAdminTarget(AdminTarget.KPI_OFFICIAL));
+        bindInfoShortcut(R.id.admin_notif_shortcut_reminders,
+                () -> selectFilter(FilterTab.RECORDATORIOS));
+        bindInfoShortcut(R.id.admin_notif_shortcut_team,
+                () -> selectFilter(FilterTab.AVISOS_EQUIPO));
+    }
+
+    private void bindInfoShortcut(int textId, Runnable action) {
+        View text = findViewById(textId);
+        if (text != null && text.getParent() instanceof View) {
+            View card = (View) text.getParent();
+            card.setClickable(true);
+            card.setOnClickListener(v -> action.run());
+        }
     }
 
     private void selectFilter(FilterTab filter) {
@@ -238,7 +266,8 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
             renderNoticesSection();
         }
 
-        ownRequest = ApiClient.getService().getOwnNotifications("Bearer " + expectedToken);
+        ownRequest = ApiClient.getService().getOwnNotificationsForDevice("Bearer " + expectedToken,
+                new pe.net.ws.kpiweb.core.session.AndroidDeviceStore(this).uid());
         ownRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
             @Override
             public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
@@ -280,6 +309,15 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
                 allNotices.clear();
                 allNotices.addAll(AdminNotificationsUiHelper.parseNotifications(rows));
                 noticesLoadedOnce = true;
+                kpiRemindersVerified = data.has("recordatorios_kpi_verificados")
+                        && data.get("recordatorios_kpi_verificados").isJsonPrimitive()
+                        && data.get("recordatorios_kpi_verificados").getAsBoolean();
+                kpiDiagnostic = data.has("recordatorios_kpi_diagnostico")
+                        && !data.get("recordatorios_kpi_diagnostico").isJsonNull()
+                        ? data.get("recordatorios_kpi_diagnostico").getAsString() : null;
+                pushDeviceRegistered = data.has("push_dispositivo_registrado")
+                        && data.get("push_dispositivo_registrado").isJsonPrimitive()
+                        ? data.get("push_dispositivo_registrado").getAsBoolean() : null;
                 noticesErrorTitle = null;
                 noticesErrorDetail = null;
                 noticesErrorRetryable = false;
@@ -517,6 +555,14 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
             tvUnreadBadge.setText("Actualizando…");
             tvUnreadBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_unselected);
             tvUnreadBadge.setTextColor(getColor(R.color.collab_notif_text_secondary));
+        } else if (!kpiRemindersVerified) {
+            tvUnreadBadge.setText("KPI sin verificar");
+            tvUnreadBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_unselected);
+            tvUnreadBadge.setTextColor(getColor(R.color.collab_status_pending));
+        } else if (Boolean.FALSE.equals(pushDeviceRegistered)) {
+            tvUnreadBadge.setText("Avisos del teléfono sin activar");
+            tvUnreadBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_unselected);
+            tvUnreadBadge.setTextColor(getColor(R.color.collab_status_pending));
         } else if (unreadCount > 0) {
             tvUnreadBadge.setText(AdminNotificationsUiHelper.formatHeaderPendingStatus(unreadCount));
             tvUnreadBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_selected);
@@ -549,7 +595,7 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
                 .setMessage(body)
                 .setNegativeButton("Cerrar", null);
         if (meta.target != AdminTarget.NONE) {
-            builder.setPositiveButton(meta.target.actionLabel, (d, which) -> navigateToAdminTarget(meta.target));
+            builder.setPositiveButton(meta.target.actionLabel, (d, which) -> navigateToAdminTarget(item, meta.target));
         }
         AlertDialog dialog = builder.create();
         dialog.setOnShowListener(d -> styleDialog(dialog));
@@ -649,18 +695,57 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
     }
 
     private void navigateToAdminTarget(AdminTarget target) {
+        navigateToAdminTarget(null, target);
+    }
+
+    private void navigateToAdminTarget(@Nullable AdminNoticeItem item, AdminTarget target) {
         if (target == null) return;
+        String period = item != null ? item.referenciaPeriodo : "";
         switch (target) {
             case PERSONAL_REPORTS:
-                openPersonalReports();
+                openKpiReports();
                 break;
             case KPI_OFFICIAL:
                 Intent reports = new Intent(this, AdminKpiOfficialActivity.class);
                 reports.putExtra(AdminKpiOfficialActivity.EXTRA_REPORTS_CENTER, true);
                 startActivity(reports);
                 break;
+            case KPI_DUE:
+                Intent pending = new Intent(this, AdminDashboardActivity.class);
+                pending.putExtra(AdminDashboardActivity.EXTRA_OPEN_DUE_STATE,
+                        item != null && "KPI_VENCIDO".equals(item.tipo) ? "Vencido" : "Pendiente");
+                if (item != null && item.referenciaId >= 200001010) {
+                    pending.putExtra(AdminDashboardActivity.EXTRA_OPEN_DUE_DATE,
+                            String.format(java.util.Locale.ROOT, "%08d", item.referenciaId / 10));
+                }
+                startActivity(pending);
+                break;
             case REWARDS:
                 startActivity(new Intent(this, AdminRewardsActivity.class));
+                break;
+            case RANKING_RESULTS:
+                Intent rk = new Intent(this, AdminRankingActivity.class);
+                if (period != null && !period.isEmpty()) {
+                    rk.putExtra(AdminRankingActivity.EXTRA_PERIOD_KEY, period);
+                }
+                startActivity(rk);
+                break;
+            case REWARDS_WINNERS:
+                Intent rw = new Intent(this, AdminRewardsActivity.class);
+                rw.putExtra(AdminRewardsActivity.EXTRA_INITIAL_TAB, AdminRewardsActivity.TAB_WINNERS);
+                if (period != null && !period.isEmpty()) {
+                    rw.putExtra(AdminRewardsActivity.EXTRA_PERIOD_KEY, period);
+                }
+                startActivity(rw);
+                break;
+            case REWARDS_DELIVERIES:
+                Intent rd = new Intent(this, AdminRewardsActivity.class);
+                rd.putExtra(AdminRewardsActivity.EXTRA_INITIAL_TAB, AdminRewardsActivity.TAB_WINNERS);
+                rd.putExtra(AdminRewardsActivity.EXTRA_STATUS_FILTER, "PENDIENTE_ENTREGA");
+                if (period != null && !period.isEmpty()) {
+                    rd.putExtra(AdminRewardsActivity.EXTRA_PERIOD_KEY, period);
+                }
+                startActivity(rd);
                 break;
             case PERSONAL:
                 startActivity(new Intent(this, AdminPersonalActivity.class));
@@ -671,9 +756,9 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
         }
     }
 
-    private void openPersonalReports() {
-        Intent reports = new Intent(this, AdminPersonalActivity.class);
-        reports.putExtra(AdminPersonalActivity.EXTRA_OPEN_REPORTS, true);
+    private void openKpiReports() {
+        Intent reports = new Intent(this, AdminKpiOfficialActivity.class);
+        reports.putExtra(AdminKpiOfficialActivity.EXTRA_REPORTS_CENTER, true);
         startActivity(reports);
     }
 

@@ -345,7 +345,7 @@ public class KpiDynamicCaptureFragment extends Fragment implements KpiDynamicFor
         }
 
         ArrayAdapter<String> roleAdapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_dropdown_item, availableRoles);
+                pe.net.ws.kpiweb.R.layout.sigd_spinner_item, availableRoles);
         spDynSelectRole.setAdapter(roleAdapter);
 
         for (int i = 0; i < availableRoles.size(); i++) {

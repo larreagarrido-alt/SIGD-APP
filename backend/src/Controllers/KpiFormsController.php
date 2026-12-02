@@ -11,6 +11,8 @@ use WebSitePlus\Core\HttpException;
 use WebSitePlus\Core\Request;
 use WebSitePlus\Core\Response;
 use WebSitePlus\Kpi\KpiFormCompletion;
+use WebSitePlus\Kpi\KpiOfficialScore;
+use WebSitePlus\Push\FcmPushService;
 
 /** Preserves raw form reports. Official KPI evaluations remain a separate workflow. */
 final class KpiFormsController
@@ -40,6 +42,15 @@ final class KpiFormsController
         if ($types) self::syncApprovedAssignment($worker,$cargo,$types);
         $leave = LaborPolicy::approvedLeaveOnDate($worker, date('Y-m-d'));
         $calendar=KpiLaborCalendar::currentWeek($worker);
+        foreach ($calendar['dias'] as &$day) {
+            if ((string)$day['fecha'] >= KpiOfficialScore::LAUNCH_DATE) continue;
+            $day['manana']=false;
+            $day['tarde']=false;
+            $day['turnos_exigibles']=0;
+            $day['estado']='NO_EXIGIBLE';
+            $day['motivo']='Antes del inicio oficial de KPI';
+        }
+        unset($day);
         $completed=[];
         $completedTypes=[];
         $weekStart=(string)$calendar['semana_desde'];
@@ -117,10 +128,14 @@ final class KpiFormsController
         $worker = (int) ($session['id_trabajador'] ?? 0);
         if ($worker <= 0) Response::error('Trabajador no vinculado', 403, 'FORBIDDEN');
         Authorization::require($session, 'kpi.entregar', $worker);
-        $attendance = Database::getAttendanceConnection()->prepare('SELECT id_cargo FROM trabajadores WHERE id_trabajador=? AND estado="Activo"');
+        $attendance = Database::getAttendanceConnection()->prepare('SELECT id_cargo,nombres,apellidos FROM trabajadores WHERE id_trabajador=? AND estado="Activo"');
         $attendance->execute([$worker]);
-        $cargo = (int) $attendance->fetchColumn();
+        $labor = $attendance->fetch(PDO::FETCH_ASSOC);
+        $cargo = (int) ($labor['id_cargo'] ?? 0);
         if ($cargo <= 0) Response::error('Cargo activo no disponible', 403, 'FORBIDDEN');
+        $workerName = trim((string)($labor['nombres'] ?? '').' '.(string)($labor['apellidos'] ?? ''));
+        if ($workerName === '') $workerName = 'Trabajador #'.$worker;
+        $receivedAt = date('d/m/Y H:i');
         $records = $request->getBody()['records'] ?? null;
         if (!is_array($records) || !array_is_list($records) || count($records) < 1 || count($records) > 20) {
             Response::error('Se requieren entre 1 y 20 reportes', 422, 'VALIDATION_FAILED');
@@ -144,7 +159,8 @@ final class KpiFormsController
             if (isset($rows[$key])) Response::error('Reporte repetido en lote', 422, 'VALIDATION_FAILED');
             $rows[$key] = compact('type','uid','revision','json') + ['hash' => hash('sha256', $json)];
         }
-        $accepted = Database::transaction(function (PDO $db) use ($rows, $worker, $cargo, $session): array {
+        $newNoticeIds = [];
+        $accepted = Database::transaction(function (PDO $db) use ($rows, $worker, $cargo, $session, $workerName, $receivedAt, &$newNoticeIds): array {
             $metaRevision=(int)$db->query('SELECT revision FROM wp_kpi_plantillas_estado WHERE id=1 FOR UPDATE')->fetchColumn();
             $mapping = $db->prepare('SELECT 1 FROM wp_kpi_formulario_cargos WHERE id_cargo=? AND tipo_formulario=? AND aprobado_en IS NOT NULL');
             $select = $db->prepare('SELECT id_detalle,id_cargo,revision,payload_sha256,payload_json FROM wp_kpi_formularios_detalle WHERE id_trabajador=? AND tipo_formulario=? AND registro_uid=? FOR UPDATE');
@@ -161,6 +177,7 @@ final class KpiFormsController
                 }
             }
             $notify = $db->prepare('INSERT INTO wp_notificaciones (id_trabajador,tipo,titulo,mensaje,referencia_tipo,referencia_id) VALUES (?,\'AVISO_GENERAL\',\'Formulario KPI recibido\',?,\'kpi_formulario\',?)');
+            $confirmWorker = $db->prepare('INSERT INTO wp_notificaciones (id_trabajador,tipo,titulo,mensaje,referencia_tipo,referencia_id) VALUES (?,\'AVISO_GENERAL\',\'Formulario KPI enviado\',\'Tu formulario KPI fue recibido correctamente. Queda pendiente de revisión.\',\'kpi_formulario\',?)');
             $ids = [];
             foreach ($rows as $key => $row) {
                 $mapping->execute([$cargo,$row['type']]);
@@ -190,9 +207,12 @@ final class KpiFormsController
                 $newUnits=array_diff_key($after,$before);
                 if ($changed && $newUnits) {
                     $reportId = $old ? (int)$old['id_detalle'] : (int)$db->lastInsertId();
+                    $confirmWorker->execute([$worker,$reportId]);
+                    $newNoticeIds[] = (int)$db->lastInsertId();
                     foreach (array_keys($reviewerWorkers) as $adminWorker) {
                         foreach (array_keys($newUnits) as $unit) {
-                            $notify->execute([$adminWorker, 'El trabajador #'.$worker.' completó '.$row['type'].' del '.$unit.'.', $reportId]);
+                            $notify->execute([$adminWorker, $workerName.': KPI de '.$row['type'].' del '.$unit.' recibido el '.$receivedAt.' (hora de Lima).', $reportId]);
+                            $newNoticeIds[] = (int)$db->lastInsertId();
                         }
                     }
                 }
@@ -200,6 +220,10 @@ final class KpiFormsController
             }
             return $ids;
         });
+        if ($newNoticeIds) {
+            try { FcmPushService::dispatchIds($newNoticeIds); }
+            catch (\Throwable $e) { error_log('SIGD FCM dispatch unavailable after KPI save'); }
+        }
         Response::success(['id_trabajador'=>$worker,'accepted'=>$accepted], 'Reportes confirmados');
     }
 

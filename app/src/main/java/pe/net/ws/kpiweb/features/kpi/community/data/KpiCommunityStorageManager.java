@@ -29,8 +29,8 @@ public class KpiCommunityStorageManager {
 
     private static final String PREF_NAME = "kpi_community_storage_v1";
     private static final String KEY_WEEKS_DATA = "kpi_community_weeks_json";
-    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
     private static final String KEY_CURRENT_WEEK_ID = "kpi_community_current_week_id";
+    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
 
     public static final String[] DAY_NAMES = {
             "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"
@@ -50,12 +50,12 @@ public class KpiCommunityStorageManager {
     };
 
     public static final String[] DEFAULT_GOAL_LABELS = {
-            "1 - 2 publicaciones",
-            "≥ 10 interacciones",
-            "≥ 10 interacciones",
-            "1 - 2 publicaciones",
-            "1 análisis de resultados",
-            "1 reporte de avances"
+            "≥ 11",
+            "≥ 14",
+            "≥ 13",
+            "≥ 12",
+            "≥ 9",
+            "≥ 6"
     };
 
     public static final int[] DEFAULT_DAILY_EXPECTED_TOTALS = {
@@ -83,8 +83,8 @@ public class KpiCommunityStorageManager {
     public static synchronized KpiCommunityStorageManager getInstance(Context context) {
         int userId = new pe.net.ws.kpiweb.core.session.SessionManager(context).getUserId();
         if (instance == null || instanceUserId != userId) {
-            instance = new KpiCommunityStorageManager(context);
             instanceUserId = userId;
+            instance = new KpiCommunityStorageManager(context);
         }
         return instance;
     }
@@ -138,15 +138,32 @@ public class KpiCommunityStorageManager {
             activeReport.setStatus("En curso");
             activeReport.setMorningShift(true);
             activeReport.setOtherActivitiesChecked(false);
-            activeReport.setGeneralObservations(
-                    ""
-            );
+            activeReport.setGeneralObservations("");
 
             Map<String, KpiCommunityWeekReport> reordered = new LinkedHashMap<>();
             reordered.put(realWeekId, activeReport);
             reordered.putAll(weekStore);
             weekStore.clear();
             weekStore.putAll(reordered);
+        } else {
+            KpiCommunityWeekReport existing = weekStore.get(realWeekId);
+            if (existing != null) {
+                if (existing.getGeneralObservations() != null
+                        && existing.getGeneralObservations().startsWith("Se cumplió con la gestión de redes sociales")) {
+                    existing.setGeneralObservations("");
+                }
+                if (existing.getDays() != null && existing.getDays().size() == 6) {
+                    for (int i = 0; i < 6; i++) {
+                        KpiCommunityDayRecord d = existing.getDays().get(i);
+                        String lbl = d.getDailyGoalLabel() != null ? d.getDailyGoalLabel() : "";
+                        if (lbl.contains("publicaciones") || lbl.contains("interacciones")
+                                || lbl.contains("análisis") || lbl.contains("reporte")) {
+                            d.setDailyGoalLabel(DEFAULT_GOAL_LABELS[i]);
+                            d.setDailyExpectedTotal(DEFAULT_DAILY_EXPECTED_TOTALS[i]);
+                        }
+                    }
+                }
+            }
         }
 
         prefs.edit().putString(KEY_CURRENT_WEEK_ID, realWeekId).apply();
@@ -247,8 +264,40 @@ public class KpiCommunityStorageManager {
             rec.setOtrasActividadesCount(otrasActividades);
             rec.setObservations(observations);
             rec.setRegistered(true);
+            rec.setLocked(true);
             saveToPrefs();
-            syncCurrentWeek();
+        syncCurrentWeek();
+        }
+    }
+
+    public synchronized boolean areAllCurrentWeekDaysLocked() {
+        KpiCommunityWeekReport week = getCurrentWeekReport();
+        if (week == null || week.getDays() == null || week.getDays().isEmpty()) return false;
+        for (KpiCommunityDayRecord d : week.getDays()) {
+            if (!d.isLocked()) return false;
+        }
+        return true;
+    }
+
+    public synchronized int getNextUnlockedDayIndexAfter(int index) {
+        KpiCommunityWeekReport week = getCurrentWeekReport();
+        if (week == null || week.getDays() == null) return -1;
+        List<KpiCommunityDayRecord> days = week.getDays();
+        for (int i = index + 1; i < days.size(); i++) {
+            if (!days.get(i).isLocked()) return i;
+        }
+        for (int i = 0; i < index && i < days.size(); i++) {
+            if (!days.get(i).isLocked()) return i;
+        }
+        return -1;
+    }
+
+    public synchronized void markCurrentWeekSubmitted() {
+        KpiCommunityWeekReport week = getCurrentWeekReport();
+        if (week != null) {
+            week.setStatus("Completado");
+            saveToPrefs();
+        syncCurrentWeek();
         }
     }
 
@@ -273,7 +322,7 @@ public class KpiCommunityStorageManager {
             currentWeek.setOtherActivitiesChecked(otherActivities);
             currentWeek.setGeneralObservations(generalObservations);
             saveToPrefs();
-            syncCurrentWeek();
+        syncCurrentWeek();
         }
     }
 
@@ -282,7 +331,7 @@ public class KpiCommunityStorageManager {
         if (currentWeek != null) {
             currentWeek.setMorningShift(morningShift);
             saveToPrefs();
-            syncCurrentWeek();
+        syncCurrentWeek();
         }
     }
 
@@ -340,21 +389,13 @@ public class KpiCommunityStorageManager {
                 arr.put(obj);
             }
             prefs.edit().putString(KEY_WEEKS_DATA, arr.toString())
-                    .putString(KEY_FULL_WEEKS, new com.google.gson.Gson().toJson(weekStore)).apply();
+                .putString(KEY_FULL_WEEKS, new com.google.gson.Gson().toJson(weekStore)).apply();
         } catch (JSONException e) {
             e.printStackTrace();
         }
     }
 
     private synchronized void loadFromPrefs() {
-        String fullJson = prefs.getString(KEY_FULL_WEEKS, null);
-        if (fullJson != null) {
-            try {
-                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, KpiCommunityWeekReport>>() {}.getType();
-                Map<String, KpiCommunityWeekReport> full = new com.google.gson.Gson().fromJson(fullJson, type);
-                if (full != null) { weekStore.clear(); weekStore.putAll(full); return; }
-            } catch (RuntimeException ignored) { /* Preserve the legacy readable format. */ }
-        }
         String jsonStr = prefs.getString(KEY_WEEKS_DATA, null);
         if (jsonStr == null || jsonStr.trim().isEmpty()) return;
 
@@ -408,8 +449,9 @@ public class KpiCommunityStorageManager {
             e.printStackTrace();
         }
     }
+
     private void syncCurrentWeek() {
-        var week = getCurrentWeekReport();
+        KpiCommunityWeekReport week = getCurrentWeekReport();
         if (week != null) pe.net.ws.kpiweb.features.kpi.sync.KpiFormSyncManager.enqueue(
                 appContext, "COMMUNITY", week.getWeekId(), week);
     }
@@ -424,6 +466,4 @@ public class KpiCommunityStorageManager {
         saveToPrefs();
         return true;
     }
-
 }
-

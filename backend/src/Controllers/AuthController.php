@@ -160,6 +160,8 @@ final class AuthController
      */
     public function logout(Request $request, array $userSession): void
     {
+        \WebSitePlus\Controllers\PushController::clearForSession(
+            (string)$request->getDeviceUid(), (int)$userSession['id_usuario']);
         TokenService::revokeSession((int) $userSession['id_sesion'], 'LOGOUT_VOLUNTARIO');
         AuditService::log('auth', 'logout', 'EXITO', (int) $userSession['id_usuario'], $userSession['username'], null, 'wp_sesiones', (int) $userSession['id_sesion'], null, $request->getIp());
         Response::success(null, 'Sesion cerrada exitosamente');

@@ -136,6 +136,13 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // The launcher is LoginActivity even after Android removes the task from Recents.
+        // A persisted session must return to server verification instead of showing login.
+        if (!getIntent().getBooleanExtra("forget_android_access", false)
+                && new SessionManager(this).isLoggedIn()) {
+            pe.net.ws.kpiweb.navigation.AccountNavigation.afterAuthentication(this);
+            return;
+        }
         setContentView(R.layout.activity_login);
         sessionManager = new SessionManager(this);
         biometricStore = new AndroidDeviceStore(this);
@@ -394,6 +401,7 @@ public class LoginActivity extends AppCompatActivity {
         sessionManager.saveSession(tokens.getAccessToken(), tokens.getRefreshToken(),
                 data.getUser().getIdUsuario(), data.getUser().getUsername(), data.getUser().getIdRol(),
                 worker != null ? worker.getIdTrabajador() : 0, fullName);
+        pe.net.ws.kpiweb.features.notifications.PushRegistration.ensure(this);
         FaceTiming.log(this,"session_save",started);
     }
 

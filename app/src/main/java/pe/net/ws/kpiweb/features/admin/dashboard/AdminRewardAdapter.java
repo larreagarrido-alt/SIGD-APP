@@ -97,6 +97,15 @@ final class AdminRewardAdapter extends RecyclerView.Adapter<AdminRewardAdapter.H
             }
         }
 
+        if (holder.modalitySummary != null) {
+            String cond = pe.net.ws.kpiweb.features.common.SigdAwardFormatter.formatPrizeConditionSummary(item);
+            String dest = pe.net.ws.kpiweb.features.common.SigdAwardFormatter.formatRecipientSummary(
+                    AdminRewardFormatter.safeString(item, "destino_tipo"));
+            String line = cond.isEmpty() ? dest : cond + " · " + dest;
+            holder.modalitySummary.setText(line);
+            holder.modalitySummary.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+
         holder.description.setText(description);
         holder.description.setVisibility(description.isEmpty() ? View.GONE : View.VISIBLE);
 
@@ -178,6 +187,7 @@ final class AdminRewardAdapter extends RecyclerView.Adapter<AdminRewardAdapter.H
         final TextView state;
         final View pointsWrap;
         final TextView points;
+        final TextView modalitySummary;
         final TextView description;
         final TextView dates;
         final TextView editBtn;
@@ -192,6 +202,7 @@ final class AdminRewardAdapter extends RecyclerView.Adapter<AdminRewardAdapter.H
             state = itemView.findViewById(R.id.reward_item_state);
             pointsWrap = itemView.findViewById(R.id.reward_item_points_wrap);
             points = itemView.findViewById(R.id.reward_item_points);
+            modalitySummary = itemView.findViewById(R.id.reward_item_modality_summary);
             description = itemView.findViewById(R.id.reward_item_description);
             dates = itemView.findViewById(R.id.reward_item_dates);
             editBtn = itemView.findViewById(R.id.reward_item_btn_edit);

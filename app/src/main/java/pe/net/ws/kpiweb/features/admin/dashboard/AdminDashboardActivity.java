@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
 
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -40,6 +41,7 @@ import pe.net.ws.kpiweb.features.collaborator.common.CollaboratorProfilePhotoLoa
 import pe.net.ws.kpiweb.features.collaborator.common.CollaboratorThemeHelper;
 import pe.net.ws.kpiweb.features.collaborator.kpi.CollaboratorKpiIntegrationActivity;
 import pe.net.ws.kpiweb.features.collaborator.wellness.CollaboratorWellnessActivity;
+import pe.net.ws.kpiweb.features.common.SigdSelectionSheet;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -52,6 +54,8 @@ import pe.net.ws.kpiweb.features.admin.dashboard.state.AdminFilterMode;
  * tarjeta hero con anillo de progreso, KPIs en 2 columnas y menú lateral.
  */
 public class AdminDashboardActivity extends AppCompatActivity {
+    public static final String EXTRA_OPEN_DUE_STATE = "open_due_state";
+    public static final String EXTRA_OPEN_DUE_DATE = "open_due_date";
 
     private NestedScrollView nestedScrollView;
 
@@ -77,6 +81,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
     private TextView tvWeeklyChartSubtitle;
     private TextView tvWeeklyChartCallout;
     private LinearLayout weeklyChartBars;
+    private JsonArray openEvaluations;
+    private String initialDueState;
 
     // Selector de modo
     private TextView btnModeDay;
@@ -121,9 +127,18 @@ public class AdminDashboardActivity extends AppCompatActivity {
         CollaboratorThemeHelper.applySavedTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.admin_activity_dashboard);
+        initialDueState = getIntent().getStringExtra(EXTRA_OPEN_DUE_STATE);
 
         dateFilterState = new AdminDateFilterState();
         dateFilterState.setMode(AdminFilterMode.SEMANA);
+        String dueDate = getIntent().getStringExtra(EXTRA_OPEN_DUE_DATE);
+        if (dueDate != null && dueDate.matches("\\d{8}")) {
+            try {
+                java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT);
+                format.setLenient(false);
+                dateFilterState.setReferenceDate(format.parse(dueDate));
+            } catch (java.text.ParseException ignored) { }
+        }
 
         setupWindowAppearance();
         initViews();
@@ -299,6 +314,19 @@ public class AdminDashboardActivity extends AppCompatActivity {
             startActivity(intent);
         });
         cardActionReport.setOnClickListener(v -> openWorkerReports());
+        View personalStat = findViewById(R.id.admin_card_stat_personal);
+        View reportsStat = findViewById(R.id.admin_card_stat_reports);
+        View pendingStat = findViewById(R.id.admin_card_stat_pending);
+        View overdueStat = findViewById(R.id.admin_card_stat_overdue);
+        personalStat.setOnClickListener(v -> startActivity(new Intent(this,
+                pe.net.ws.kpiweb.features.admin.personal.AdminPersonalActivity.class)));
+        reportsStat.setOnClickListener(v -> openWorkerReports());
+        pendingStat.setOnClickListener(v -> showExpectedSubmissions("Pendiente"));
+        overdueStat.setOnClickListener(v -> showExpectedSubmissions("Vencido"));
+        personalStat.setContentDescription("Abrir Personal registrado");
+        reportsStat.setContentDescription("Abrir formularios recibidos");
+        pendingStat.setContentDescription("Abrir evaluaciones KPI pendientes");
+        overdueStat.setContentDescription("Abrir evaluaciones KPI vencidas");
 
         // Mi espacio personal (reutiliza rutas reales sin Ranking ni Premios)
         View quickWellness = findViewById(R.id.admin_dash_quick_wellness);
@@ -339,6 +367,61 @@ public class AdminDashboardActivity extends AppCompatActivity {
         Intent reports = new Intent(this, AdminKpiOfficialActivity.class);
         reports.putExtra(AdminKpiOfficialActivity.EXTRA_REPORTS_CENTER, true);
         startActivity(reports);
+    }
+
+    private void openWorkerReportsForDay(String day) {
+        Intent reports = new Intent(this, AdminKpiOfficialActivity.class);
+        reports.putExtra(AdminKpiOfficialActivity.EXTRA_REPORTS_CENTER, true);
+        reports.putExtra(AdminKpiOfficialActivity.EXTRA_RECEIVED_DATE, day);
+        startActivity(reports);
+    }
+
+    private void showExpectedSubmissions(String state) {
+        java.util.List<SigdSelectionSheet.Option> options = new java.util.ArrayList<>();
+        if (openEvaluations != null) for (com.google.gson.JsonElement element : openEvaluations) {
+            if (!element.isJsonObject()) continue;
+            JsonObject row = element.getAsJsonObject();
+            if (!state.equals(stringOrEmpty(row, "estado"))) continue;
+            Integer workerId = integerOrNull(row, "id_trabajador");
+            if (workerId == null) continue;
+            String name = stringOrEmpty(row, "nombre_completo");
+            if (name.isEmpty()) name = "Trabajador " + workerId;
+            options.add(new SigdSelectionSheet.Option(options.size() + 1, name,
+                    stringOrEmpty(row, "cargo_nombre") + " · "
+                            + stringOrEmpty(row, "fecha_limite") + " · "
+                            + stringOrEmpty(row, "cantidad") + " turno(s)",
+                    "Vencido".equals(state) ? R.drawable.admin_ic_dash_overdue
+                            : R.drawable.admin_ic_dash_pending,
+                    getColor("Vencido".equals(state) ? R.color.admin_dash_red
+                            : R.color.admin_dash_amber), workerId));
+        }
+        if (options.isEmpty()) {
+            Toast.makeText(this, "No hay entregas KPI " + state.toLowerCase(localeEs)
+                    + " en la semana seleccionada.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        SigdSelectionSheet.show(this, "Entregas KPI " + state.toLowerCase(localeEs),
+                "Elige una persona para abrir su ficha", options, false,
+                java.util.Collections.emptySet(), selected -> {
+                    if (selected.isEmpty()) return;
+                    int selection = selected.iterator().next();
+                    if (selection > 0 && selection <= options.size()) {
+                        int item = 0;
+                        for (JsonObject row : jsonObjects(openEvaluations)) {
+                            if (!state.equals(stringOrEmpty(row, "estado"))) continue;
+                            item++;
+                            if (item != selection) continue;
+                            Integer worker = integerOrNull(row, "id_trabajador");
+                            if (worker == null) break;
+                            Intent detail = new Intent(this,
+                                    pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.class);
+                            detail.putExtra(pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.EXTRA_EMPLOYEE_ID,
+                                    String.valueOf(worker));
+                            startActivity(detail);
+                            break;
+                        }
+                    }
+                });
     }
 
     private void openAccount() {
@@ -443,6 +526,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private void clearLiveMetrics(String title, String detail, String action,
                                   View.OnClickListener onAction) {
+        openEvaluations = null;
         findViewById(R.id.admin_section_today).setVisibility(View.GONE);
         findViewById(R.id.admin_section_alerts).setVisibility(View.GONE);
         findViewById(R.id.admin_section_employees).setVisibility(View.GONE);
@@ -451,6 +535,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
         findViewById(R.id.admin_stats_row_primary).setVisibility(View.GONE);
         findViewById(R.id.admin_stats_row_secondary).setVisibility(View.GONE);
         if (sectionWeeklyChart != null) sectionWeeklyChart.setVisibility(View.GONE);
+        View periodRecCard = findViewById(R.id.admin_card_period_recognitions);
+        if (periodRecCard != null) periodRecCard.setVisibility(View.GONE);
         findViewById(R.id.admin_dashboard_footer).setVisibility(View.GONE);
         String readableWeek = AdminDashboardPeriod.formatWeekSummarySubtitle(dateFilterState.getReferenceCalendar());
         tvGreetingSub.setText("Resumen semanal · " + readableWeek);
@@ -458,8 +544,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.admin_tv_hero_subline)).setText(detail);
         ((TextView) findViewById(R.id.admin_tv_stat_collaborators_label)).setText("Personal registrado");
         ((TextView) findViewById(R.id.admin_tv_stat_reports_label)).setText("KPI entregados");
-        ((TextView) findViewById(R.id.admin_tv_stat_pending_label)).setText("KPI pendientes");
-        ((TextView) findViewById(R.id.admin_tv_stat_attendance_label)).setText("KPI vencidos");
+        ((TextView) findViewById(R.id.admin_tv_stat_pending_label)).setText("Evaluaciones pendientes");
+        ((TextView) findViewById(R.id.admin_tv_stat_attendance_label)).setText("Evaluaciones vencidas");
         findViewById(R.id.admin_tv_stat_attendance_badge).setVisibility(View.GONE);
         tvStatCollaboratorsVal.setText("—");
         tvStatReportsVal.setText("—");
@@ -551,6 +637,14 @@ public class AdminDashboardActivity extends AppCompatActivity {
             return;
         }
         String readableWeek = AdminDashboardPeriod.formatWeekSummarySubtitle(dateFilterState.getReferenceCalendar());
+        JsonObject due = objectOrNull(data, "entregas_kpi");
+        openEvaluations = due != null && due.has("abiertas") && due.get("abiertas").isJsonArray()
+                ? due.getAsJsonArray("abiertas") : null;
+        if ("Pendiente".equals(initialDueState) || "Vencido".equals(initialDueState)) {
+            String stateToOpen = initialDueState;
+            initialDueState = null;
+            findViewById(android.R.id.content).post(() -> showExpectedSubmissions(stateToOpen));
+        }
         tvGreetingSub.setText("Resumen semanal · " + readableWeek);
         View kpiSectionTitle = findViewById(R.id.admin_tv_kpi_section_title);
         if (kpiSectionTitle != null) kpiSectionTitle.setVisibility(View.VISIBLE);
@@ -565,12 +659,19 @@ public class AdminDashboardActivity extends AppCompatActivity {
         tvHeroBadgePeriod.setText(readableWeek);
         tvStatCollaboratorsVal.setText(numberOrDash(personal, "total_empleados"));
         Integer rawReports = integerOrNull(data, "formularios_recibidos_total");
+        Integer weekReports = integerOrNull(data, "formularios_recibidos_semana");
+        JsonArray reportsByDay = data.has("formularios_recibidos_por_dia")
+                && data.get("formularios_recibidos_por_dia").isJsonArray()
+                ? data.getAsJsonArray("formularios_recibidos_por_dia") : null;
         ((TextView) findViewById(R.id.admin_tv_stat_reports_label)).setText("Formularios recibidos en total");
         tvStatReportsVal.setText(rawReports == null ? "—" : String.valueOf(rawReports));
-        tvStatReportsSub.setText("Guardados en el servidor; sin evaluación");
-        Integer pendingCount = integerOrNull(kpi, "kpis_pendientes");
+        tvStatReportsSub.setText(weekReports == null ? "Guardados en el servidor"
+                : weekReports + " recibidos esta semana");
+        Integer pendingCount = integerOrNull(due, "pendientes");
+        ((TextView) findViewById(R.id.admin_tv_stat_pending_label)).setText("Entregas KPI pendientes");
+        ((TextView) findViewById(R.id.admin_tv_stat_attendance_label)).setText("Entregas KPI vencidas");
         tvStatPendingVal.setText(pendingCount == null ? "—" : String.valueOf(pendingCount));
-        Integer overdueCount = integerOrNull(kpi, "kpis_vencidos");
+        Integer overdueCount = integerOrNull(due, "vencidas");
         tvStatAttendanceVal.setText(overdueCount == null ? "—" : String.valueOf(overdueCount));
         tvStatAttendanceVal.setTextColor(ContextCompat.getColor(this,
                 overdueCount != null && overdueCount > 0 ? R.color.admin_dash_red : R.color.admin_text_primary));
@@ -582,8 +683,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
             ((TextView) findViewById(R.id.admin_tv_hero_headline)).setText("Resumen semanal");
             findViewById(R.id.admin_hero_progress_ring).setVisibility(View.GONE);
             heroLinearProgress.setVisibility(View.GONE);
-            tvHeroProgressFooter.setText("Sin KPI registrados en esta semana para calcular el avance" + rawReportLabel);
-            renderWeeklyEvolutionChart(readableWeek, 0, 0, 0, 0);
+            tvHeroProgressFooter.setText((weekReports == null ? "Sin datos de entregas" : weekReports
+                    + " formularios recibidos esta semana") + "; aún sin evaluaciones oficiales" + rawReportLabel);
+            bindPeriodRecognitionsCard(objectOrNull(data, "reconocimientos_periodo"));
+            renderWeeklyEvolutionChart(readableWeek, reportsByDay, weekReports);
             return;
         }
         ((TextView) findViewById(R.id.admin_tv_hero_headline)).setText("Resumen semanal");
@@ -595,28 +698,63 @@ public class AdminDashboardActivity extends AppCompatActivity {
         heroLinearProgress.setProgressCompat(percent, false);
         tvHeroProgressVal.setText(percent + "%");
         tvHeroProgressFooter.setText("KPI cumplidos: " + completed + " de " + total + rawReportLabel);
-        renderWeeklyEvolutionChart(
-                readableWeek,
-                total,
-                completed,
-                pendingCount != null ? Math.max(0, pendingCount) : 0,
-                overdueCount != null ? Math.max(0, overdueCount) : 0
-        );
+        bindPeriodRecognitionsCard(objectOrNull(data, "reconocimientos_periodo"));
+        renderWeeklyEvolutionChart(readableWeek, reportsByDay, weekReports);
     }
 
-    private void renderWeeklyEvolutionChart(String readableWeek, int total, int completed, int pending, int overdue) {
+    private void bindPeriodRecognitionsCard(JsonObject rec) {
+        View card = findViewById(R.id.admin_card_period_recognitions);
+        if (card == null) return;
+        if (rec == null) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        String periodKey = stringOrEmpty(rec, "periodo_clave");
+        String periodLabel = stringOrEmpty(rec, "periodo_etiqueta");
+        if (periodLabel.isEmpty()) periodLabel = pe.net.ws.kpiweb.features.common.SigdAwardFormatter.formatPeriodLabel(periodKey);
+        Integer winners = integerOrNull(rec, "ganadores_unicos");
+        Integer pending = integerOrNull(rec, "pendientes_entrega");
+        Integer delivered = integerOrNull(rec, "entregados");
+        int w = winners == null ? 0 : winners;
+        int p = pending == null ? 0 : pending;
+        int d = delivered == null ? 0 : delivered;
+
+        TextView tvTitle = findViewById(R.id.admin_tv_period_rec_title);
+        TextView tvSub = findViewById(R.id.admin_tv_period_rec_sub);
+        if (tvTitle != null) {
+            tvTitle.setText(periodLabel.isEmpty()
+                    ? "Reconocimientos del período"
+                    : "Reconocimientos · " + periodLabel);
+        }
+        if (tvSub != null) {
+            tvSub.setText(w + (w == 1 ? " ganador · " : " ganadores · ")
+                    + p + (p == 1 ? " pendiente · " : " pendientes · ")
+                    + d + (d == 1 ? " entregado" : " entregados"));
+        }
+        card.setVisibility(View.VISIBLE);
+        card.setOnClickListener(v -> {
+            Intent i = new Intent(this, AdminRewardsActivity.class);
+            i.putExtra(AdminRewardsActivity.EXTRA_INITIAL_TAB, AdminRewardsActivity.TAB_WINNERS);
+            if (!periodKey.isEmpty()) {
+                i.putExtra(AdminRewardsActivity.EXTRA_PERIOD_KEY, periodKey);
+            }
+            startActivity(i);
+        });
+    }
+
+    private void renderWeeklyEvolutionChart(String readableWeek, JsonArray byDay, Integer total) {
         if (sectionWeeklyChart == null || weeklyChartBars == null) return;
         sectionWeeklyChart.setVisibility(View.VISIBLE);
         weeklyChartBars.removeAllViews();
         if (tvWeeklyChartSubtitle != null) {
-            tvWeeklyChartSubtitle.setText(readableWeek + " · Toca una barra para ver el detalle");
+            tvWeeklyChartSubtitle.setText(readableWeek + " · Formularios recibidos por día");
         }
         int secondaryColor = ContextCompat.getColor(this, R.color.admin_text_secondary);
         int zeroBarColor = ContextCompat.getColor(this, R.color.admin_surface_tertiary);
-        if (total <= 0) {
+        if (byDay == null || byDay.size() != 7 || total == null) {
             if (tvWeeklyChartCallout != null) tvWeeklyChartCallout.setVisibility(View.GONE);
             TextView empty = new TextView(this);
-            empty.setText("Aún no existen KPI registrados en " + readableWeek + " para graficar la evolución.");
+            empty.setText("No se pudo cargar la evolución de entregas de esta semana.");
             empty.setTextColor(secondaryColor);
             empty.setTextSize(12f);
             empty.setGravity(Gravity.CENTER);
@@ -624,10 +762,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
             weeklyChartBars.addView(empty);
             return;
         }
-
         if (tvWeeklyChartCallout != null) {
             tvWeeklyChartCallout.setVisibility(View.VISIBLE);
-            tvWeeklyChartCallout.setText(readableWeek + " · Total: " + total + " KPI evaluables");
+            tvWeeklyChartCallout.setText(total == 0
+                    ? "No hubo formularios recibidos en esta semana. Elige otra semana arriba."
+                    : total + " formularios recibidos esta semana. Toca un día para ver sus fichas.");
+            tvWeeklyChartCallout.setOnClickListener(null);
         }
 
         LinearLayout chartRow = new LinearLayout(this);
@@ -637,19 +777,25 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(132));
         weeklyChartBars.addView(chartRow, rowLp);
 
-        String[] labels = {"Cumplidos", "Pendientes", "Vencidos"};
-        int[] values = {completed, pending, overdue};
-        int[] colors = {
-                ContextCompat.getColor(this, R.color.admin_dash_green),
-                ContextCompat.getColor(this, R.color.admin_dash_amber),
-                ContextCompat.getColor(this, R.color.sigd_sec_coral)
-        };
-        int maxVal = Math.max(1, Math.max(completed, Math.max(pending, overdue)));
+        String[] labels = {"L", "M", "Mi", "J", "V", "S", "D"};
+        int[] values = new int[7];
+        int maxVal = 1;
+        for (int i = 0; i < 7; i++) {
+            try { values[i] = Math.max(0, byDay.get(i).getAsInt()); }
+            catch (RuntimeException ignored) { values[i] = 0; }
+            maxVal = Math.max(maxVal, values[i]);
+        }
+        int activeColor = ContextCompat.getColor(this, R.color.admin_purple_accent);
+        Calendar monday = dateFilterState.getReferenceCalendar();
+        int weekday = monday.get(Calendar.DAY_OF_WEEK);
+        monday.add(Calendar.DAY_OF_MONTH, weekday == Calendar.SUNDAY ? -6 : Calendar.MONDAY - weekday);
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
         for (int i = 0; i < labels.length; i++) {
             final String lbl = labels[i];
             final int val = values[i];
-            final int pct = Math.round(val * 100f / total);
+            final String date = iso.format(monday.getTime());
+            monday.add(Calendar.DAY_OF_MONTH, 1);
 
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
@@ -657,18 +803,18 @@ public class AdminDashboardActivity extends AppCompatActivity {
             col.setClickable(true);
             col.setFocusable(true);
             col.setOnClickListener(v -> {
-                if (tvWeeklyChartCallout != null) {
-                    tvWeeklyChartCallout.setText(readableWeek + " · " + lbl + ": " + val
-                            + " KPI (" + pct + "% del total)");
-                }
+                if (tvWeeklyChartCallout != null) tvWeeklyChartCallout.setText(
+                        date + " · " + val + (val == 1 ? " formulario recibido" : " formularios recibidos"));
+                openWorkerReportsForDay(date);
             });
+            col.setContentDescription(date + ": " + val + " formularios recibidos. Abrir reportes.");
             LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
             colLp.setMarginStart(dp(6));
             colLp.setMarginEnd(dp(6));
 
             TextView valTv = new TextView(this);
             valTv.setText(String.valueOf(val));
-            valTv.setTextColor(colors[i]);
+            valTv.setTextColor(activeColor);
             valTv.setTextSize(12.5f);
             valTv.setTypeface(null, Typeface.BOLD);
             col.addView(valTv);
@@ -677,7 +823,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
             View bar = new View(this);
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(8));
-            bg.setColor(val == 0 ? zeroBarColor : colors[i]);
+            bg.setColor(val == 0 ? zeroBarColor : activeColor);
             bar.setBackground(bg);
             LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(34), barH);
             bLp.topMargin = dp(4);
@@ -704,6 +850,22 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private static JsonObject objectOrNull(JsonObject data, String field) {
         return data.has(field) && data.get(field).isJsonObject() ? data.getAsJsonObject(field) : null;
+    }
+
+    private static String stringOrEmpty(JsonObject data, String field) {
+        try {
+            return data.has(field) && !data.get(field).isJsonNull()
+                    ? data.get(field).getAsString() : "";
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+    }
+
+    private static java.util.List<JsonObject> jsonObjects(JsonArray values) {
+        java.util.List<JsonObject> rows = new java.util.ArrayList<>();
+        if (values != null) for (com.google.gson.JsonElement value : values)
+            if (value.isJsonObject()) rows.add(value.getAsJsonObject());
+        return rows;
     }
 
     private static Integer integerOrNull(JsonObject data, String field) {

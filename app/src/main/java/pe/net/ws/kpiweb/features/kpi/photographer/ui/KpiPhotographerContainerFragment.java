@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -51,6 +52,9 @@ import pe.net.ws.kpiweb.features.kpi.ui.KpiRoleSelectorFragment;
  */
 public class KpiPhotographerContainerFragment extends Fragment {
 
+    private static final String ARG_CUSTOM_ROLE_NAME = "arg_custom_role_name";
+
+    private String activeCargoName = "Fotógrafo";
     private KpiPhotographerStorageManager storage;
     private int currentDayIndex = 0;
     private boolean isUpdatingUi = false;
@@ -93,10 +97,24 @@ public class KpiPhotographerContainerFragment extends Fragment {
         return new KpiPhotographerContainerFragment();
     }
 
+    public static KpiPhotographerContainerFragment newInstanceForRole(String customRoleName) {
+        KpiPhotographerContainerFragment fragment = new KpiPhotographerContainerFragment();
+        Bundle args = new Bundle();
+        args.putString(ARG_CUSTOM_ROLE_NAME, customRoleName);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        if (getArguments() != null) {
+            String customRole = getArguments().getString(ARG_CUSTOM_ROLE_NAME);
+            if (customRole != null && !customRole.trim().isEmpty()) {
+                activeCargoName = customRole.trim();
+            }
+        }
         storage = KpiPhotographerStorageManager.getInstance(requireContext());
         currentDayIndex = storage.getTodayDayIndex();
 
@@ -131,6 +149,10 @@ public class KpiPhotographerContainerFragment extends Fragment {
         buildSaturdayNoticeCard(contentContainer);
         buildWeeklySummaryAndActionsCard(contentContainer);
 
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .syncTemplateToRoleForms(requireContext(), activeCargoName);
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .applyTemplateToFormView(requireContext(), activeCargoName, rootScroll);
         loadDayData(currentDayIndex);
         return rootScroll;
     }
@@ -187,20 +209,19 @@ public class KpiPhotographerContainerFragment extends Fragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         headerCard.setLayoutParams(lp);
 
-        // Fila 1: Botón Volver + Spacer + Botón Reporte
+        // Fila 1: Botón Volver (solo ícono) + Spacer + Botón Reporte (con ícono vectorial)
         LinearLayout topRow = new LinearLayout(ctx);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView btnBack = new TextView(ctx);
-        btnBack.setText("← Volver");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(13f);
-        btnBack.setTypeface(null, Typeface.BOLD);
-        btnBack.setPadding(dp(14), dp(8), dp(14), dp(8));
+        ImageView btnBack = new ImageView(ctx);
+        btnBack.setImageResource(R.drawable.kpi_ic_arrow_back_bold);
+        btnBack.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        btnBack.setPadding(dp(9), dp(9), dp(9), dp(9));
+        btnBack.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
         GradientDrawable backBg = new GradientDrawable();
         backBg.setColor(Color.parseColor("#33FFFFFF"));
-        backBg.setCornerRadius(dp(20));
+        backBg.setCornerRadius(dp(19));
         btnBack.setBackground(backBg);
         btnBack.setOnClickListener(v -> {
             if (getParentFragmentManager() != null && getParentFragmentManager().getBackStackEntryCount() > 0) {
@@ -220,11 +241,14 @@ public class KpiPhotographerContainerFragment extends Fragment {
         topRow.addView(spacer);
 
         TextView btnOpenReport = new TextView(ctx);
-        btnOpenReport.setText("📊 Reporte");
+        btnOpenReport.setText("Reporte");
+        btnOpenReport.setCompoundDrawablesWithIntrinsicBounds(R.drawable.kpi_ic_report_bar, 0, 0, 0);
+        btnOpenReport.setCompoundDrawablePadding(dp(6));
+        btnOpenReport.setGravity(Gravity.CENTER_VERTICAL);
         btnOpenReport.setTextColor(Color.WHITE);
         btnOpenReport.setTextSize(13f);
         btnOpenReport.setTypeface(null, Typeface.BOLD);
-        btnOpenReport.setPadding(dp(16), dp(8), dp(16), dp(8));
+        btnOpenReport.setPadding(dp(14), dp(8), dp(16), dp(8));
         GradientDrawable repBg = new GradientDrawable();
         repBg.setColor(Color.parseColor("#40FFFFFF"));
         repBg.setStroke(dp(1), Color.parseColor("#80FFFFFF"));
@@ -249,7 +273,7 @@ public class KpiPhotographerContainerFragment extends Fragment {
 
         // Fila 3: Título del Cargo
         TextView tvTitle = new TextView(ctx);
-        tvTitle.setText("Fotógrafo");
+        tvTitle.setText(activeCargoName);
         tvTitle.setTextColor(Color.WHITE);
         tvTitle.setTextSize(22f);
         tvTitle.setTypeface(null, Typeface.BOLD);
@@ -542,6 +566,7 @@ public class KpiPhotographerContainerFragment extends Fragment {
             public void afterTextChanged(Editable s) {
                 if (!isUpdatingUi) {
                     recalculateLiveDayPreview();
+                    refreshWeeklySummaryBanner();
                 }
             }
         });
@@ -564,17 +589,23 @@ public class KpiPhotographerContainerFragment extends Fragment {
         tvSec2Title.setTextColor(Color.parseColor("#4C1D95"));
         tvSec2Title.setTextSize(13f);
         tvSec2Title.setTypeface(null, Typeface.BOLD);
+        tvSec2Title.setVisibility(View.GONE);
         card.addView(tvSec2Title);
 
         tvWeeklySumSesiones = createStatLine(card);
         tvWeeklySumCapturadas = createStatLine(card);
         tvWeeklySumEditadas = createStatLine(card);
         tvWeeklySumTotal = createStatLine(card);
+        tvWeeklySumSesiones.setVisibility(View.GONE);
+        tvWeeklySumCapturadas.setVisibility(View.GONE);
+        tvWeeklySumEditadas.setVisibility(View.GONE);
+        tvWeeklySumTotal.setVisibility(View.GONE);
 
         tvWeeklyKpiLevelBadge = new TextView(requireContext());
         tvWeeklyKpiLevelBadge.setTextSize(12f);
         tvWeeklyKpiLevelBadge.setTypeface(null, Typeface.BOLD);
         tvWeeklyKpiLevelBadge.setPadding(dp(10), dp(8), dp(10), dp(8));
+        tvWeeklyKpiLevelBadge.setVisibility(View.GONE);
         LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         badgeLp.topMargin = dp(6);
@@ -583,10 +614,11 @@ public class KpiPhotographerContainerFragment extends Fragment {
         card.addView(tvWeeklyKpiLevelBadge);
 
         TextView tvSec3Title = new TextView(requireContext());
-        tvSec3Title.setText("3. ACCIONES QUE REALIZA EL FOTÓGRAFO");
+        tvSec3Title.setText("3. ACCIONES QUE REALIZA EL " + activeCargoName.toUpperCase(Locale.getDefault()));
         tvSec3Title.setTextColor(Color.parseColor("#4C1D95"));
         tvSec3Title.setTextSize(13f);
         tvSec3Title.setTypeface(null, Typeface.BOLD);
+        tvSec3Title.setVisibility(View.GONE);
         card.addView(tvSec3Title);
 
         String[] fixedActions = {
@@ -604,6 +636,7 @@ public class KpiPhotographerContainerFragment extends Fragment {
             cb.setTextSize(12f);
             cb.setChecked(true);
             cb.setPadding(0, dp(2), 0, dp(2));
+            cb.setVisibility(View.GONE);
             cbActions[i] = cb;
             card.addView(cb);
         }
@@ -612,20 +645,23 @@ public class KpiPhotographerContainerFragment extends Fragment {
         cbOtherActivities.setText("Otras actividades asignadas.");
         cbOtherActivities.setTextColor(Color.parseColor("#1E293B"));
         cbOtherActivities.setTextSize(12f);
+        cbOtherActivities.setVisibility(View.GONE);
         cbOtherActivities.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (!isUpdatingUi) saveClosingMetadataSilently();
         });
         card.addView(cbOtherActivities);
 
         TextView tvSec5Title = new TextView(requireContext());
-        tvSec5Title.setText("5. OBSERVACIONES GENERALES DE LA SEMANA");
+        tvSec5Title.setText("4. OBSERVACIONES GENERALES DE LA SEMANA");
         tvSec5Title.setTextColor(Color.parseColor("#4C1D95"));
         tvSec5Title.setTextSize(13f);
         tvSec5Title.setTypeface(null, Typeface.BOLD);
-        tvSec5Title.setPadding(0, dp(10), 0, dp(4));
+        tvSec5Title.setPadding(0, dp(4), 0, dp(4));
         card.addView(tvSec5Title);
 
         etGeneralObservations = new EditText(requireContext());
+        etGeneralObservations.setHint("Ej. Síntesis de sesiones realizadas, fotos editadas y entregas de la semana...");
+        etGeneralObservations.setHintTextColor(Color.parseColor("#94A3B8"));
         etGeneralObservations.setTextSize(12f);
         etGeneralObservations.setTextColor(Color.parseColor("#0F172A"));
         etGeneralObservations.setBackgroundResource(R.drawable.kpi_designer_bg_day_unselected);
@@ -696,6 +732,7 @@ public class KpiPhotographerContainerFragment extends Fragment {
             etFotosEditadas.setText("");
         }
         etDayObservations.setText(current.getObservations());
+        etDayObservations.setVisibility(View.VISIBLE);
 
         cbOtherActivities.setChecked(week.isOtherActivitiesChecked());
         etGeneralObservations.setText(week.getGeneralObservations());
@@ -707,7 +744,7 @@ public class KpiPhotographerContainerFragment extends Fragment {
             weeklySummaryCard.setVisibility(isSaturday ? View.VISIBLE : View.GONE);
         }
         if (saturdayNoticeCard != null) {
-            saturdayNoticeCard.setVisibility(isSaturday ? View.GONE : View.VISIBLE);
+            saturdayNoticeCard.setVisibility(View.GONE);
         }
 
         tvLockStatusBanner.setVisibility(locked ? View.VISIBLE : View.GONE);
@@ -745,7 +782,9 @@ public class KpiPhotographerContainerFragment extends Fragment {
         int pct = Math.min(100, Math.round((total * 100f) / expected));
 
         tvDailyTotalValue.setText("Total Actividades Hoy: " + total);
-        tvDailyComplianceValue.setText("Cumplimiento: " + pct + "%");
+        if (tvDailyComplianceValue != null) {
+            tvDailyComplianceValue.setVisibility(View.GONE);
+        }
     }
 
     private void refreshWeeklySummaryBanner() {
@@ -756,8 +795,18 @@ public class KpiPhotographerContainerFragment extends Fragment {
         int sumCap = 0;
         int sumEdit = 0;
         int sumTot = 0;
-        for (KpiPhotographerDayRecord d : week.getDays()) {
-            if (d.isRegistered() || d.isLocked()) {
+        int liveS = etSesiones != null ? parseIntSafe(etSesiones.getText().toString()) : 0;
+        int liveCap = etFotosCapturadas != null ? parseIntSafe(etFotosCapturadas.getText().toString()) : 0;
+        int liveEdit = etFotosEditadas != null ? parseIntSafe(etFotosEditadas.getText().toString()) : 0;
+        List<KpiPhotographerDayRecord> days = week.getDays();
+        for (int i = 0; i < days.size(); i++) {
+            KpiPhotographerDayRecord d = days.get(i);
+            if (i == currentDayIndex) {
+                sumSes += liveS;
+                sumCap += liveCap;
+                sumEdit += liveEdit;
+                sumTot += (liveS + (liveCap > 0 ? 1 : 0) + (liveEdit > 0 ? 1 : 0));
+            } else if (d.isRegistered() || d.isLocked()) {
                 sumSes += d.getSesionesCount();
                 sumCap += d.getFotosCapturadasCount();
                 sumEdit += d.getFotosEditadasCount();
@@ -778,24 +827,24 @@ public class KpiPhotographerContainerFragment extends Fragment {
         String level;
         int bgColor;
         int txtColor;
-        if (pctWeek >= 90) {
-            level = "NIVEL KPI: EXCELENTE (90% – 100%)";
+        if (sumTot >= 16 || pctWeek >= 90) {
+            level = "NIVEL KPI: EXCELENTE (90% – 100% | ≥ 16 actividades)";
             bgColor = Color.parseColor("#DCFCE7");
             txtColor = Color.parseColor("#15803D");
-        } else if (pctWeek >= 80) {
-            level = "NIVEL KPI: MUY BUENO (80% – 89%)";
+        } else if (sumTot >= 14 || pctWeek >= 80) {
+            level = "NIVEL KPI: MUY BUENO (80% – 89% | 14 – 15 actividades)";
             bgColor = Color.parseColor("#DBEAFE");
             txtColor = Color.parseColor("#1D4ED8");
-        } else if (pctWeek >= 60) {
-            level = "NIVEL KPI: BUENO (60% – 79%)";
+        } else if (sumTot >= 12 || pctWeek >= 60) {
+            level = "NIVEL KPI: BUENO (60% – 79% | 12 – 13 actividades)";
             bgColor = Color.parseColor("#FEF9C3");
             txtColor = Color.parseColor("#A16207");
-        } else if (pctWeek >= 40) {
-            level = "NIVEL KPI: REGULAR (40% – 59%)";
+        } else if (sumTot >= 10 || pctWeek >= 40) {
+            level = "NIVEL KPI: REGULAR (40% – 59% | 10 – 11 actividades)";
             bgColor = Color.parseColor("#FFEDD5");
             txtColor = Color.parseColor("#C2410C");
         } else {
-            level = "NIVEL KPI: DEFICIENTE (< 40%)";
+            level = "NIVEL KPI: DEFICIENTE (< 40% | < 9 actividades)";
             bgColor = Color.parseColor("#FEE2E2");
             txtColor = Color.parseColor("#B91C1C");
         }
@@ -862,7 +911,7 @@ public class KpiPhotographerContainerFragment extends Fragment {
         current.setSesionesCount(s);
         current.setFotosCapturadasCount(cap);
         current.setFotosEditadasCount(edit);
-        current.setObservations(obs.isEmpty() ? getDefaultObservationForDay(currentDayIndex) : obs);
+        current.setObservations(obs);
         current.setRegistered(true);
         current.setLocked(true);
 
@@ -933,7 +982,7 @@ public class KpiPhotographerContainerFragment extends Fragment {
         saveClosingMetadataSilently();
         if (getActivity() != null) {
             String collabName = resolveRealDatabaseCollaboratorName();
-            Fragment hub = KpiReportsHubFragment.newInstanceExclusive("Fotógrafo", collabName);
+            Fragment hub = KpiReportsHubFragment.newInstanceExclusive(activeCargoName, collabName);
             getActivity().getSupportFragmentManager().beginTransaction()
                     .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out,
                             android.R.anim.fade_in, android.R.anim.fade_out)

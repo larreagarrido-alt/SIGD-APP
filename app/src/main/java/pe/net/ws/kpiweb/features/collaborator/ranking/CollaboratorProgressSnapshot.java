@@ -49,9 +49,23 @@ final class CollaboratorProgressSnapshot {
         final String medal;
         final int periodPoints;
         final boolean currentUser;
+        final String photoUrl;
+        final Double compliancePercent;
+        final boolean hasAward;
+        final int awardCount;
+        final int firstAwardId;
+        final String firstAwardTitle;
 
         RankingRow(int workerId, int position, String fullName, String initials,
                    String roleOrArea, String medal, int periodPoints, boolean currentUser) {
+            this(workerId, position, fullName, initials, roleOrArea, medal, periodPoints, currentUser,
+                    "", null, false, 0, 0, "");
+        }
+
+        RankingRow(int workerId, int position, String fullName, String initials,
+                   String roleOrArea, String medal, int periodPoints, boolean currentUser,
+                   String photoUrl, Double compliancePercent,
+                   boolean hasAward, int awardCount, int firstAwardId, String firstAwardTitle) {
             this.workerId = workerId;
             this.position = position;
             this.fullName = fullName;
@@ -60,6 +74,12 @@ final class CollaboratorProgressSnapshot {
             this.medal = medal;
             this.periodPoints = periodPoints;
             this.currentUser = currentUser;
+            this.photoUrl = photoUrl == null ? "" : photoUrl;
+            this.compliancePercent = compliancePercent;
+            this.hasAward = hasAward;
+            this.awardCount = awardCount;
+            this.firstAwardId = firstAwardId;
+            this.firstAwardTitle = firstAwardTitle == null ? "" : firstAwardTitle;
         }
     }
 
@@ -70,6 +90,13 @@ final class CollaboratorProgressSnapshot {
     final String medal;
     final String closedPeriodKey;
     final String visibilityScope;
+    final boolean isClosed;
+    final boolean isProvisional;
+    final String closedAt;
+    final int awardWinnersCount;
+    final int awardTotalCount;
+    final int awardPendingCount;
+    final int awardDeliveredCount;
 
     // Niveles reales si el backend los entrega (vacío cuando aún no existe catálogo)
     final List<LevelNode> levels;
@@ -95,6 +122,13 @@ final class CollaboratorProgressSnapshot {
             String medal,
             String closedPeriodKey,
             String visibilityScope,
+            boolean isClosed,
+            boolean isProvisional,
+            String closedAt,
+            int awardWinnersCount,
+            int awardTotalCount,
+            int awardPendingCount,
+            int awardDeliveredCount,
             List<LevelNode> levels,
             LevelNode currentLevel,
             LevelNode nextLevel,
@@ -113,6 +147,13 @@ final class CollaboratorProgressSnapshot {
         this.medal = medal;
         this.closedPeriodKey = closedPeriodKey;
         this.visibilityScope = visibilityScope;
+        this.isClosed = isClosed;
+        this.isProvisional = isProvisional;
+        this.closedAt = closedAt;
+        this.awardWinnersCount = awardWinnersCount;
+        this.awardTotalCount = awardTotalCount;
+        this.awardPendingCount = awardPendingCount;
+        this.awardDeliveredCount = awardDeliveredCount;
         this.levels = levels;
         this.currentLevel = currentLevel;
         this.nextLevel = nextLevel;
@@ -153,9 +194,16 @@ final class CollaboratorProgressSnapshot {
             }
         }
 
-        // 2. Parsear ranking cerrado oficial si existe
+        // 2. Parsear ranking cerrado oficial o provisional si existe
         String periodKey = "";
         String visibility = "";
+        boolean isClosed = false;
+        boolean isProvisional = true;
+        String closedAt = "";
+        int awardWinnersCount = 0;
+        int awardTotalCount = 0;
+        int awardPendingCount = 0;
+        int awardDeliveredCount = 0;
         int participants = 0;
         Double teamAvg = null;
         Integer ownRank = null;
@@ -169,6 +217,22 @@ final class CollaboratorProgressSnapshot {
         if (closedRanking != null) {
             periodKey = stringOrEmpty(closedRanking, "periodo_clave");
             visibility = stringOrEmpty(closedRanking, "visibilidad");
+            if (closedRanking.has("cerrado") && !closedRanking.get("cerrado").isJsonNull()) {
+                isClosed = closedRanking.get("cerrado").getAsBoolean();
+            }
+            if (closedRanking.has("es_provisional") && !closedRanking.get("es_provisional").isJsonNull()) {
+                isProvisional = closedRanking.get("es_provisional").getAsBoolean();
+            } else {
+                isProvisional = !isClosed;
+            }
+            closedAt = stringOrEmpty(closedRanking, "cerrado_en");
+            if (closedRanking.has("resumen_reconocimientos") && closedRanking.get("resumen_reconocimientos").isJsonObject()) {
+                JsonObject rr = closedRanking.getAsJsonObject("resumen_reconocimientos");
+                awardWinnersCount = intOrZero(rr, "ganadores_unicos");
+                awardTotalCount = intOrZero(rr, "total_premios");
+                awardPendingCount = intOrZero(rr, "pendientes_entrega");
+                awardDeliveredCount = intOrZero(rr, "entregados");
+            }
             if (closedRanking.has("resumen") && closedRanking.get("resumen").isJsonObject()) {
                 JsonObject resumen = closedRanking.getAsJsonObject("resumen");
                 participants = intOrZero(resumen, "participantes");
@@ -191,12 +255,29 @@ final class CollaboratorProgressSnapshot {
                 String sub = !cargo.isEmpty() ? cargo : agency;
                 String rowMedal = stringOrEmpty(row, "medalla");
                 int pts = intOrZero(row, "puntos_kpi_periodo");
+                String photoUrl = stringOrEmpty(row, "foto_perfil");
+                Double compliance = doubleOrNull(row, "porcentaje_cumplimiento");
+                boolean hasAward = isClosed
+                        && row.has("tiene_premio")
+                        && !row.get("tiene_premio").isJsonNull()
+                        && row.get("tiene_premio").getAsBoolean();
+                int awardCount = intOrZero(row, "reconocimientos_count");
+                int firstAwardId = 0;
+                String firstAwardTitle = "";
+                if (hasAward && row.has("reconocimientos") && row.get("reconocimientos").isJsonArray()) {
+                    JsonArray recs = row.getAsJsonArray("reconocimientos");
+                    if (recs.size() > 0 && recs.get(0).isJsonObject()) {
+                        JsonObject r0 = recs.get(0).getAsJsonObject();
+                        firstAwardId = intOrZero(r0, "id_reconocimiento");
+                        firstAwardTitle = stringOrEmpty(r0, "premio_titulo");
+                    }
+                }
                 boolean isSelf = wid == currentWorkerId;
-                rows.add(new RankingRow(wid, pos, fullName, initialsOf(fullName), sub, rowMedal, pts, isSelf));
+                rows.add(new RankingRow(wid, pos, fullName, initialsOf(fullName), sub, rowMedal, pts, isSelf,
+                        photoUrl, compliance, hasAward, awardCount, firstAwardId, firstAwardTitle));
                 if (isSelf) {
                     if (pos > 0) ownRank = pos;
                     ownMedal = rowMedal;
-                    Double compliance = doubleOrNull(row, "porcentaje_cumplimiento");
                     if (compliance != null) {
                         ownCompliancePct = Math.max(0, Math.min(100, (int) Math.round(compliance)));
                     }
@@ -259,6 +340,13 @@ final class CollaboratorProgressSnapshot {
                 ownMedal,
                 periodKey,
                 visibility,
+                isClosed,
+                isProvisional,
+                closedAt,
+                awardWinnersCount,
+                awardTotalCount,
+                awardPendingCount,
+                awardDeliveredCount,
                 Collections.unmodifiableList(parsedLevels),
                 currentLvl,
                 nextLvl,
@@ -277,21 +365,27 @@ final class CollaboratorProgressSnapshot {
      * o todas las filas cuando el usuario presiona "Ver ranking".
      */
     List<RankingRow> visibleRankingRows(boolean expanded) {
-        if (expanded || rankingRows.size() <= 5) {
-            return rankingRows;
+        return visibleRankingRows(expanded, 0);
+    }
+
+    List<RankingRow> visibleRankingRows(boolean expanded, int skipTopCount) {
+        int safeSkip = Math.max(0, Math.min(skipTopCount, rankingRows.size()));
+        List<RankingRow> tail = rankingRows.subList(safeSkip, rankingRows.size());
+        if (expanded || tail.size() <= 5) {
+            return tail;
         }
         int selfIndex = -1;
-        for (int i = 0; i < rankingRows.size(); i++) {
-            if (rankingRows.get(i).currentUser) {
+        for (int i = 0; i < tail.size(); i++) {
+            if (tail.get(i).currentUser) {
                 selfIndex = i;
                 break;
             }
         }
         if (selfIndex < 0 || selfIndex < 3) {
-            return rankingRows.subList(0, 5);
+            return tail.subList(0, 5);
         }
-        int start = Math.max(0, Math.min(selfIndex - 2, rankingRows.size() - 5));
-        return rankingRows.subList(start, Math.min(rankingRows.size(), start + 5));
+        int start = Math.max(0, Math.min(selfIndex - 2, tail.size() - 5));
+        return tail.subList(start, Math.min(tail.size(), start + 5));
     }
 
     static String formatPoints(int value) {

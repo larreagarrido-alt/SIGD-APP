@@ -24,12 +24,12 @@ public class KpiGeneralManagerDayRecord implements Serializable {
     private String dailyGoalText = "";
     private String trackingPerformed = "";
     private int priorityCount = 0;      // Ej. Lunes: 3 indicadores revisados, Martes: 2 asuntos resueltos
-    private int ownCompliancePct = 0; // 0 a 100%; nunca asumir cumplimiento
+    private int ownCompliancePct = 0;   // 0 a 100% (calculado automáticamente)
     private String ownObservations = "";
 
     // Bloque 2: Supervisión de las áreas de la empresa
     private String supervisedArea = "";
-    private int areaCompliancePct = 0; // 0 a 100%; nunca asumir cumplimiento
+    private int areaCompliancePct = 0;  // 0 a 100% (calculado automáticamente)
     private String areaObservations = "";
     private String areaActions = "";
 

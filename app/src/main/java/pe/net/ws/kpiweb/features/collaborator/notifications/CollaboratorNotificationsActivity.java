@@ -90,6 +90,8 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
     private Call<ApiResponse<JsonObject>> notificationsRequest;
     private boolean remoteLoading = false;
     private boolean remoteLoadedOnce = false;
+    private boolean kpiRemindersVerified = true;
+    private Boolean pushDeviceRegistered = null;
     private String remoteErrorTitle = null;
     private String remoteErrorDetail = null;
     private boolean remoteErrorRetryable = false;
@@ -117,6 +119,7 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        pe.net.ws.kpiweb.features.notifications.PushRegistration.ensure(this);
         CollaboratorThemeHelper.setupSystemBars(this);
         activeProfile = CollaboratorSessionManager.getInstance(this).getActiveProfile();
         if (adapter != null) {
@@ -193,7 +196,28 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
         bindFilterChip(R.id.collab_notif_chip_all, "TODAS");
         bindFilterChip(R.id.collab_notif_chip_unread, "NO_LEIDAS");
         bindFilterChip(R.id.collab_notif_chip_kpi, "IMPORTANTES");
+        bindInfoShortcut(R.id.collab_notif_shortcut_kpi,
+                () -> CollaboratorKpiIntegrationActivity.openKpiSection(this));
+        bindInfoShortcut(R.id.collab_notif_shortcut_rewards,
+                () -> startActivity(new Intent(this, pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsActivity.class)));
+        bindInfoShortcut(R.id.collab_notif_shortcut_reminders, () -> selectCategory("RECORDATORIOS"));
+        bindInfoShortcut(R.id.collab_notif_shortcut_team, () -> selectCategory("AVISOS_EQUIPO"));
         updateChipStyles();
+    }
+
+    private void bindInfoShortcut(int textId, Runnable action) {
+        View text = findViewById(textId);
+        if (text != null && text.getParent() instanceof View) {
+            View card = (View) text.getParent();
+            card.setClickable(true);
+            card.setOnClickListener(v -> action.run());
+        }
+    }
+
+    private void selectCategory(String category) {
+        selectedCategory = category;
+        updateChipStyles();
+        refreshNotificationsUI();
     }
 
     private void bindFilterChip(int chipId, String category) {
@@ -334,7 +358,7 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
                 if (isRealWorker()) setRemoteRead(item, true);
                 else repository.markAsRead(item.getId());
                 CollaboratorBottomNavHelper.updateUnreadBadge(CollaboratorNotificationsActivity.this);
-                navigateToTargetModule(item.getTargetModule());
+                navigateToTargetModule(item);
             }
 
             @Override
@@ -525,6 +549,14 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
                 tvBadge.setText("Actualizando…");
                 tvBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_unselected);
                 tvBadge.setTextColor(getColor(R.color.collab_notif_text_secondary));
+            } else if (!kpiRemindersVerified) {
+                tvBadge.setText("KPI sin verificar");
+                tvBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_unselected);
+                tvBadge.setTextColor(getColor(R.color.collab_status_pending));
+            } else if (Boolean.FALSE.equals(pushDeviceRegistered)) {
+                tvBadge.setText("Avisos del teléfono sin activar");
+                tvBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_unselected);
+                tvBadge.setTextColor(getColor(R.color.collab_status_pending));
             } else if (unreadCount > 0) {
                 tvBadge.setText(CollaboratorNotificationsUiHelper.formatHeaderPendingStatus(unreadCount));
                 tvBadge.setBackgroundResource(R.drawable.collab_bg_notif_chip_selected);
@@ -563,7 +595,8 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
             refreshNotificationsUI();
         }
 
-        notificationsRequest = ApiClient.getService().getOwnNotifications(session.getBearerToken());
+        notificationsRequest = ApiClient.getService().getOwnNotificationsForDevice(session.getBearerToken(),
+                new pe.net.ws.kpiweb.core.session.AndroidDeviceStore(this).uid());
         notificationsRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
             @Override
             public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
@@ -612,6 +645,12 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
                 }
                 repository.replaceRemoteNotifications(workerId, items);
                 remoteLoadedOnce = true;
+                kpiRemindersVerified = data.has("recordatorios_kpi_verificados")
+                        && data.get("recordatorios_kpi_verificados").isJsonPrimitive()
+                        && data.get("recordatorios_kpi_verificados").getAsBoolean();
+                pushDeviceRegistered = data.has("push_dispositivo_registrado")
+                        && data.get("push_dispositivo_registrado").isJsonPrimitive()
+                        ? data.get("push_dispositivo_registrado").getAsBoolean() : null;
                 remoteErrorTitle = null;
                 remoteErrorDetail = null;
                 remoteErrorRetryable = false;
@@ -659,17 +698,48 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
                     type = NotificationType.PREMIO_DESBLOQUEADO;
                     target = TargetModule.PREMIOS;
                     break;
+                case "RANKING_DISPONIBLE":
+                    type = NotificationType.RANKING_DISPONIBLE;
+                    target = TargetModule.RANKING_MENSUAL;
+                    break;
+                case "PREMIO_GANADO":
+                    type = NotificationType.PREMIO_GANADO;
+                    target = TargetModule.MIS_PREMIOS;
+                    break;
+                case "PREMIO_ENTREGADO":
+                    type = NotificationType.PREMIO_ENTREGADO;
+                    target = TargetModule.MIS_PREMIOS_ENTREGA;
+                    break;
+                case "PREMIO_ACTUALIZADO":
+                    type = NotificationType.PREMIO_ACTUALIZADO;
+                    target = TargetModule.MIS_PREMIOS_ENTREGA;
+                    break;
                 case "CANJE_ACTUALIZADO":
-                    type = NotificationType.AVISO_GENERAL;
-                    target = TargetModule.PREMIOS;
+                    type = NotificationType.PREMIO_ACTUALIZADO;
+                    target = TargetModule.MIS_PREMIOS_ENTREGA;
                     break;
                 default:
-                    type = NotificationType.AVISO_GENERAL;
-                    target = TargetModule.DASHBOARD;
+                    if ("bienestar_plan".equals(string(row, "referencia_tipo"))) {
+                        type = NotificationType.RECORDATORIO_BIENESTAR;
+                        target = TargetModule.BIENESTAR;
+                    } else if ("kpi_formulario".equals(string(row, "referencia_tipo"))) {
+                        type = NotificationType.NUEVO_KPI;
+                        target = TargetModule.MIS_KPI;
+                    } else {
+                        type = NotificationType.AVISO_GENERAL;
+                        target = TargetModule.DASHBOARD;
+                    }
             }
             String date = string(row, "creado_en");
             long timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).parse(date).getTime();
             boolean read = row.has("leida") && row.get("leida").getAsInt() == 1;
+            boolean important = "IMPORTANTE".equalsIgnoreCase(string(row, "prioridad"))
+                    || type == NotificationType.PREMIO_GANADO;
+            long refId = 0L;
+            if (row.has("referencia_id") && !row.get("referencia_id").isJsonNull()) {
+                try { refId = row.get("referencia_id").getAsLong(); } catch (RuntimeException ignored) {}
+            }
+            String refPeriod = string(row, "referencia_periodo");
             return new CollaboratorNotificationItem(
                     String.valueOf(id),
                     String.valueOf(workerId),
@@ -679,7 +749,10 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
                     date,
                     timestamp,
                     target,
-                    read
+                    read,
+                    important,
+                    refId,
+                    refPeriod
             );
         } catch (Exception invalid) {
             return null;
@@ -773,12 +846,14 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
                 item.getTitle(),
                 item.getMessage(),
                 item.getTargetModule().getActionLabel(),
-                () -> navigateToTargetModule(item.getTargetModule()),
+                () -> navigateToTargetModule(item),
                 "Cerrar"
         );
     }
 
-    private void navigateToTargetModule(TargetModule target) {
+    private void navigateToTargetModule(CollaboratorNotificationItem item) {
+        if (item == null) return;
+        TargetModule target = item.getTargetModule();
         switch (target) {
             case MIS_KPI:
                 CollaboratorKpiIntegrationActivity.openKpiSection(this);
@@ -786,8 +861,27 @@ public class CollaboratorNotificationsActivity extends AppCompatActivity {
             case PREMIOS:
                 startActivity(new Intent(this, CollaboratorRewardsActivity.class));
                 break;
+            case MIS_PREMIOS:
+            case MIS_PREMIOS_ENTREGA:
+                Intent myAwards = new Intent(this, CollaboratorRewardsActivity.class);
+                myAwards.putExtra(CollaboratorRewardsActivity.EXTRA_INITIAL_TAB,
+                        CollaboratorRewardsActivity.TAB_MIS_PREMIOS);
+                if (item.getReferenceId() > 0L) {
+                    myAwards.putExtra(CollaboratorRewardsActivity.EXTRA_AWARD_ID, (int) item.getReferenceId());
+                }
+                startActivity(myAwards);
+                break;
             case RANKING_PUNTOS:
                 startActivity(new Intent(this, CollaboratorRankingPointsActivity.class));
+                break;
+            case RANKING_MENSUAL:
+                Intent rk = new Intent(this, CollaboratorRankingPointsActivity.class);
+                rk.putExtra(CollaboratorRankingPointsActivity.EXTRA_INITIAL_TAB,
+                        CollaboratorRankingPointsActivity.TAB_RANKING);
+                if (!item.getReferencePeriod().isEmpty()) {
+                    rk.putExtra(CollaboratorRankingPointsActivity.EXTRA_PERIOD_KEY, item.getReferencePeriod());
+                }
+                startActivity(rk);
                 break;
             case BIENESTAR:
                 startActivity(new Intent(this, CollaboratorWellnessActivity.class));

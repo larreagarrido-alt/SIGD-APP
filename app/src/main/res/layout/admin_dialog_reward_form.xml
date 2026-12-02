@@ -225,6 +225,437 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
+            <!-- SECCIÓN: MODALIDAD DE OBTENCIÓN Y PERÍODO DE PREMIACIÓN -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/admin_bg_card"
+                android:elevation="1dp"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/admin_bg_icon_badge_amber">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/collaborator_ic_trophy"
+                            app:tint="@color/sigd_award_gold" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Modalidad de obtención"
+                            android:textColor="@color/admin_text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Define cómo se obtiene y el período de evaluación"
+                            android:textColor="@color/admin_text_secondary"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/reward_form_modality_type"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/admin_bg_kpi_input"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:text="Por posición en el ranking"
+                    android:textColor="@color/admin_text_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <!-- Período de premiación (separado de las fechas de publicación) -->
+                <LinearLayout
+                    android:id="@+id/reward_form_period_block"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Período de evaluación que determina al ganador *"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/reward_form_eval_period"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:text="Seleccionar mes y año"
+                        android:textColor="@color/admin_purple_accent"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Bloque Modalidad 1: Por posición en el ranking -->
+                <LinearLayout
+                    android:id="@+id/reward_form_ranking_block"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Posiciones premiadas *"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/reward_form_ranking_positions"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:text="Primer puesto (#1)"
+                        android:textColor="@color/admin_text_primary"
+                        android:textSize="13.5sp" />
+
+                    <EditText
+                        android:id="@+id/reward_form_custom_positions"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Posiciones separadas por coma (ej. 1, 2, 4)"
+                        android:inputType="text"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/reward_form_ranking_scope"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:text="Alcance: Ranking general"
+                        android:textColor="@color/admin_text_primary"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Cantidad de premios / cupos disponibles"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/reward_form_ranking_slots"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="5dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Ej. 1 (dejar vacío para según posiciones)"
+                        android:inputType="number"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Se asignará automáticamente al cerrar oficialmente el período seleccionado. No descuenta puntos del colaborador."
+                        android:textColor="@color/admin_text_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- Bloque Modalidad 2: Por canje de puntos -->
+                <LinearLayout
+                    android:id="@+id/reward_form_points_block"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Puntos requeridos para canje"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/reward_form_points_required"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="5dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Ej. 100 (0 si solo es informativo)"
+                        android:inputType="number"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13.5sp" />
+
+                    <CheckBox
+                        android:id="@+id/reward_form_stock_unlimited"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:checked="true"
+                        android:text="Stock ilimitado"
+                        android:textColor="@color/admin_text_primary"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/reward_form_stock_amount"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Unidades en stock"
+                        android:inputType="number"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13.5sp"
+                        android:visibility="gone" />
+
+                    <EditText
+                        android:id="@+id/reward_form_worker_limit"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Límite por trabajador (opcional, ej. 1)"
+                        android:inputType="number"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- Bloque Modalidad 3: Por cumplimiento de metas -->
+                <LinearLayout
+                    android:id="@+id/reward_form_goals_block"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Condiciones objetivas de KPI aprobados (completa al menos una)"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/reward_form_goal_min_pct"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="% mínimo de cumplimiento (ej. 90)"
+                        android:inputType="numberDecimal"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/reward_form_goal_min_kpis"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Cantidad mínima de metas aprobadas (ej. 3)"
+                        android:inputType="number"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/reward_form_goal_min_pts"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Puntuación mínima del período en pts (ej. 60)"
+                        android:inputType="number"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/reward_form_goal_slots"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/admin_bg_kpi_input"
+                        android:hint="Cupos disponibles (vacío = para todos los que cumplan)"
+                        android:inputType="number"
+                        android:paddingStart="13dp"
+                        android:paddingEnd="13dp"
+                        android:textColor="@color/admin_text_primary"
+                        android:textColorHint="@color/admin_text_muted"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- Bloque Modalidad 4: Reconocimiento directo -->
+                <TextView
+                    android:id="@+id/reward_form_direct_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Este premio podrá asignarse directamente a un trabajador desde la pestaña Ganadores sin alterar su ranking ni descontar puntos."
+                    android:textColor="@color/admin_text_secondary"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <!-- Indicaciones de entrega opcionales y privacidad -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Indicaciones de entrega (opcional)"
+                    android:textColor="@color/admin_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/reward_form_delivery_instructions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/admin_bg_kpi_input"
+                    android:gravity="top|start"
+                    android:hint="Ej. Coordinar recojo en recepción con Administración"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:maxLines="3"
+                    android:minHeight="62dp"
+                    android:padding="11dp"
+                    android:textColor="@color/admin_text_primary"
+                    android:textColorHint="@color/admin_text_muted"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/reward_form_private_cb"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Premio privado (no mostrar públicamente en el ranking)"
+                    android:textColor="@color/admin_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/admin_bg_menu_option_row"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Destinatarios"
+                    android:textColor="@color/admin_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/reward_form_target_type"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:text="General · todo el equipo"
+                    android:textColor="@color/admin_text_primary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/reward_form_target_pick"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:text="Elegir destinatarios"
+                    android:textColor="@color/admin_purple_accent"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
             <!-- D. SECCIÓN: PROGRAMACIÓN (Destacada con calendar-range) -->
             <LinearLayout
                 android:layout_width="match_parent"

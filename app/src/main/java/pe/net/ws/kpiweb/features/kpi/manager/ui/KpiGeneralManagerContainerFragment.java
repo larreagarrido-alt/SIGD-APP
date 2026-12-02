@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -83,6 +84,7 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
     private TextView tvImprovementPlanVal;
 
     private TextView btnSubmitManagerDay;
+    private LinearLayout routineRowsContainer;
 
     public static KpiGeneralManagerContainerFragment newInstance() {
         return new KpiGeneralManagerContainerFragment();
@@ -111,6 +113,10 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
         content.addView(formScroll);
         root.addView(content);
 
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .syncTemplateToRoleForms(requireContext(), "Gerente General");
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .applyTemplateToFormView(requireContext(), "Gerente General", root);
         loadDayByIndex(storageManager.getTodayDayIndex());
         return root;
     }
@@ -148,22 +154,20 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView btnBack = new TextView(requireContext());
-        btnBack.setText("←");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(20f);
-        btnBack.setTypeface(Typeface.DEFAULT_BOLD);
-        btnBack.setGravity(Gravity.CENTER);
-        btnBack.setMinimumWidth(dp(44));
-        btnBack.setMinimumHeight(dp(44));
+        ImageView btnBack = new ImageView(requireContext());
+        btnBack.setImageResource(R.drawable.kpi_ic_arrow_back_bold);
+        btnBack.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        btnBack.setPadding(dp(9), dp(9), dp(9), dp(9));
+        btnBack.setBackgroundResource(R.drawable.kpi_bg_translucent_pill);
+        btnBack.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
         btnBack.setOnClickListener(v -> navigateBack());
-        topRow.addView(btnBack);
+        if (!(requireActivity() instanceof pe.net.ws.kpiweb.features.collaborator.kpi.CollaboratorKpiIntegrationActivity)) topRow.addView(btnBack);
 
         LinearLayout col = new LinearLayout(requireContext());
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        colLp.leftMargin = dp(8);
+        colLp.leftMargin = dp(10);
         col.setLayoutParams(colLp);
 
         TextView tvSub = new TextView(requireContext());
@@ -185,12 +189,14 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
 
         TextView btnGoToReport = new TextView(requireContext());
         btnGoToReport.setText("Reporte");
+        btnGoToReport.setCompoundDrawablesWithIntrinsicBounds(R.drawable.kpi_ic_report_bar, 0, 0, 0);
+        btnGoToReport.setCompoundDrawablePadding(dp(6));
         btnGoToReport.setTextSize(12f);
         btnGoToReport.setTypeface(Typeface.DEFAULT_BOLD);
         btnGoToReport.setTextColor(Color.WHITE);
-        btnGoToReport.setGravity(Gravity.CENTER);
+        btnGoToReport.setGravity(Gravity.CENTER_VERTICAL);
         btnGoToReport.setBackgroundResource(R.drawable.kpi_bg_translucent_pill);
-        btnGoToReport.setPadding(dp(12), dp(8), dp(12), dp(8));
+        btnGoToReport.setPadding(dp(12), dp(8), dp(14), dp(8));
         btnGoToReport.setOnClickListener(v -> openReportsHub());
         topRow.addView(btnGoToReport);
 
@@ -319,27 +325,18 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
         goalBanner.addView(tvB1GoalBadge);
         block1Card.addView(goalBanner);
 
-        tvB1TrackingVal = addLabeledTextBox(
-                block1Card,
-                "Seguimiento Realizado Hoy",
-                "Ej. 3 indicadores / 2 asuntos / 4 áreas / Presupuesto y gastos",
-                "Seguimiento Realizado",
-                text -> {
-                    if (activeDay != null) {
-                        activeDay.setTrackingPerformed(text);
-                        storageManager.saveToPrefs();
-                    }
-                }
-        );
-
         tvB1OwnPctVal = addNumericRow(
                 block1Card,
-                "Resultado del Día (%)",
-                "Porcentaje de cumplimiento de la meta propia (0-100%)",
-                100,
+                "Cantidad Realizada Hoy",
+                "",
+                0,
                 val -> {
                     if (activeDay != null) {
-                        activeDay.setOwnCompliancePct(Math.min(100, val));
+                        activeDay.setPriorityCount(val);
+                        activeDay.setTrackingPerformed(String.valueOf(val));
+                        int goal = extractGoalNumber(activeDay.getDailyGoalText(), 3);
+                        int autoPct = goal <= 0 ? 100 : Math.min(100, Math.round((val * 100f) / goal));
+                        activeDay.setOwnCompliancePct(autoPct);
                         storageManager.saveToPrefs();
                     }
                 }
@@ -364,27 +361,54 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
         block2Card = createCard();
         block2Card.addView(createTitle("2 · SUPERVISIÓN DE LAS ÁREAS DE LA EMPRESA"));
 
-        tvB2SupervisedAreaVal = addLabeledTextBox(
+        // Selector múltiple de cargos/áreas supervisadas (sin escritura manual)
+        TextView lblAreas = new TextView(requireContext());
+        lblAreas.setText("Áreas / Cargos Supervisados Hoy (Toca para seleccionar)");
+        lblAreas.setTextSize(11.5f);
+        lblAreas.setTypeface(Typeface.DEFAULT_BOLD);
+        lblAreas.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_secondary));
+        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lblLp.topMargin = dp(8);
+        lblAreas.setLayoutParams(lblLp);
+        block2Card.addView(lblAreas);
+
+        tvB2SupervisedAreaVal = new TextView(requireContext());
+        tvB2SupervisedAreaVal.setHint("Toca aquí para marcar los cargos supervisados hoy...");
+        tvB2SupervisedAreaVal.setTextSize(12.5f);
+        tvB2SupervisedAreaVal.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
+        tvB2SupervisedAreaVal.setHintTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_gray_light));
+        tvB2SupervisedAreaVal.setBackgroundResource(R.drawable.kpi_designer_bg_day_unselected);
+        tvB2SupervisedAreaVal.setPadding(dp(12), dp(10), dp(12), dp(10));
+        tvB2SupervisedAreaVal.setMinimumHeight(dp(46));
+        LinearLayout.LayoutParams areaBoxLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        areaBoxLp.topMargin = dp(4);
+        tvB2SupervisedAreaVal.setLayoutParams(areaBoxLp);
+        tvB2SupervisedAreaVal.setOnClickListener(v -> {
+            if (activeDay != null && activeDay.isLocked()) {
+                jumpToNextPendingManagerDay();
+                return;
+            }
+            showSupervisedAreasPicker();
+        });
+        block2Card.addView(tvB2SupervisedAreaVal);
+
+        tvB2AreaPctVal = new TextView(requireContext());
+        tvB2AreaPctVal.setTextSize(12f);
+        tvB2AreaPctVal.setTypeface(Typeface.DEFAULT_BOLD);
+        tvB2AreaPctVal.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_primary));
+        tvB2AreaPctVal.setPadding(dp(4), dp(8), dp(4), dp(4));
+        block2Card.addView(tvB2AreaPctVal);
+
+        tvB2AreaActionsVal = addLabeledTextBox(
                 block2Card,
-                "Área Supervisada del Día",
-                "Ej. Marketing / Diseño, Producción Audiovisual, Comercial / Ventas...",
-                "Área Supervisada",
+                "Acciones Realizadas / Decisiones",
+                "Ej. Ajuste de contenidos / Revisión y validación...",
+                "Acciones Realizadas",
                 text -> {
                     if (activeDay != null) {
-                        activeDay.setSupervisedArea(text);
-                        storageManager.saveToPrefs();
-                    }
-                }
-        );
-
-        tvB2AreaPctVal = addNumericRow(
-                block2Card,
-                "Cumplimiento del Área (%)",
-                "Porcentaje de cumplimiento del área supervisada hoy (0-100%)",
-                100,
-                val -> {
-                    if (activeDay != null) {
-                        activeDay.setAreaCompliancePct(Math.min(100, val));
+                        activeDay.setAreaActions(text);
                         storageManager.saveToPrefs();
                     }
                 }
@@ -403,68 +427,20 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
                 }
         );
 
-        tvB2AreaActionsVal = addLabeledTextBox(
-                block2Card,
-                "Acciones Realizadas / Decisiones",
-                "Ej. Ajuste de contenidos / Revisión y validación...",
-                "Acciones Realizadas",
-                text -> {
-                    if (activeDay != null) {
-                        activeDay.setAreaActions(text);
-                        storageManager.saveToPrefs();
-                    }
-                }
-        );
-
         body.addView(block2Card);
 
-        // 4. RUTINA DE GESTIÓN (TURNO MAÑANA 08:00 a.m. – 01:30 p.m.)
-        body.addView(buildRoutineCard());
+        // 4. (La rutina/horario ahora vive exclusivamente en el Módulo de Horarios)
 
-        // 5. RESUMEN SEMANAL Y CIERRE EJECUTIVO (Secciones 3, 5, 6 y 7)
+        // 5. CIERRE SEMANAL DE GERENCIA (Secciones 4, 5 y 6 · Solo Sábado)
         blockSummaryCard = createCard();
-        blockSummaryCard.addView(createTitle("3, 5, 6 Y 7 · RESUMEN Y CIERRE SEMANAL DE GERENCIA"));
+        blockSummaryCard.addView(createTitle("4, 5 Y 6 · CIERRE SEMANAL DE GERENCIA (SÁBADO)"));
 
         KpiGeneralManagerWeekReport currentWeek = storageManager.getCurrentWeek();
 
-        tvWeeklyIndicatorsVal = addNumericRow(
-                blockSummaryCard,
-                "Indicadores prioritarios revisados (Semanal)",
-                "Meta semanal propuesta: 12 – 18 indicadores",
-                18,
-                val -> {
-                    KpiGeneralManagerWeekReport w = storageManager.getCurrentWeek();
-                    if (w != null) {
-                        w.setWeeklyIndicatorsReviewed(val);
-                        storageManager.saveToPrefs();
-                    }
-                }
-        );
-        if (currentWeek != null) {
-            tvWeeklyIndicatorsVal.setText(String.valueOf(currentWeek.getWeeklyIndicatorsReviewed()));
-        }
-
-        tvWeeklyIssuesVal = addNumericRow(
-                blockSummaryCard,
-                "Asuntos prioritarios resueltos (Semanal)",
-                "Meta semanal propuesta: 6 – 12 asuntos",
-                11,
-                val -> {
-                    KpiGeneralManagerWeekReport w = storageManager.getCurrentWeek();
-                    if (w != null) {
-                        w.setWeeklyIssuesResolved(val);
-                        storageManager.saveToPrefs();
-                    }
-                }
-        );
-        if (currentWeek != null) {
-            tvWeeklyIssuesVal.setText(String.valueOf(currentWeek.getWeeklyIssuesResolved()));
-        }
-
         tvAchievementsVal = addLabeledTextBox(
                 blockSummaryCard,
-                "5 · Logros de la Semana",
-                "• Cumplimiento del 100% de la gestión...",
+                "4 · Logros de la Semana",
+                "Ej. Cumplimiento de metas, avance de campañas, coordinación entre áreas...",
                 "Logros de la Semana",
                 text -> {
                     KpiGeneralManagerWeekReport w = storageManager.getCurrentWeek();
@@ -480,8 +456,8 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
 
         tvDifficultiesVal = addLabeledTextBox(
                 blockSummaryCard,
-                "6 · Dificultades / Incidencias",
-                "• Menor alcance en leads...",
+                "5 · Dificultades / Incidencias",
+                "Ej. Retrasos detectados, ajustes de presupuesto o incidencias en áreas...",
                 "Dificultades / Incidencias",
                 text -> {
                     KpiGeneralManagerWeekReport w = storageManager.getCurrentWeek();
@@ -497,8 +473,8 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
 
         tvImprovementPlanVal = addLabeledTextBox(
                 blockSummaryCard,
-                "7 · Plan de Mejora (Próxima Semana)",
-                "• Fortalecer la generación de leads...",
+                "6 · Plan de Mejora (Próxima Semana)",
+                "Ej. Acciones concretas de mejora y seguimiento para la próxima semana...",
                 "Plan de Mejora",
                 text -> {
                     KpiGeneralManagerWeekReport w = storageManager.getCurrentWeek();
@@ -512,6 +488,8 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
             tvImprovementPlanVal.setText(currentWeek.getImprovementPlan());
         }
 
+        body.addView(blockSummaryCard);
+
         btnSubmitManagerDay = new TextView(requireContext());
         btnSubmitManagerDay.setText("Enviar KPI del Día");
         btnSubmitManagerDay.setGravity(Gravity.CENTER);
@@ -521,7 +499,8 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
         btnSubmitManagerDay.setBackgroundResource(R.drawable.kpi_bg_btn_elegant);
         LinearLayout.LayoutParams fLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54));
-        fLp.topMargin = dp(16);
+        fLp.topMargin = dp(8);
+        fLp.bottomMargin = dp(12);
         btnSubmitManagerDay.setLayoutParams(fLp);
         btnSubmitManagerDay.setOnClickListener(v -> {
             if (activeDay != null && activeDay.isLocked()) {
@@ -530,56 +509,67 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
                 submitManagerDay();
             }
         });
-        blockSummaryCard.addView(btnSubmitManagerDay);
-
-        body.addView(blockSummaryCard);
+        body.addView(btnSubmitManagerDay);
         sv.addView(body);
         return sv;
     }
 
     private View buildRoutineCard() {
         LinearLayout card = createCard();
-        card.addView(createTitle("RUTINA DE GESTIÓN · TURNO MAÑANA (08:00 a.m. – 01:30 p.m.)"));
-
-        String[][] routineRows = {
-                {"08:00 – 08:30", "Revisión de indicadores y agenda diaria"},
-                {"08:30 – 09:30", "Reunión de coordinación con áreas"},
-                {"09:30 – 10:30", "Seguimiento de proyectos y campañas"},
-                {"10:30 – 12:00", "Revisión de recursos y presupuesto"},
-                {"12:00 – 01:00", "Toma de decisiones y ajustes"},
-                {"01:00 – 01:30", "Registro y cierre de avances del día"}
-        };
-
-        for (String[] r : routineRows) {
-            LinearLayout row = new LinearLayout(requireContext());
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackgroundResource(R.drawable.kpi_designer_bg_day_unselected);
-            row.setPadding(dp(10), dp(7), dp(10), dp(7));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(6);
-            row.setLayoutParams(lp);
-
-            TextView tvHour = new TextView(requireContext());
-            tvHour.setText(r[0]);
-            tvHour.setTextSize(11.5f);
-            tvHour.setTypeface(Typeface.DEFAULT_BOLD);
-            tvHour.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_primary));
-            tvHour.setLayoutParams(new LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(tvHour);
-
-            TextView tvAct = new TextView(requireContext());
-            tvAct.setText(r[1]);
-            tvAct.setTextSize(12f);
-            tvAct.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
-            tvAct.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(tvAct);
-
-            card.addView(row);
-        }
-
+        card.addView(createTitle("RUTINA DE GESTIÓN · SINCRONIZADA CON HORARIO OFICIAL"));
+        routineRowsContainer = new LinearLayout(requireContext());
+        routineRowsContainer.setOrientation(LinearLayout.VERTICAL);
+        card.addView(routineRowsContainer);
+        refreshRoutineFromSchedule(selectedDayIndex);
         return card;
+    }
+
+    private void refreshRoutineFromSchedule(int dayIndex) {
+        if (routineRowsContainer == null || getContext() == null) return;
+        routineRowsContainer.removeAllViews();
+        pe.net.ws.kpiweb.features.schedule.model.ScheduleProfile sch =
+                pe.net.ws.kpiweb.features.schedule.data.ScheduleRepository
+                        .getInstance(requireContext())
+                        .findByRoleName("Gerente General");
+        if (sch != null && sch.slots != null && !sch.slots.isEmpty()) {
+            for (pe.net.ws.kpiweb.features.schedule.model.Slot slot : sch.slots) {
+                String act = slot.itemFor(dayIndex);
+                if (act == null || act.trim().isEmpty()) continue;
+                addRoutineRow(slot.label, act);
+            }
+        }
+        if (routineRowsContainer.getChildCount() == 0) {
+            addRoutineRow("08:00 - 13:30", "Gestión directiva según horario oficial de Gerencia");
+        }
+    }
+
+    private void addRoutineRow(String hour, String activity) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.kpi_designer_bg_day_unselected);
+        row.setPadding(dp(10), dp(7), dp(10), dp(7));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(6);
+        row.setLayoutParams(lp);
+
+        TextView tvHour = new TextView(requireContext());
+        tvHour.setText(hour);
+        tvHour.setTextSize(11.5f);
+        tvHour.setTypeface(Typeface.DEFAULT_BOLD);
+        tvHour.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_primary));
+        tvHour.setLayoutParams(new LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(tvHour);
+
+        TextView tvAct = new TextView(requireContext());
+        tvAct.setText(activity);
+        tvAct.setTextSize(12f);
+        tvAct.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_primary));
+        tvAct.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(tvAct);
+
+        routineRowsContainer.addView(row);
     }
 
     private interface IntConsumer {
@@ -616,6 +606,9 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
         tvS.setText(sub);
         tvS.setTextSize(11f);
         tvS.setTextColor(ContextCompat.getColor(requireContext(), R.color.kpi_text_secondary));
+        if (sub == null || sub.trim().isEmpty()) {
+            tvS.setVisibility(View.GONE);
+        }
         textCol.addView(tvS);
         row.addView(textCol);
 
@@ -718,22 +711,39 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
 
         tvActiveDayTitle.setText(activeDay.getDayName() + " · " + activeDay.getDate() + " (" + week.getWeekId() + ")");
 
+        // Sincronizar indicador y meta en vivo desde el Editor Maestro de KPIs (si fue editado)
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine tplEngine =
+                pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext());
+        String liveAct = tplEngine.getSemanticField(
+                "Gerente General", "day_activity_" + safeIdx, KpiGeneralManagerStorageManager.DEFAULT_INDICATORS[safeIdx]);
+        String liveGoal = tplEngine.getSemanticField(
+                "Gerente General", "day_goal_label_" + safeIdx, KpiGeneralManagerStorageManager.DEFAULT_GOALS[safeIdx]);
+        if (liveAct != null && !liveAct.trim().isEmpty()) {
+            activeDay.setMainIndicator(liveAct.trim());
+        }
+        if (liveGoal != null && !liveGoal.trim().isEmpty()) {
+            activeDay.setDailyGoalText(liveGoal.trim());
+        }
+
         tvB1IndicatorBadge.setText("Indicador Principal: " + activeDay.getMainIndicator());
         tvB1GoalBadge.setText("Meta del Día: " + activeDay.getDailyGoalText());
 
-        String defaultTrackHint = KpiGeneralManagerStorageManager.DEFAULT_TRACKING_HINTS[safeIdx];
-        tvB1TrackingVal.setHint("Ej. " + defaultTrackHint);
-        tvB1TrackingVal.setText(activeDay.getTrackingPerformed());
-        tvB1OwnPctVal.setText(String.valueOf(activeDay.getOwnCompliancePct()));
+        tvB1OwnPctVal.setText(String.valueOf(activeDay.getPriorityCount()));
         tvB1OwnObsVal.setText(activeDay.getOwnObservations());
 
         tvB2SupervisedAreaVal.setText(activeDay.getSupervisedArea());
-        tvB2AreaPctVal.setText(String.valueOf(activeDay.getAreaCompliancePct()));
+        updateAreaSupervisionSummaryBadge();
         tvB2AreaObsVal.setText(activeDay.getAreaObservations());
         tvB2AreaActionsVal.setText(activeDay.getAreaActions());
 
-        tvWeeklyIndicatorsVal.setText(String.valueOf(week.getWeeklyIndicatorsReviewed()));
-        tvWeeklyIssuesVal.setText(String.valueOf(week.getWeeklyIssuesResolved()));
+        // Observaciones diarias disponibles todos los días (opcionales); Cierre Semanal (4, 5 y 6) solo Sábado
+        tvB1OwnObsVal.setVisibility(View.VISIBLE);
+        tvB2AreaActionsVal.setVisibility(View.VISIBLE);
+        tvB2AreaObsVal.setVisibility(View.VISIBLE);
+        if (blockSummaryCard != null) {
+            blockSummaryCard.setVisibility(safeIdx == 5 ? View.VISIBLE : View.GONE);
+        }
+
         tvAchievementsVal.setText(week.getAchievements());
         tvDifficultiesVal.setText(week.getDifficulties());
         tvImprovementPlanVal.setText(week.getImprovementPlan());
@@ -767,8 +777,132 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
         }
     }
 
+    private void showSupervisedAreasPicker() {
+        if (activeDay == null || getContext() == null) return;
+        java.util.List<pe.net.ws.kpiweb.features.schedule.model.ScheduleProfile> profiles =
+                pe.net.ws.kpiweb.features.schedule.data.ScheduleRepository.getInstance(requireContext()).getAll();
+        java.util.List<String> roleOptions = new java.util.ArrayList<>();
+        for (pe.net.ws.kpiweb.features.schedule.model.ScheduleProfile p : profiles) {
+            if (p != null && p.roleName != null && !p.roleName.equalsIgnoreCase("Gerente General")) {
+                roleOptions.add(p.roleName);
+            }
+        }
+        if (roleOptions.isEmpty()) return;
+
+        final String[] items = roleOptions.toArray(new String[0]);
+        final boolean[] checked = new boolean[items.length];
+        String currentAreas = activeDay.getSupervisedArea();
+        if (currentAreas != null && !currentAreas.trim().isEmpty()) {
+            for (int i = 0; i < items.length; i++) {
+                checked[i] = currentAreas.toLowerCase(java.util.Locale.ROOT)
+                        .contains(items[i].toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+
+        final boolean[] allCheckedInitial = {true};
+        for (boolean b : checked) {
+            if (!b) {
+                allCheckedInitial[0] = false;
+                break;
+            }
+        }
+
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(selectedDayIndex == 5
+                        ? "Reunión de Sábado: Selecciona todas o una por una"
+                        : "Selecciona las áreas / cargos supervisados hoy")
+                .setMultiChoiceItems(items, checked, (d, which, isChecked) -> {
+                    checked[which] = isChecked;
+                    if (d instanceof androidx.appcompat.app.AlertDialog) {
+                        android.widget.Button neutralBtn = ((androidx.appcompat.app.AlertDialog) d)
+                                .getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL);
+                        if (neutralBtn != null) {
+                            boolean allNow = true;
+                            for (boolean b : checked) {
+                                if (!b) { allNow = false; break; }
+                            }
+                            neutralBtn.setText(allNow ? "Desmarcar todas" : "Marcar todas");
+                        }
+                    }
+                })
+                .setNeutralButton(allCheckedInitial[0] ? "Desmarcar todas" : "Marcar todas", null)
+                .setPositiveButton("Aplicar", (d, which) -> {
+                    StringBuilder sb = new StringBuilder();
+                    int count = 0;
+                    for (int i = 0; i < items.length; i++) {
+                        if (checked[i]) {
+                            if (count > 0) sb.append(", ");
+                            sb.append(items[i]);
+                            count++;
+                        }
+                    }
+                    activeDay.setSupervisedArea(sb.toString());
+                    int autoPct = Math.min(100, Math.round((count * 100f) / 3f));
+                    activeDay.setAreaCompliancePct(autoPct);
+                    storageManager.saveToPrefs();
+                    tvB2SupervisedAreaVal.setText(activeDay.getSupervisedArea());
+                    updateAreaSupervisionSummaryBadge();
+                })
+                .setNegativeButton("Cancelar", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            android.widget.Button neutralBtn = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL);
+            if (neutralBtn != null) {
+                neutralBtn.setOnClickListener(v -> {
+                    boolean allNow = true;
+                    for (boolean b : checked) {
+                        if (!b) { allNow = false; break; }
+                    }
+                    boolean targetState = !allNow;
+                    android.widget.ListView lv = dialog.getListView();
+                    for (int i = 0; i < items.length; i++) {
+                        checked[i] = targetState;
+                        if (lv != null) {
+                            lv.setItemChecked(i, targetState);
+                        }
+                    }
+                    neutralBtn.setText(targetState ? "Desmarcar todas" : "Marcar todas");
+                });
+            }
+        });
+        dialog.show();
+    }
+
+    private void updateAreaSupervisionSummaryBadge() {
+        if (activeDay == null || tvB2AreaPctVal == null) return;
+        String areas = activeDay.getSupervisedArea();
+        int count = 0;
+        if (areas != null && !areas.trim().isEmpty()) {
+            for (String part : areas.split(",")) {
+                if (!part.trim().isEmpty()) count++;
+            }
+        }
+        int pct = activeDay.getAreaCompliancePct();
+        tvB2AreaPctVal.setText("Cargos supervisados hoy: " + count);
+    }
+
+    private int extractGoalNumber(String goalText, int fallback) {
+        if (goalText == null) return fallback;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(goalText);
+        if (m.find()) {
+            try {
+                int parsed = Integer.parseInt(m.group(1));
+                if (parsed > 0 && parsed <= 50) return parsed;
+            } catch (NumberFormatException ignored) { }
+        }
+        return fallback;
+    }
+
     private void saveActiveDayLocked() {
         if (activeDay == null) return;
+        int defaultGoal = extractGoalNumber(KpiGeneralManagerStorageManager.DEFAULT_GOALS[selectedDayIndex], 3);
+        int liveGoal = extractGoalNumber(activeDay.getDailyGoalText(), defaultGoal);
+        int count = activeDay.getPriorityCount();
+        int autoPct = liveGoal <= 0 ? 100 : Math.min(100, Math.round((count * 100f) / liveGoal));
+        activeDay.setOwnCompliancePct(autoPct);
+        activeDay.setTrackingPerformed(String.valueOf(count));
+
         storageManager.saveDayRecord(activeDay);
 
         if (getContext() != null) {
@@ -788,10 +922,6 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
 
     private void submitManagerDay() {
         if (activeDay == null) return;
-        if (activeDay.getTrackingPerformed().trim().isEmpty()) {
-            Toast.makeText(getContext(), "Describe el seguimiento realizado antes de enviar el KPI", Toast.LENGTH_LONG).show();
-            return;
-        }
         String dayName = activeDay.getDayName();
         KpiBiometricHelper.authenticate(this, "Enviar KPI de " + dayName + " · Gerente General", new KpiBiometricHelper.BiometricCallback() {
             @Override
@@ -883,10 +1013,6 @@ public class KpiGeneralManagerContainerFragment extends Fragment {
 
     private void navigateBack() {
         if (getActivity() == null) return;
-        if (getActivity() instanceof pe.net.ws.kpiweb.features.collaborator.kpi.CollaboratorKpiIntegrationActivity) {
-            getActivity().finish();
-            return;
-        }
         if (getActivity().getSupportFragmentManager().getBackStackEntryCount() > 0) {
             getActivity().getSupportFragmentManager().popBackStack();
         } else {

@@ -33,6 +33,14 @@
         android:roundIcon="@mipmap/auth_ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.KPIWeb">
+        <service android:name=".features.notifications.SigdFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="sigd_kpi_push" />
         <activity
             android:name=".features.auth.LoginActivity"
             android:theme="@style/Theme.KPIWeb.Login"
@@ -59,6 +67,7 @@
         <activity android:name=".features.schedule.ui.ScheduleActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.kpi.ui.KpiReportsEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".features.admin.dashboard.AdminWellnessActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".features.admin.dashboard.AdminRegularWellnessActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".features.admin.dashboard.AdminMonthlyWellnessActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".features.admin.dashboard.AdminWellnessActivityFormActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".features.admin.dashboard.AdminWellnessAssistantActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
@@ -72,8 +81,11 @@
         <activity android:name=".features.admin.personal.AdminEmployeeDetailActivity" android:exported="false" />
         <activity android:name=".features.collaborator.dashboard.CollaboratorDashboardActivity" android:exported="false" android:theme="@style/Theme.KPIWeb.Collaborator" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".features.collaborator.dashboard.CollaboratorModulesMenuActivity" android:exported="false" android:theme="@style/Theme.KPIWeb.Collaborator" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".features.kpi.ui.KpiMonthlyReportsActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".features.collaborator.kpi.CollaboratorKpiIntegrationActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".features.collaborator.notifications.CollaboratorNotificationsActivity" android:exported="false" android:theme="@style/Theme.KPIWeb.Collaborator" />
         <activity android:name=".features.collaborator.privacy.CollaboratorPrivacyActivity" android:exported="false" android:theme="@style/Theme.KPIWeb.Collaborator" />
         <activity android:name=".features.collaborator.about.CollaboratorAboutActivity" android:exported="false" android:theme="@style/Theme.KPIWeb.Collaborator" />

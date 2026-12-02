@@ -397,7 +397,7 @@ public class KpiReportsEditorFragment extends Fragment {
                 android.R.layout.simple_spinner_item,
                 availableCargos
         );
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        adapter.setDropDownViewResource(pe.net.ws.kpiweb.R.layout.sigd_spinner_item);
         spEditorRoleSelector.setAdapter(adapter);
 
         int currentIdx = 0;

@@ -639,9 +639,17 @@ public final class AdminRyffActivity extends AppCompatActivity {
                 "Desactivar aplicación",
                 "Finalizar anticipadamente"
         };
-        new AlertDialog.Builder(this)
-                .setTitle(item.title)
-                .setItems(options, (dialog, which) -> {
+        java.util.List<pe.net.ws.kpiweb.features.common.SigdSelectionSheet.Option> actionOptions = new java.util.ArrayList<>();
+        for (int i = 0; i < options.length; i++) {
+            actionOptions.add(new pe.net.ws.kpiweb.features.common.SigdSelectionSheet.Option(i,
+                    options[i], "", R.drawable.admin_ic_rewards_layers,
+                    i == 0 ? 0xFF55DFBD : 0xFFFFC66E, 0));
+        }
+        pe.net.ws.kpiweb.features.common.SigdSelectionSheet.show(this, item.title,
+                "Elige una acción para la campaña", actionOptions, false,
+                java.util.Collections.emptySet(), confirmed -> {
+                    if (confirmed.isEmpty()) return;
+                    int which = confirmed.iterator().next();
                     if (which == 0) {
                         EditText input = new EditText(this);
                         input.setHint("ID numérico del test Ryff validado");
@@ -681,8 +689,7 @@ public final class AdminRyffActivity extends AppCompatActivity {
                                 })
                                 .show();
                     }
-                })
-                .show();
+                });
     }
 
     private void showQuestionnaireDialog(JsonObject instrument, JsonArray questions) {
@@ -1066,12 +1073,12 @@ public final class AdminRyffActivity extends AppCompatActivity {
         if (initialMillis > 0L) {
             cal.setTimeInMillis(initialMillis);
         }
-        new DatePickerDialog(this, (view, year, monthOfYear, dayOfMonth) -> {
+        new DatePickerDialog(this, R.style.Theme_KPIWeb_DatePicker, (view, year, monthOfYear, dayOfMonth) -> {
             Calendar chosen = Calendar.getInstance();
             chosen.set(Calendar.YEAR, year);
             chosen.set(Calendar.MONTH, monthOfYear);
             chosen.set(Calendar.DAY_OF_MONTH, dayOfMonth);
-            new TimePickerDialog(this, (tView, hourOfDay, minute) -> {
+            new TimePickerDialog(this, R.style.Theme_KPIWeb_DatePicker, (tView, hourOfDay, minute) -> {
                 chosen.set(Calendar.HOUR_OF_DAY, hourOfDay);
                 chosen.set(Calendar.MINUTE, minute);
                 chosen.set(Calendar.SECOND, 0);

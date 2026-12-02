@@ -373,6 +373,80 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <!-- 1B. TARJETA DESTACADA: TU NUEVO RECONOCIMIENTO (VISIBLE SOLO SI EXISTE NUEVO O PENDIENTE) -->
+                <LinearLayout
+                    android:id="@+id/collab_card_new_recognition"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/sigd_bg_celebration_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/collab_bg_icon_badge_amber">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/collaborator_ic_trophy"
+                            app:tint="@color/sigd_award_gold_bright" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Tu nuevo reconocimiento"
+                            android:textColor="@color/sigd_award_gold"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/collab_tv_new_rec_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/sigd_award_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/collab_tv_new_rec_sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/sigd_award_text_secondary"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/admin_ic_dash_chevron_right"
+                        app:tint="@color/sigd_award_violet" />
+                </LinearLayout>
+
                 <!-- ============================================================= -->
                 <!-- 2. RESUMEN DE KPI (ASIGNADOS | COMPLETADOS | PENDIENTES)      -->
                 <!-- ============================================================= -->
@@ -557,13 +631,14 @@
                     <LinearLayout
                         android:id="@+id/collab_card_stat_points"
                         android:layout_width="0dp"
-                        android:layout_height="118dp"
+                        android:layout_height="match_parent"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/collab_bg_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="122dp"
                         android:orientation="vertical"
                         android:padding="@dimen/admin_space_md">
 
@@ -620,13 +695,14 @@
                     <LinearLayout
                         android:id="@+id/collab_card_stat_ranking"
                         android:layout_width="0dp"
-                        android:layout_height="118dp"
+                        android:layout_height="match_parent"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/collab_bg_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="122dp"
                         android:orientation="vertical"
                         android:padding="@dimen/admin_space_md">
 
@@ -693,13 +769,14 @@
                     <LinearLayout
                         android:id="@+id/collab_card_stat_kpis"
                         android:layout_width="0dp"
-                        android:layout_height="118dp"
+                        android:layout_height="match_parent"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/collab_bg_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="122dp"
                         android:orientation="vertical"
                         android:padding="@dimen/admin_space_md">
 
@@ -753,25 +830,27 @@
 
                         <TextView
                             android:id="@+id/collab_tv_stat_kpi_sub"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="4dp"
+                            android:lineSpacingExtra="1.5dp"
                             android:text="Sin datos"
                             android:textColor="@color/collab_text_muted"
-                            android:textSize="10sp" />
+                            android:textSize="10.5sp" />
                     </LinearLayout>
 
                     <!-- Card 4: Mis asistencias -->
                     <LinearLayout
                         android:id="@+id/collab_card_stat_attendance"
                         android:layout_width="0dp"
-                        android:layout_height="118dp"
+                        android:layout_height="match_parent"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/collab_bg_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="122dp"
                         android:orientation="vertical"
                         android:padding="@dimen/admin_space_md">
 
@@ -900,12 +979,17 @@
                     <TextView
                         android:id="@+id/collab_btn_next_action"
                         android:layout_width="match_parent"
-                        android:layout_height="40dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/collab_bg_pill_purple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
+                        android:minHeight="42dp"
+                        android:paddingStart="12dp"
+                        android:paddingTop="8dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="8dp"
                         android:text="Ver en Mis KPI"
                         android:textColor="@color/collab_purple_accent"
                         android:textSize="@dimen/admin_text_sm"

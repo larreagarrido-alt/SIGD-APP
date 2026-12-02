@@ -82,6 +82,38 @@ public final class AdminWellnessAssistantHelper {
         return Collections.unmodifiableList(list);
     }
 
+    public static List<SuggestedQuestion> followUpQuestions(@Nullable String question) {
+        String norm = normalize(question);
+        List<SuggestedQuestion> list = new ArrayList<>(3);
+        if (norm.contains("sobrecarga") || norm.contains("carga") || norm.contains("estres")) {
+            list.add(new SuggestedQuestion("workload", "¿Cómo priorizar tareas con el equipo?"));
+            list.add(new SuggestedQuestion("communication", "¿Cómo conversar sobre la carga de trabajo?"));
+            list.add(new SuggestedQuestion("rest", "¿Qué pausas podemos organizar?"));
+        } else if (norm.contains("comunic") || norm.contains("conflicto") || norm.contains("equipo")) {
+            list.add(new SuggestedQuestion("communication", "¿Cómo facilitar acuerdos del equipo?"));
+            list.add(new SuggestedQuestion("communication", "¿Cómo escuchar inquietudes sin exponer a nadie?"));
+            list.add(new SuggestedQuestion("activity", "¿Qué actividad puede mejorar la comunicación?"));
+        } else if (norm.contains("descans") || norm.contains("pausa")) {
+            list.add(new SuggestedQuestion("rest", "¿Cómo organizar pausas durante la jornada?"));
+            list.add(new SuggestedQuestion("workload", "¿Cómo distribuir mejor el trabajo?"));
+            list.add(new SuggestedQuestion("activity", "¿Qué actividad de bienestar podemos programar?"));
+        } else if (norm.contains("actividad") || norm.contains("evento") || norm.contains("taller")) {
+            list.add(new SuggestedQuestion("activity", "¿Cómo planificar una actividad de bienestar?"));
+            list.add(new SuggestedQuestion("communication", "¿Cómo comunicar la actividad al equipo?"));
+            list.add(new SuggestedQuestion("trends", "¿Cómo revisar la participación agregada?"));
+        } else {
+            list.add(new SuggestedQuestion("trends", "¿Qué tendencias agregadas puedo consultar?"));
+            list.add(new SuggestedQuestion("communication", "¿Cómo mejorar la comunicación del equipo?"));
+            list.add(new SuggestedQuestion("activity", "¿Qué actividad de bienestar puedo organizar?"));
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    private static String normalize(@Nullable String raw) {
+        return raw == null ? "" : Normalizer.normalize(raw.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+    }
+
     /**
      * Organiza una respuesta real del servidor en bloques legibles (títulos breves, viñetas y párrafos)
      * sin alterar su contenido ni convertirla en un diagnóstico.

@@ -30,8 +30,10 @@ public class KpiGeneralManagerStorageManager {
 
     private static final String PREF_NAME = "kpi_general_manager_storage_v1";
     private static final String KEY_WEEKS_DATA = "kpi_gm_weeks_json";
-    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
     private static final String KEY_CURRENT_WEEK_ID = "kpi_gm_current_week_id";
+    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
+    private static final String KEY_CLEAN_RESET_V2 = "kpi_gm_clean_reset_v2_done";
+    private static final String KEY_CLEAN_TPL_V3 = "kpi_gm_clean_tpl_v3_done";
 
     public static final String[] DAY_NAMES = {
             "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"
@@ -42,21 +44,21 @@ public class KpiGeneralManagerStorageManager {
     };
 
     public static final String[] DEFAULT_INDICATORS = {
-            "Seguimiento de objetivos",
-            "Gestión estratégica",
-            "Seguimiento de áreas",
-            "Control de recursos",
-            "Cumplimiento del SIGD",
-            "Revisión general y coordinación"
+            "Seguimiento de objetivos (Revisar indicadores prioritarios)",
+            "Gestión estratégica (Resolver asuntos prioritarios)",
+            "Seguimiento de áreas (Revisar avances programados)",
+            "Control de recursos (Verificar presupuesto y recursos)",
+            "Cumplimiento del SIGD (Revisar incidencias y pendientes)",
+            "Revisión general y coordinación (Consolidar avances)"
     };
 
     public static final String[] DEFAULT_GOALS = {
-            "Revisar 2 – 3 indicadores prioritarios",
-            "Resolver 1 – 2 asuntos prioritarios",
-            "Revisar avances de las áreas programadas",
-            "Verificar compromisos presupuestarios del día",
-            "Revisar incidencias y acciones pendientes",
-            "Consolidar avances y planificar la siguiente semana"
+            "≥ 3",
+            "≥ 2",
+            "≥ 4",
+            "≥ 2",
+            "≥ 3",
+            "≥ 1"
     };
 
     public static final String[] DEFAULT_TRACKING_HINTS = {
@@ -88,6 +90,19 @@ public class KpiGeneralManagerStorageManager {
         pe.net.ws.kpiweb.core.session.SessionManager session = new pe.net.ws.kpiweb.core.session.SessionManager(context);
         this.prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME + "_user_" + session.getUserId(), Context.MODE_PRIVATE);
         loadFromPrefs();
+        if (!prefs.getBoolean(KEY_CLEAN_RESET_V2, false)) {
+            Calendar cal = Calendar.getInstance();
+            cal.setFirstDayOfWeek(Calendar.MONDAY);
+            String activeId = "Semana N.º " + cal.get(Calendar.WEEK_OF_YEAR) + " (" + cal.get(Calendar.YEAR) + ")";
+            weekStore.remove(activeId);
+            prefs.edit().putBoolean(KEY_CLEAN_RESET_V2, true).apply();
+        }
+        if (!prefs.getBoolean(KEY_CLEAN_TPL_V3, false)) {
+            pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine
+                    .getInstance(context)
+                    .resetCargoTemplate("Gerente General");
+            prefs.edit().putBoolean(KEY_CLEAN_TPL_V3, true).apply();
+        }
         if (weekStore.isEmpty() && session.getWorkerId() <= 0) {
             seedOfficialWeek37();
         }
@@ -98,8 +113,8 @@ public class KpiGeneralManagerStorageManager {
     public static synchronized KpiGeneralManagerStorageManager getInstance(Context context) {
         int userId = new pe.net.ws.kpiweb.core.session.SessionManager(context).getUserId();
         if (instance == null || instanceUserId != userId) {
-            instance = new KpiGeneralManagerStorageManager(context);
             instanceUserId = userId;
+            instance = new KpiGeneralManagerStorageManager(context);
         }
         return instance;
     }
@@ -135,7 +150,7 @@ public class KpiGeneralManagerStorageManager {
                         DAY_SHORTS[i],
                         DEFAULT_INDICATORS[i],
                         DEFAULT_GOALS[i],
-                        DEFAULT_SUPERVISED_AREAS[i]
+                        ""
                 );
                 rec.setTrackingPerformed("");
                 rec.setPriorityCount(0);
@@ -154,17 +169,31 @@ public class KpiGeneralManagerStorageManager {
             );
             activeReport.setDays(cleanDays);
             activeReport.setStatus("En curso");
-            activeReport.setWeeklyIndicatorsReviewed(18);
-            activeReport.setWeeklyIssuesResolved(11);
-            activeReport.setAchievements("• Cumplimiento del 100% de la gestión.\n• Avance de campañas digitales.\n• Coordinación efectiva entre áreas.\n• Cierre del plan semanal sin incidencias.");
-            activeReport.setDifficulties("• Menor alcance en leads (miércoles).\n• Ajustes en el presupuesto de pauta.\n• Reprogramación de una reunión externa.");
-            activeReport.setImprovementPlan("• Fortalecer la generación de leads.\n• Optimizar el uso del presupuesto.\n• Realizar seguimiento más cercano a Ventas.\n• Revisar nuevas oportunidades de campaña.");
+            activeReport.setWeeklyIndicatorsReviewed(0);
+            activeReport.setWeeklyIssuesResolved(0);
+            activeReport.setAchievements("");
+            activeReport.setDifficulties("");
+            activeReport.setImprovementPlan("");
 
             Map<String, KpiGeneralManagerWeekReport> reordered = new LinkedHashMap<>();
             reordered.put(realWeekId, activeReport);
             reordered.putAll(weekStore);
             weekStore.clear();
             weekStore.putAll(reordered);
+        } else {
+            // Limpiar textos demo heredados en la semana activa para que muestren el placeholder guía
+            KpiGeneralManagerWeekReport existing = weekStore.get(realWeekId);
+            if (existing != null) {
+                if (existing.getAchievements().contains("Cumplimiento del 100% de la gestión")) {
+                    existing.setAchievements("");
+                }
+                if (existing.getDifficulties().contains("Menor alcance en leads")) {
+                    existing.setDifficulties("");
+                }
+                if (existing.getImprovementPlan().contains("Fortalecer la generación de leads")) {
+                    existing.setImprovementPlan("");
+                }
+            }
         }
 
         prefs.edit().putString(KEY_CURRENT_WEEK_ID, realWeekId).apply();
@@ -259,7 +288,6 @@ public class KpiGeneralManagerStorageManager {
             if (indicatorsReviewed > 0) week.setWeeklyIndicatorsReviewed(indicatorsReviewed);
             if (issuesResolved > 0) week.setWeeklyIssuesResolved(issuesResolved);
             saveToPrefs();
-            syncCurrentWeek();
         }
     }
 
@@ -277,14 +305,6 @@ public class KpiGeneralManagerStorageManager {
     }
 
     private synchronized void loadFromPrefs() {
-        String fullJson = prefs.getString(KEY_FULL_WEEKS, null);
-        if (fullJson != null) {
-            try {
-                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, KpiGeneralManagerWeekReport>>() {}.getType();
-                Map<String, KpiGeneralManagerWeekReport> full = new com.google.gson.Gson().fromJson(fullJson, type);
-                if (full != null) { weekStore.clear(); weekStore.putAll(full); return; }
-            } catch (RuntimeException ignored) { /* Preserve the legacy readable format. */ }
-        }
         String jsonStr = prefs.getString(KEY_WEEKS_DATA, null);
         if (jsonStr != null) {
             try {
@@ -379,8 +399,9 @@ public class KpiGeneralManagerStorageManager {
         w37.setDays(days37);
         weekStore.put("Semana N.º 37", w37);
     }
+
     private void syncCurrentWeek() {
-        var week = getCurrentWeek();
+        KpiGeneralManagerWeekReport week = getCurrentWeek();
         if (week != null) pe.net.ws.kpiweb.features.kpi.sync.KpiFormSyncManager.enqueue(
                 appContext, "GERENCIA", week.getWeekId(), week);
     }
@@ -395,6 +416,4 @@ public class KpiGeneralManagerStorageManager {
         saveToPrefs();
         return true;
     }
-
 }
-

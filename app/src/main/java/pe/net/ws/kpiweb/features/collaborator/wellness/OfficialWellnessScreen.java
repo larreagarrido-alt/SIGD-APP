@@ -285,11 +285,18 @@ final class OfficialWellnessScreen {
                 if(rows.size()==0){new androidx.appcompat.app.AlertDialog.Builder(activity)
                         .setMessage("No hay una campaña Ryff validada y vigente para tu cuenta.")
                         .setPositiveButton("Cerrar",null).show();return;}
-                String[] titles=new String[rows.size()];
-                for(int i=0;i<rows.size();i++)titles[i]=string(rows.get(i).getAsJsonObject(),"titulo");
-                new androidx.appcompat.app.AlertDialog.Builder(activity).setTitle("Campañas voluntarias")
-                        .setItems(titles,(d,which)->openRyffCampaign(rows.get(which).getAsJsonObject().get("id_campana").getAsLong()))
-                        .setNegativeButton("Cancelar",null).show();
+                java.util.List<pe.net.ws.kpiweb.features.common.SigdSelectionSheet.Option> options = new java.util.ArrayList<>();
+                for (int i = 0; i < rows.size(); i++) {
+                    options.add(new pe.net.ws.kpiweb.features.common.SigdSelectionSheet.Option(i,
+                            string(rows.get(i).getAsJsonObject(), "titulo"), "Participación voluntaria",
+                            R.drawable.admin_ic_rewards_layers, 0xFFC58CFF, 0));
+                }
+                pe.net.ws.kpiweb.features.common.SigdSelectionSheet.show(activity,
+                        "Campañas voluntarias", "Elige la invitación Ryff vigente", options, false,
+                        java.util.Collections.emptySet(), selected -> {
+                            if (!selected.isEmpty()) openRyffCampaign(rows.get(selected.iterator().next())
+                                    .getAsJsonObject().get("id_campana").getAsLong());
+                        });
             }
             @Override public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable error) {
                 if(sameSession() && !activity.isFinishing())Toast.makeText(activity,"Sin conexión al consultar campañas.",Toast.LENGTH_SHORT).show();

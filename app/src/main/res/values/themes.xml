@@ -43,6 +43,9 @@
     <style name="Theme.KPIWeb.DatePicker" parent="android:Theme.Material.Dialog">
         <item name="android:colorAccent">@color/personal_purple_accent</item>
         <item name="android:colorPrimary">@color/personal_purple_accent</item>
+        <item name="android:windowBackground">@color/admin_card_bg</item>
+        <item name="android:textColorPrimary">@color/admin_text_primary</item>
+        <item name="android:textColorSecondary">@color/admin_text_secondary</item>
     </style>
 
     <style name="CollabCircleImageView" parent="">

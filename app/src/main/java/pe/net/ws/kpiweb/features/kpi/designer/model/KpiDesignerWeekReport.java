@@ -82,10 +82,14 @@ public class KpiDesignerWeekReport implements Serializable {
         int sumVideos = 0;
         int sumPhotos = 0;
 
+        int sumDailyPct = 0;
         for (KpiDesignerDayRecord d : days) {
             sumDesigns += d.getDesignsCompleted();
             sumVideos += d.getVideosCompleted();
             sumPhotos += d.getPhotosCompleted();
+            if (d.isBiometricVerified() || d.isLocked() || d.getTotalCompleted() > 0) {
+                sumDailyPct += d.getCompliancePercentage();
+            }
         }
 
         this.totalDesigns = sumDesigns;
@@ -93,11 +97,7 @@ public class KpiDesignerWeekReport implements Serializable {
         this.totalPhotos = sumPhotos;
         this.totalActivities = sumDesigns + sumVideos + sumPhotos;
 
-        if (WEEKLY_GOAL_TOTAL > 0) {
-            this.totalCompliancePercentage = (int) Math.round(((double) totalActivities / WEEKLY_GOAL_TOTAL) * 100.0);
-        } else {
-            this.totalCompliancePercentage = 0;
-        }
+        this.totalCompliancePercentage = Math.min(100, Math.max(0, Math.round(sumDailyPct / 6f)));
 
         // Determinar Nivel KPI según escala oficial SIGD
         if (totalCompliancePercentage >= 90) {
@@ -118,17 +118,17 @@ public class KpiDesignerWeekReport implements Serializable {
         }
     }
 
-    // Cálculos individuales de porcentaje
+    // Cálculos individuales de porcentaje (tope máximo 100%)
     public double getDesignsPercentage() {
-        return Math.round(((double) totalDesigns / WEEKLY_GOAL_DESIGNS) * 10000.0) / 100.0;
+        return Math.min(100.0, Math.round(((double) totalDesigns / WEEKLY_GOAL_DESIGNS) * 10000.0) / 100.0);
     }
 
     public double getVideosPercentage() {
-        return Math.round(((double) totalVideos / WEEKLY_GOAL_VIDEOS) * 10000.0) / 100.0;
+        return Math.min(100.0, Math.round(((double) totalVideos / WEEKLY_GOAL_VIDEOS) * 10000.0) / 100.0);
     }
 
     public double getPhotosPercentage() {
-        return Math.round(((double) totalPhotos / WEEKLY_GOAL_PHOTOS) * 10000.0) / 100.0;
+        return Math.min(100.0, Math.round(((double) totalPhotos / WEEKLY_GOAL_PHOTOS) * 10000.0) / 100.0);
     }
 
     // Getters and Setters

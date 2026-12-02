@@ -22,7 +22,7 @@ import pe.net.ws.kpiweb.R;
 final class KpiServerProgrammerSheet {
     private KpiServerProgrammerSheet() {}
 
-    static View create(Activity activity, JsonObject report) {
+    static View create(Activity activity, JsonObject report, String officialPercent, String calculationDetail) {
         View sheet = activity.getLayoutInflater().inflate(R.layout.kpi_view_official_programmer_sheet, null, false);
         replaceStaticLabels(sheet, value(report, "rol"));
         hide(sheet, R.id.llProgDaySelectorBar);
@@ -41,9 +41,11 @@ final class KpiServerProgrammerSheet {
         set(sheet, afternoon ? R.id.tvProgT_ResFuncionalidades : R.id.tvProgM_ResFuncionalidades, value(report, "funcionalidadesDesarrolladas"));
         set(sheet, afternoon ? R.id.tvProgT_ResIncidencias : R.id.tvProgM_ResIncidencias, value(report, "bugsDetectados"));
         set(sheet, afternoon ? R.id.tvProgT_ResCumplimiento : R.id.tvProgM_ResCumplimiento,
-                value(report, "cumplimientoMeta") + " % (cálculo del formulario)");
+                officialPercent == null || officialPercent.isEmpty()
+                        ? "Pendiente de cálculo oficial"
+                        : officialPercent + " % (meta oficial del cargo)");
         set(sheet, afternoon ? R.id.tvProgT_ScorePill : R.id.tvProgM_ScorePill,
-                "PUNTAJE LOCAL: " + value(report, "puntaje") + " / 20");
+                "PUNTOS: PENDIENTES DE APROBACIÓN");
         set(sheet, afternoon ? R.id.tvProgT_IncidenciaCheck : R.id.tvProgM_IncidenciaCheck,
                 booleanValue(report, "huboDificultad") ? "Sí" : "No");
         set(sheet, afternoon ? R.id.tvProgT_IncidenciaDetalle : R.id.tvProgM_IncidenciaDetalle,
@@ -55,6 +57,8 @@ final class KpiServerProgrammerSheet {
         fillActivities(activity, sheet.findViewById(afternoon ? R.id.llProgT_ActsContainer : R.id.llProgM_ActsContainer), report);
         fillCriteria(activity, sheet.findViewById(afternoon ? R.id.llProgT_EvalCriteriaContainer : R.id.llProgM_EvalCriteriaContainer), report);
         LinearLayout root = (LinearLayout) sheet;
+        if (calculationDetail != null && !calculationDetail.isEmpty())
+            addDetail(activity, root, "Cálculo oficial", calculationDetail);
         addDetail(activity, root, "Observación del supervisor", value(report, "observacionSupervisor"));
         addDetail(activity, root, "Salida a campo", booleanValue(report, "esSalidaCampo") ? "Sí" : "No");
         if (booleanValue(report, "esSalidaCampo")) {
@@ -69,7 +73,7 @@ final class KpiServerProgrammerSheet {
                     addDetail(activity, root, value(item, "categoria"), value(item, "metaTexto"));
                 }
         }
-        addDetail(activity, root, "Estado", "Reporte recibido; evaluación oficial pendiente");
+        addDetail(activity, root, "Estado", "Reporte recibido; puntos sujetos a aprobación");
         return sheet;
     }
 

@@ -2,10 +2,8 @@ package pe.net.ws.kpiweb.features.kpi.export;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Rect;
 import android.graphics.pdf.PdfDocument;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -17,15 +15,17 @@ import android.print.PrintDocumentInfo;
 import android.print.PrintManager;
 import android.print.pdf.PrintedPdfDocument;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
 
 /**
- * Gestor oficial de impresión y detección de impresoras nativo para el SIGD.
- * Se comunica directamente con el PrintManager de Android para detectar impresoras
- * de red (WiFi), impresoras vinculadas por Bluetooth y servicios de impresión locales.
+ * Gestor oficial de impresión y exportación PDF A4 para el SIGD.
+ * Expande temporalmente la vista a proporción A4 con márgenes uniformes de 20 pt
+ * (PrintAttributes.Margins.NO_MARGINS), centra en ambos ejes y restaura el LayoutParams
+ * y geometría originales inmediatamente tras dibujar.
  */
 public class KpiPrintManager {
 
@@ -47,6 +47,7 @@ public class KpiPrintManager {
         PrintAttributes.Builder builder = new PrintAttributes.Builder();
         builder.setColorMode(PrintAttributes.COLOR_MODE_COLOR);
         builder.setMediaSize(PrintAttributes.MediaSize.ISO_A4);
+        builder.setMinMargins(PrintAttributes.Margins.NO_MARGINS);
 
         printManager.print(cleanJobName, new PrintDocumentAdapter() {
             private PrintedPdfDocument printedPdfDocument;
@@ -85,38 +86,91 @@ public class KpiPrintManager {
                 PdfDocument.Page page = printedPdfDocument.startPage(0);
                 Canvas canvas = page.getCanvas();
 
-                // Medidas del papel impreso (en puntos de impresión)
+                // Medidas del papel impreso A4 (en puntos de impresión)
                 int pageWidth = page.getInfo().getPageWidth();
                 int pageHeight = page.getInfo().getPageHeight();
 
-                // Capturar el contenido del View
-                int viewWidth = viewToPrint.getWidth();
-                int viewHeight = viewToPrint.getHeight();
+                // Margen uniforme de 20 pt en los 4 lados para enmarcar el contenido en el centro
+                int margin = 20;
+                float usableWidth = pageWidth - (margin * 2f);
+                float usableHeight = pageHeight - (margin * 2f);
+                float targetRatio = usableHeight / usableWidth;
 
-                if (viewWidth <= 0 || viewHeight <= 0) {
+                // Guardar medidas y LayoutParams actuales en pantalla para restaurarlos al terminar
+                final ViewGroup.LayoutParams origLayoutParams = viewToPrint.getLayoutParams();
+                final int origLeft = viewToPrint.getLeft();
+                final int origTop = viewToPrint.getTop();
+                final int origRight = viewToPrint.getRight();
+                final int origBottom = viewToPrint.getBottom();
+                int origWidth = viewToPrint.getWidth();
+                int origHeight = viewToPrint.getHeight();
+
+                if (origWidth <= 0 || origHeight <= 0) {
                     viewToPrint.measure(
-                            View.MeasureSpec.makeMeasureSpec(pageWidth, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(Math.round(usableWidth), View.MeasureSpec.EXACTLY),
                             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-                    viewWidth = viewToPrint.getMeasuredWidth();
-                    viewHeight = viewToPrint.getMeasuredHeight();
-                    viewToPrint.layout(0, 0, viewWidth, viewHeight);
+                    origWidth = viewToPrint.getMeasuredWidth();
+                    origHeight = viewToPrint.getMeasuredHeight();
                 }
 
-                // Escalar proporcionadamente la hoja completa al ancho de la hoja A4 (con márgenes de 16pt)
-                int marginH = 18;
-                int marginV = 20;
-                int usableWidth = pageWidth - (marginH * 2);
-                int usableHeight = pageHeight - (marginV * 2);
+                // Expandir temporalmente el ancho de la ficha a proporción A4 para que no salga angosta
+                int printWidth = origWidth;
+                int printHeight = origHeight;
+                float currentRatio = (float) printHeight / Math.max(1f, (float) printWidth);
+                if (currentRatio > targetRatio * 1.04f) {
+                    float factor = (float) Math.sqrt(currentRatio / targetRatio);
+                    factor = Math.max(1.05f, Math.min(2.2f, factor));
+                    int candidateWidth = Math.round(origWidth * factor);
+                    viewToPrint.measure(
+                            View.MeasureSpec.makeMeasureSpec(candidateWidth, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                    printWidth = viewToPrint.getMeasuredWidth();
+                    printHeight = viewToPrint.getMeasuredHeight();
 
-                float scaleX = (float) usableWidth / (float) viewWidth;
-                float scaleY = (float) usableHeight / (float) viewHeight;
+                    // Segundo ajuste fino si aún es más alta que la proporción A4
+                    float secondRatio = (float) printHeight / Math.max(1f, (float) printWidth);
+                    if (secondRatio > targetRatio * 1.06f && candidateWidth < Math.round(origWidth * 2.2f)) {
+                        int refinedWidth = Math.min(Math.round(origWidth * 2.2f),
+                                Math.round(printWidth * (float) Math.sqrt(secondRatio / targetRatio)));
+                        viewToPrint.measure(
+                                View.MeasureSpec.makeMeasureSpec(refinedWidth, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                        printWidth = viewToPrint.getMeasuredWidth();
+                        printHeight = viewToPrint.getMeasuredHeight();
+                    }
+                    viewToPrint.layout(0, 0, printWidth, printHeight);
+                }
+
+                // Escalar proporcionalmente dentro del área útil A4 y centrar en ambos ejes
+                float scaleX = usableWidth / Math.max(1f, (float) printWidth);
+                float scaleY = usableHeight / Math.max(1f, (float) printHeight);
                 float scale = Math.min(scaleX, scaleY);
 
+                float drawnWidth = printWidth * scale;
+                float drawnHeight = printHeight * scale;
+                float offsetX = margin + (usableWidth - drawnWidth) / 2f;
+                float offsetY = margin + (usableHeight - drawnHeight) / 2f;
+
+                canvas.drawColor(Color.WHITE);
                 canvas.save();
-                canvas.translate(marginH, marginV);
+                canvas.translate(offsetX, offsetY);
                 canvas.scale(scale, scale);
                 viewToPrint.draw(canvas);
                 canvas.restore();
+
+                // Restaurar inmediatamente LayoutParams y medidas originales en la pantalla
+                if (printWidth != origWidth || printHeight != origHeight) {
+                    if (origLayoutParams != null) {
+                        viewToPrint.setLayoutParams(origLayoutParams);
+                    }
+                    if (origRight > origLeft && origBottom > origTop) {
+                        viewToPrint.measure(
+                                View.MeasureSpec.makeMeasureSpec(origRight - origLeft, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                        viewToPrint.layout(origLeft, origTop, origRight, origBottom);
+                    }
+                    viewToPrint.requestLayout();
+                }
 
                 printedPdfDocument.finishPage(page);
 
@@ -136,4 +190,3 @@ public class KpiPrintManager {
         }, builder.build());
     }
 }
-

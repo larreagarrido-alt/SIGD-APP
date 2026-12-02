@@ -204,8 +204,17 @@ public class CollaboratorNotificationRepository {
                         result.add(item);
                     }
                 } else if ("IMPORTANTES".equalsIgnoreCase(categoryFilter)) {
-                    if (item.getType() == NotificationType.KPI_VENCIDO
+                    if (item.isImportant()
+                            || item.getType() == NotificationType.PREMIO_GANADO
+                            || item.getType() == NotificationType.KPI_VENCIDO
                             || item.getType() == NotificationType.KPI_PROXIMO
+                            || item.getType() == NotificationType.CAMBIO_ESTADO) result.add(item);
+                } else if ("RECORDATORIOS".equalsIgnoreCase(categoryFilter)) {
+                    if (item.getType() == NotificationType.KPI_PROXIMO
+                            || item.getType() == NotificationType.KPI_VENCIDO
+                            || item.getType() == NotificationType.RECORDATORIO_BIENESTAR) result.add(item);
+                } else if ("AVISOS_EQUIPO".equalsIgnoreCase(categoryFilter)) {
+                    if (item.getType() == NotificationType.AVISO_GENERAL
                             || item.getType() == NotificationType.CAMBIO_ESTADO) result.add(item);
                 } else if (item.getType().getCategoryKey().equalsIgnoreCase(categoryFilter)) {
                     result.add(item);

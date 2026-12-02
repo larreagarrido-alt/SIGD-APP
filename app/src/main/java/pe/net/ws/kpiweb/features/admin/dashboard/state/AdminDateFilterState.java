@@ -239,6 +239,12 @@ public class AdminDateFilterState {
         return (Calendar) referenceCalendar.clone();
     }
 
+    public void setReferenceDate(Date date) {
+        if (date == null) return;
+        referenceCalendar.setTime(date);
+        notifyListener();
+    }
+
     private void resetToStartOfDay(Calendar cal) {
         cal.set(Calendar.HOUR_OF_DAY, 0);
         cal.set(Calendar.MINUTE, 0);

@@ -138,7 +138,35 @@ public class KpiDailyReport implements Serializable {
 
         if (this.tareasAsignadas > 0) {
             int tareasEfectivas = this.tareasCompletadas + this.tareasJustificadasCampo;
-            this.cumplimientoMeta = (int) Math.round(((double) tareasEfectivas / this.tareasAsignadas) * 100);
+            // Evaluar cumplimiento contra la meta diaria configurada (tope estricto 100%)
+            int totalMetaObjetivo = 0;
+            if (this.metas != null && !this.metas.isEmpty()) {
+                int[] countsByCat = {
+                        this.countDesarrollo, this.countCorreccion, this.countMejora,
+                        this.countMaquetacion, this.countApi, this.countMantenimiento
+                };
+                String[] catKeys = {"desarrollo", "correcci", "mejora", "maquetaci", "api", "mantenim"};
+                int activeGoals = 0;
+                float sumPct = 0f;
+                for (int c = 0; c < catKeys.length; c++) {
+                    if (countsByCat[c] > 0) {
+                        int catGoal = findMinGoalForCategory(catKeys[c], 1);
+                        sumPct += Math.min(100f, (countsByCat[c] * 100f) / Math.max(1, catGoal));
+                        activeGoals++;
+                        totalMetaObjetivo += catGoal;
+                    }
+                }
+                if (activeGoals > 0) {
+                    this.cumplimientoMeta = Math.min(100, Math.max(0, Math.round(sumPct / activeGoals)));
+                } else if (this.tareasJustificadasCampo > 0) {
+                    this.cumplimientoMeta = 100;
+                } else {
+                    int fallbackGoal = Math.max(1, totalMetaObjetivo > 0 ? totalMetaObjetivo : this.tareasAsignadas);
+                    this.cumplimientoMeta = Math.min(100, Math.max(0, Math.round((tareasEfectivas * 100f) / fallbackGoal)));
+                }
+            } else {
+                this.cumplimientoMeta = Math.min(100, Math.max(0, Math.round((tareasEfectivas * 100f) / this.tareasAsignadas)));
+            }
         } else {
             this.cumplimientoMeta = 0;
             this.nivelProductividad = "PENDIENTE";
@@ -146,6 +174,7 @@ public class KpiDailyReport implements Serializable {
             return;
         }
 
+        // Conserva escala oficial SIGD 20/17/14/12/10 según nivel (solo acreditable tras aprobación servidor)
         if (cumplimientoMeta >= 90) {
             this.nivelProductividad = "EXCELENTE";
             this.puntaje = 20;
@@ -165,6 +194,33 @@ public class KpiDailyReport implements Serializable {
             this.nivelProductividad = "PENDIENTE";
             this.puntaje = 0;
         }
+    }
+
+    private int findMinGoalForCategory(String catKey, int fallback) {
+        if (this.metas == null) return fallback;
+        for (KpiProductionGoal g : this.metas) {
+            String cat = g.getCategoria() != null ? g.getCategoria().toLowerCase() : "";
+            if (cat.contains(catKey)) {
+                String txt = g.getMetaTexto() != null ? g.getMetaTexto() : "";
+                StringBuilder digits = new StringBuilder();
+                for (int i = 0; i < txt.length(); i++) {
+                    char ch = txt.charAt(i);
+                    if (Character.isDigit(ch)) {
+                        digits.append(ch);
+                    } else if (digits.length() > 0) {
+                        break;
+                    }
+                }
+                if (digits.length() > 0) {
+                    try {
+                        int v = Integer.parseInt(digits.toString());
+                        if (v > 0) return v;
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        }
+        return fallback;
     }
 
     // Getters y Setters

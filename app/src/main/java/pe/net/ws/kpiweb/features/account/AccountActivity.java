@@ -196,6 +196,12 @@ public class AccountActivity extends AppCompatActivity {
 
         if (rowChangePassword != null) {
             rowChangePassword.setOnClickListener(v -> {
+                if (new SessionManager(this).isLoggedIn()) {
+                    CollaboratorBannerHelper.showBanner(this, "Cambio de contraseña",
+                            "Cambia tu contraseña desde el sistema web de Asistencias. La app usará esa misma cuenta.",
+                            R.drawable.account_ic_lock);
+                    return;
+                }
                 Intent intent = new Intent(this, ChangePasswordActivity.class);
                 startActivity(intent);
             });
@@ -338,10 +344,15 @@ public class AccountActivity extends AppCompatActivity {
             CollaboratorProfilePhotoLoader.load(this, findViewById(R.id.account_iv_photo), tvAvatar,
                     new SessionManager(this).getWorkerPhoto());
         }
-        if (tvFullName != null) tvFullName.setText(profile.getFullName());
-        if (tvPersonalName != null) tvPersonalName.setText(profile.getFullName());
-        if (tvJobTitle != null) tvJobTitle.setText(profile.getJobTitle());
-        if (tvLaborJob != null) tvLaborJob.setText(profile.getJobTitle());
+        String displayName = profile.getFullName() == null ? "" : profile.getFullName().trim();
+        String jobTitle = profile.getJobTitle() == null ? "" : profile.getJobTitle().trim();
+        if (tvFullName != null) tvFullName.setText(displayName);
+        if (tvPersonalName != null) tvPersonalName.setText(displayName);
+        if (tvJobTitle != null) {
+            tvJobTitle.setText(jobTitle);
+            tvJobTitle.setVisibility(jobTitle.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        if (tvLaborJob != null) tvLaborJob.setText(displayOrUnavailable(jobTitle));
 
         if (tvRoleBadge != null) {
             String workerType = currentRole == UserRole.COLABORADOR

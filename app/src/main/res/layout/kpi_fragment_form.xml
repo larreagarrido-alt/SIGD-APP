@@ -25,9 +25,9 @@
                 android:background="@drawable/kpi_bg_gradient_btn"
                 android:orientation="vertical"
                 android:paddingStart="20dp"
-                android:paddingTop="12dp"
+                android:paddingTop="28dp"
                 android:paddingEnd="20dp"
-                android:paddingBottom="14dp">
+                android:paddingBottom="24dp">
 
                 <!-- Barra de navegación: Botón Regresar y Badge SIGD -->
                 <RelativeLayout
@@ -35,34 +35,19 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp">
 
-                    <LinearLayout
+                    <ImageView
                         android:id="@+id/btnProgrammerBack"
-                        android:visibility="gone"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
                         android:background="@drawable/kpi_bg_translucent_pill"
                         android:clickable="true"
+                        android:contentDescription="Volver"
                         android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="12dp">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:src="@drawable/kpi_ic_arrow_back"
-                            app:tint="#FFFFFF" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:textStyle="bold"
-                            android:text="Regresar al panel"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp" />
-                    </LinearLayout>
+                        android:padding="9dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/kpi_ic_arrow_back_bold" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -75,19 +60,17 @@
                         <TextView
                             android:id="@+id/btnProgrammerGoToReport"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_height="38dp"
                             android:layout_marginEnd="8dp"
                             android:background="@drawable/kpi_bg_translucent_pill"
                             android:clickable="true"
+                            android:drawableStart="@drawable/kpi_ic_report_bar"
+                            android:drawablePadding="6dp"
                             android:focusable="true"
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
-                            android:minWidth="48dp"
-                            android:minHeight="48dp"
-                            android:paddingStart="14dp"
-                            android:paddingTop="8dp"
+                            android:paddingStart="12dp"
                             android:paddingEnd="14dp"
-                            android:paddingBottom="8dp"
                             android:text="Reporte"
                             android:textColor="#FFFFFF"
                             android:textSize="12sp"
@@ -102,8 +85,7 @@
                             android:text="SIGD ●"
                             android:textColor="#FFFFFF"
                             android:textSize="10sp"
-                            android:textStyle="bold"
-                            android:visibility="gone" />
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </RelativeLayout>
 
@@ -111,8 +93,7 @@
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:visibility="gone">
+                    android:layout_marginBottom="12dp">
 
                     <ImageView
                         android:id="@+id/ivHeaderLogo"
@@ -148,8 +129,7 @@
                     android:text="PRACTICANTE DE SOFTWARE Y PROGRAMACIÓN WEB"
                     android:textColor="#E9D5FF"
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textStyle="bold" />
 
                 <!-- Píldora de Turno Activo y Horario Pre-escrito -->
                 <TextView
@@ -965,15 +945,14 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- ============================================== -->
-                    <!-- 04 EVALUACIÓN RÁPIDA DEL DÍA                   -->
-                    <!-- ============================================== -->
+                    <!-- EVALUACIÓN RÁPIDA OCULTA REVERSIBLEMENTE -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal"
+                        android:visibility="gone">
 
                         <TextView
                             android:layout_width="24dp"
@@ -1006,6 +985,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="24dp"
+                        android:visibility="gone"
                         app:cardBackgroundColor="@color/kpi_card_bg"
                         app:cardCornerRadius="16dp"
                         app:cardElevation="2dp"
@@ -1021,7 +1001,7 @@
                     </com.google.android.material.card.MaterialCardView>
 
                     <!-- ============================================== -->
-                    <!-- 05 INCIDENCIAS DEL DÍA                         -->
+                    <!-- 04 INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS -->
                     <!-- ============================================== -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1035,7 +1015,7 @@
                             android:layout_height="24dp"
                             android:background="@drawable/kpi_bg_badge_number"
                             android:gravity="center"
-                            android:text="05"
+                            android:text="04"
                             android:textColor="#FFFFFF"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -1044,10 +1024,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:letterSpacing="0.08"
-                            android:text="INCIDENCIAS DEL DÍA"
+                            android:letterSpacing="0.06"
+                            android:text="INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS"
                             android:textColor="@color/kpi_primary"
-                            android:textSize="13sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <View
@@ -1077,9 +1057,10 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="8dp"
-                                android:text="¿Se presentó alguna dificultad que afectó el cumplimiento?"
+                                android:text="¿Se presentó alguna dificultad para cumplir la meta?"
                                 android:textColor="@color/kpi_text_primary"
-                                android:textSize="13sp" />
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
 
                             <RadioGroup
                                 android:id="@+id/rgDificultad"
@@ -1109,7 +1090,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="4dp"
-                                android:text="Detalle:"
+                                android:text="Motivo / Comentario (explica por qué):"
                                 android:textColor="@color/kpi_text_secondary"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -1118,20 +1099,106 @@
                                 android:id="@+id/etDetalleDificultad"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:layout_marginBottom="14dp"
                                 android:background="@drawable/kpi_bg_input"
                                 android:gravity="top|start"
-                                android:hint="Describe si hubo alguna incidencia técnica..."
+                                android:hint="Explica por qué no hubo dificultad o detalla el motivo..."
                                 android:minHeight="60dp"
                                 android:padding="10dp"
                                 android:textColor="@color/kpi_text_primary"
-                                android:textColorHint="@color/kpi_text_secondary"
+                                android:textColorHint="#94A3B8"
                                 android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/tvSupervisorObservation"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:visibility="gone"
+                                android:text="" />
+                            <TextView
+                                android:id="@+id/tvSignaturePracticanteMark"
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/tvSignatureSupervisorMark"
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone" />
+
+
+                            <!-- Firmas debajo dentro del mismo bloque 04 -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal">
+
+                                <!-- Firma Practicante (Usuario en sesión) -->
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/kpi_bg_input"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/tvSignaturePracticante"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center"
+                                        android:text="—"
+                                        android:textColor="@color/kpi_primary"
+                                        android:textSize="13sp"
+                                        android:textStyle="italic" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:text="Firma del practicante (Sesión)"
+                                        android:textColor="@color/kpi_text_secondary"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <!-- Firma Monitor a cargo (BD) -->
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/kpi_bg_input"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/tvSignatureSupervisor"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center"
+                                        android:text="—"
+                                        android:textColor="@color/kpi_primary"
+                                        android:textSize="13sp"
+                                        android:textStyle="italic" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:text="Firma del monitor a cargo (BD)"
+                                        android:textColor="@color/kpi_text_secondary"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+                            </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
                 <!-- ============================================== -->
-                <!-- 06 OBSERVACIÓN DEL SUPERVISOR Y FIRMAS         -->
+                <!-- 05 NIVEL DE PRODUCTIVIDAD DEL DÍA             -->
                 <!-- ============================================== -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -1145,157 +1212,7 @@
                         android:layout_height="24dp"
                         android:background="@drawable/kpi_bg_badge_number"
                         android:gravity="center"
-                        android:text="06"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:letterSpacing="0.08"
-                        android:text="OBSERVACIÓN DEL SUPERVISOR"
-                        android:textColor="@color/kpi_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@color/kpi_border" />
-                </LinearLayout>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="24dp"
-                    app:cardBackgroundColor="@color/kpi_card_bg"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp"
-                    app:strokeColor="@color/kpi_border"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:id="@+id/tvSupervisorObservation"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="16dp"
-                            android:background="@drawable/kpi_bg_input"
-                            android:padding="12dp"
-                            android:text="Buen trabajo Luis, cumpliste con todas las tareas asignadas y la calidad del código fue muy buena. Continúa así."
-                            android:textColor="@color/kpi_text_primary"
-                            android:textSize="13sp" />
-
-                        <!-- Firmas -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-
-                            <!-- Firma Practicante -->
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:background="@drawable/kpi_bg_input"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:padding="12dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Firma del practicante"
-                                    android:textColor="@color/kpi_text_secondary"
-                                    android:textSize="11sp" />
-
-                                <TextView
-                                    android:id="@+id/tvSignaturePracticanteMark"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:layout_marginBottom="8dp"
-                                    android:text="Sin firma registrada"
-                                    android:textColor="@color/kpi_primary"
-                                    android:textSize="16sp"
-                                    android:textStyle="italic" />
-
-                                <TextView
-                                    android:id="@+id/tvSignaturePracticante"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Firma Responsable"
-                                    android:textColor="@color/kpi_text_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <!-- Firma Supervisor -->
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/kpi_bg_input"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:padding="12dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Firma del supervisor"
-                                    android:textColor="@color/kpi_text_secondary"
-                                    android:textSize="11sp" />
-
-                                <TextView
-                                    android:id="@+id/tvSignatureSupervisorMark"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:layout_marginBottom="8dp"
-                                    android:text="Sin firma registrada"
-                                    android:textColor="@color/kpi_primary"
-                                    android:textSize="16sp"
-                                    android:textStyle="italic" />
-
-                                <TextView
-                                    android:id="@+id/tvSignatureSupervisor"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Supervisor pendiente"
-                                    android:textColor="@color/kpi_text_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- ============================================== -->
-                <!-- 07 NIVEL DE PRODUCTIVIDAD DEL DÍA             -->
-                <!-- ============================================== -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:background="@drawable/kpi_bg_badge_number"
-                        android:gravity="center"
-                        android:text="07"
+                        android:text="05"
                         android:textColor="#FFFFFF"
                         android:textSize="11sp"
                         android:textStyle="bold" />

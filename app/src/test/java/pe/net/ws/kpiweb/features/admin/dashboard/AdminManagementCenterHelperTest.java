@@ -14,25 +14,26 @@ public class AdminManagementCenterHelperTest {
     @Test
     public void keepsReportsInBottomNavigationAndBothEditorsInManagement() {
         List<ModuleItem> modules = AdminManagementCenterHelper.buildAdminModules();
-        assertEquals(5, modules.size());
+        assertEquals(6, modules.size());
         assertEquals(ModuleId.KPI_SHEET_EDITOR, modules.get(0).id);
-        assertEquals(ModuleId.SCHEDULE_EDITOR, modules.get(1).id);
+        assertEquals(ModuleId.KPI_MONTHLY_REPORTS, modules.get(1).id);
+        assertEquals(ModuleId.SCHEDULE_EDITOR, modules.get(2).id);
 
-        ModuleItem ranking = modules.get(2);
+        ModuleItem ranking = modules.get(3);
         assertEquals(ModuleId.RANKING, ranking.id);
         assertEquals("Ranking", ranking.title);
         assertEquals("Clasificación del equipo", ranking.description);
         assertEquals(0xFFFFC75A, ranking.iconColorHex);
         assertEquals(0xFF4B3419, ranking.iconBgHex);
 
-        ModuleItem rewards = modules.get(3);
+        ModuleItem rewards = modules.get(4);
         assertEquals(ModuleId.REWARDS, rewards.id);
         assertEquals("Premios", rewards.title);
         assertEquals("Catálogo y recompensas", rewards.description);
         assertEquals(0xFFFFAA70, rewards.iconColorHex);
         assertEquals(0xFF4B2B23, rewards.iconBgHex);
 
-        ModuleItem wellness = modules.get(4);
+        ModuleItem wellness = modules.get(5);
         assertEquals(ModuleId.WELLNESS, wellness.id);
         assertEquals("Bienestar", wellness.title);
         assertEquals("Seguimiento autorizado", wellness.description);

@@ -10,8 +10,14 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -24,6 +30,8 @@ public final class CollaboratorProfilePhotoLoader {
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(4);
     private static final int MAX_BYTES = 2 * 1024 * 1024;
     private static final long CACHE_MS = 10 * 60 * 1000L;
+    private static final Object PRIVATE_CACHE_LOCK = new Object();
+    private static final ConcurrentHashMap<String, Object> IN_FLIGHT = new ConcurrentHashMap<>();
     private static final LruCache<String, CacheEntry> CACHE = new LruCache<String, CacheEntry>(8 * 1024) {
         @Override protected int sizeOf(String key, CacheEntry value) {
             return Math.max(1, value.bitmap.getByteCount() / 1024);
@@ -38,6 +46,17 @@ public final class CollaboratorProfilePhotoLoader {
 
     private CollaboratorProfilePhotoLoader() { }
 
+    public static void clearPrivateCache(Activity activity) {
+        synchronized (PRIVATE_CACHE_LOCK) {
+            synchronized (CACHE) { CACHE.evictAll(); }
+            File folder = new File(activity.getCacheDir(), "private-worker-avatars");
+            File[] files = folder.listFiles();
+            if (files != null) for (File file : files) {
+                if (file.isFile() && file.getName().matches("[a-f0-9]{64}\\.jpg(?:\\.tmp)?")) file.delete();
+            }
+        }
+    }
+
     public static void load(Activity activity, ImageView photoView, TextView initialsView, String rawUrl) {
         load(activity, photoView, initialsView, rawUrl, new SessionManager(activity).getWorkerId());
     }
@@ -49,13 +68,14 @@ public final class CollaboratorProfilePhotoLoader {
         initialsView.setVisibility(View.VISIBLE);
         String safeUrl = resolvePhotoUrl(rawUrl);
         SessionManager session = new SessionManager(activity);
+        int accountId = session.getUserId();
         String token = session.getAccessToken();
         String privateUrl = workerId > 0 && session.isLoggedIn() && token != null && !token.isEmpty()
                 ? ApiClient.BASE_URL + "personal/" + workerId + "/foto?size=avatar" : null;
         String key = privateUrl != null ? privateUrl : safeUrl;
         photoView.setTag(key);
         if (key == null) return;
-        String cacheKey = session.getUserId() + ":" + key;
+        String cacheKey = accountId + ":" + key;
         CacheEntry cached;
         synchronized (CACHE) { cached = CACHE.get(cacheKey); }
         if (cached != null && android.os.SystemClock.elapsedRealtime() - cached.loadedAt < CACHE_MS) {
@@ -68,18 +88,39 @@ public final class CollaboratorProfilePhotoLoader {
         EXECUTOR.execute(() -> {
             try {
                 Bitmap bitmap = null;
-                if (privateUrl != null) {
-                    try { bitmap = fetch(privateUrl, token); }
-                    catch (Exception ignored) { /* Try the original attendance URL. */ }
+                boolean downloaded = false;
+                Object lock = IN_FLIGHT.computeIfAbsent(cacheKey, ignored -> new Object());
+                synchronized (lock) {
+                    synchronized (CACHE) {
+                        CacheEntry ready = CACHE.get(cacheKey);
+                        if (ready != null && android.os.SystemClock.elapsedRealtime() - ready.loadedAt < CACHE_MS)
+                            bitmap = ready.bitmap;
+                    }
+                    if (bitmap == null) bitmap = readDisk(activity, cacheKey);
+                    if (bitmap == null && privateUrl != null) {
+                        try { bitmap = fetch(privateUrl, token); downloaded = bitmap != null; }
+                        catch (Exception ignored) { /* Try the original attendance URL. */ }
+                    }
+                    if (bitmap == null && safeUrl != null) {
+                        bitmap = fetch(safeUrl, null);
+                        downloaded = bitmap != null;
+                    }
+                    if (bitmap != null) {
+                        synchronized (PRIVATE_CACHE_LOCK) {
+                            SessionManager current = new SessionManager(activity);
+                            if (!current.isLoggedIn() || current.getUserId() != accountId) return;
+                            synchronized (CACHE) { CACHE.put(cacheKey, new CacheEntry(bitmap)); }
+                            if (downloaded) writeDisk(activity, cacheKey, bitmap);
+                        }
+                    }
                 }
-                if (bitmap == null && safeUrl != null) bitmap = fetch(safeUrl, null);
                 if (bitmap == null) return;
-                synchronized (CACHE) { CACHE.put(cacheKey, new CacheEntry(bitmap)); }
                 Bitmap loaded = bitmap;
                 activity.runOnUiThread(() -> {
                     if (activity.isFinishing() || activity.isDestroyed()
                             || !key.equals(photoView.getTag())
-                            || privateUrl != null && !token.equals(new SessionManager(activity).getAccessToken())) return;
+                            || !new SessionManager(activity).isLoggedIn()
+                            || accountId != new SessionManager(activity).getUserId()) return;
                     photoView.setImageBitmap(loaded);
                     photoView.setVisibility(View.VISIBLE);
                     initialsView.setVisibility(View.GONE);
@@ -88,6 +129,46 @@ public final class CollaboratorProfilePhotoLoader {
                 // Keep the initials when the server has no accessible profile photo.
             }
         });
+    }
+
+    private static File cacheFile(Activity activity, String key) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
+        StringBuilder name = new StringBuilder();
+        for (byte value : digest) name.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+        File folder = new File(activity.getCacheDir(), "private-worker-avatars");
+        if (!folder.isDirectory() && !folder.mkdirs()) return null;
+        return new File(folder, name + ".jpg");
+    }
+
+    private static Bitmap readDisk(Activity activity, String key) {
+        try {
+            File file = cacheFile(activity, key);
+            if (file == null || !file.isFile() || System.currentTimeMillis() - file.lastModified() > CACHE_MS
+                    || file.length() > MAX_BYTES) return null;
+            try (FileInputStream input = new FileInputStream(file)) {
+                return BitmapFactory.decodeStream(input);
+            }
+        } catch (Exception ignored) { return null; }
+    }
+
+    private static void writeDisk(Activity activity, String key, Bitmap bitmap) {
+        try {
+            File file = cacheFile(activity, key);
+            if (file == null) return;
+            int width = bitmap.getWidth(), height = bitmap.getHeight();
+            Bitmap thumbnail = bitmap;
+            if (Math.max(width, height) > 192) {
+                float ratio = 192f / Math.max(width, height);
+                thumbnail = Bitmap.createScaledBitmap(bitmap, Math.max(1, Math.round(width * ratio)),
+                        Math.max(1, Math.round(height * ratio)), true);
+            }
+            File temporary = new File(file.getParentFile(), file.getName() + ".tmp");
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                if (!thumbnail.compress(Bitmap.CompressFormat.JPEG, 82, output)) return;
+            }
+            if (thumbnail != bitmap) thumbnail.recycle();
+            if (!temporary.renameTo(file)) temporary.delete();
+        } catch (Exception ignored) { /* Photos remain available through the network. */ }
     }
 
     private static Bitmap fetch(String url, String token) throws Exception {

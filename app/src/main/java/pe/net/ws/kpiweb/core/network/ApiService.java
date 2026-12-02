@@ -8,6 +8,7 @@ import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.POST;
 import retrofit2.http.Query;
+import retrofit2.http.QueryMap;
 import retrofit2.http.Path;
 import retrofit2.http.PUT;
 import retrofit2.http.DELETE;
@@ -29,6 +30,12 @@ public interface ApiService {
                                                            @Query("mes") String month,
                                                            @Query("id_campana") long campaignId,
                                                            @Query("id_agencia") int agencyId);
+    @GET("bienestar/admin/participacion")
+    Call<ApiResponse<JsonObject>> getAdminWellnessParticipation(@Header("Authorization") String bearer,
+                                                                @Query("tipo") String kind,
+                                                                @Query("periodo") String period,
+                                                                @Query("id_agencia") int agencyId,
+                                                                @Query("id_cargo") int cargoId);
     @GET("bienestar/admin/campanas")
     Call<ApiResponse<JsonObject>> getAdminWellnessCampaigns(@Header("Authorization") String bearer);
     @POST("bienestar/admin/campanas")
@@ -85,6 +92,9 @@ public interface ApiService {
     @POST("ranking/politicas")
     Call<ApiResponse<JsonObject>> approveRankingPolicy(@Header("Authorization") String bearerToken,
                                                        @Body JsonObject body);
+    @GET("ranking/cierres/vista-previa")
+    Call<ApiResponse<JsonObject>> getRankingClosePreview(@Header("Authorization") String bearerToken,
+                                                         @Query("periodo_clave") String month);
     @POST("ranking/cierres")
     Call<ApiResponse<JsonObject>> closeRankingMonth(@Header("Authorization") String bearerToken,
                                                    @Body JsonObject body);
@@ -118,6 +128,9 @@ public interface ApiService {
                                                                @Body Map<String, Object> body);
     @GET("notificaciones")
     Call<ApiResponse<JsonObject>> getOwnNotifications(@Header("Authorization") String bearerToken);
+    @GET("notificaciones")
+    Call<ApiResponse<JsonObject>> getOwnNotificationsForDevice(@Header("Authorization") String bearerToken,
+                                                                @Header("X-Device-Uid") String deviceUid);
     @POST("notificaciones/{id}/lectura")
     Call<ApiResponse<JsonObject>> setNotificationRead(@Header("Authorization") String bearerToken,
                                                        @Path("id") long id, @Body Map<String, Object> body);
@@ -149,6 +162,13 @@ public interface ApiService {
                                                         @Query("id_trabajador") int workerId,
                                                         @Query("after_id") long afterId,
                                                         @Query("limit") int limit);
+    @GET("kpi/mensual")
+    Call<ApiResponse<JsonObject>> getMonthlyKpiReport(@Header("Authorization") String bearerToken,
+                                                      @Query("periodo_clave") String periodoClave,
+                                                      @Query("id_trabajador") Integer workerId);
+    @PUT("kpi/mensual/observacion")
+    Call<ApiResponse<JsonObject>> saveMonthlyKpiObservation(@Header("Authorization") String bearerToken,
+                                                            @Body JsonObject body);
     @GET("kpi/configuracion/borradores")
     Call<ApiResponse<JsonObject>> getKpiDrafts(@Header("Authorization") String bearerToken);
     @POST("kpi/configuracion/borradores")
@@ -172,7 +192,11 @@ public interface ApiService {
     @POST("auth/biometria/revocar")
     Call<ApiResponse<Object>> revokeAndroid(@Header("Authorization") String bearer, @Body Map<String, Object> body);
     @POST("auth/logout")
-    Call<ApiResponse<Object>> logout(@Header("Authorization") String bearer, @Body Map<String, Object> body);
+    Call<ApiResponse<Object>> logout(@Header("Authorization") String bearer, @Header("X-Device-Uid") String deviceUid, @Body Map<String, Object> body);
+
+    @POST("push/token")
+    Call<ApiResponse<JsonObject>> registerPushToken(@Header("Authorization") String bearer,
+            @Header("X-Device-Uid") String deviceUid, @Body JsonObject body);
 
     @POST("auth/login")
     Call<ApiResponse<LoginResponseData>> login(@Body LoginRequest request);
@@ -217,6 +241,50 @@ public interface ApiService {
 
     @GET("premios/mis-puntos")
     Call<ApiResponse<JsonObject>> getOwnPoints(@Header("Authorization") String bearerToken);
+
+    @POST("premios/canjear")
+    Call<ApiResponse<JsonObject>> redeemReward(@Header("Authorization") String bearerToken,
+                                               @Body JsonObject body);
+
+    @GET("premios/admin/ganadores")
+    Call<ApiResponse<JsonObject>> getAdminWinners(@Header("Authorization") String bearerToken,
+                                                  @QueryMap Map<String, String> filters);
+
+    @GET("premios/admin/historial")
+    Call<ApiResponse<JsonObject>> getAdminAwardsHistory(@Header("Authorization") String bearerToken,
+                                                        @QueryMap Map<String, String> filters);
+
+    @POST("premios/admin/reconocimientos")
+    Call<ApiResponse<JsonObject>> createDirectRecognition(@Header("Authorization") String bearerToken,
+                                                          @Body JsonObject body);
+
+    @POST("premios/admin/ganadores/{id}/entregar")
+    Call<ApiResponse<JsonObject>> registerAwardDelivery(@Header("Authorization") String bearerToken,
+                                                        @Path("id") long recognitionId,
+                                                        @Body JsonObject body);
+
+    @Multipart
+    @POST("premios/admin/ganadores/{id}/evidencia")
+    Call<ApiResponse<JsonObject>> uploadDeliveryEvidence(@Header("Authorization") String bearerToken,
+                                                         @Path("id") long recognitionId,
+                                                         @Part MultipartBody.Part evidencia);
+
+    @PUT("premios/admin/ganadores/{id}/indicaciones")
+    Call<ApiResponse<JsonObject>> updateDeliveryInstructions(@Header("Authorization") String bearerToken,
+                                                             @Path("id") long recognitionId,
+                                                             @Body JsonObject body);
+
+    @GET("premios/mis-premios")
+    Call<ApiResponse<JsonObject>> getOwnAwards(@Header("Authorization") String bearerToken);
+
+    @GET("premios/mis-premios/{id}")
+    Call<ApiResponse<JsonObject>> getAwardDetail(@Header("Authorization") String bearerToken,
+                                                 @Path("id") long recognitionId);
+
+    @POST("premios/mis-premios/{id}/felicitacion-vista")
+    Call<ApiResponse<JsonObject>> markAwardCelebrationViewed(@Header("Authorization") String bearerToken,
+                                                             @Path("id") long recognitionId,
+                                                             @Body JsonObject body);
 
     @GET("kpi/mis-kpis")
     Call<ApiResponse<KpiServerAssignments>> getMisKpis(

@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -135,6 +136,10 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
         buildBlock5ObservationsCard(ctx, contentContainer);
         buildActionButtons(ctx, contentContainer);
 
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(ctx)
+                .syncTemplateToRoleForms(ctx, "Asistente Administrativo");
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(ctx)
+                .applyTemplateToFormView(ctx, "Asistente Administrativo", rootScroll);
         loadDayIntoForm(selectedDayIndex);
         return rootScroll;
     }
@@ -181,15 +186,14 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView btnBack = new TextView(ctx);
-        btnBack.setText("← Volver");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(13f);
-        btnBack.setTypeface(Typeface.DEFAULT_BOLD);
-        btnBack.setPadding(dp(14), dp(8), dp(14), dp(8));
+        ImageView btnBack = new ImageView(ctx);
+        btnBack.setImageResource(R.drawable.kpi_ic_arrow_back_bold);
+        btnBack.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        btnBack.setPadding(dp(9), dp(9), dp(9), dp(9));
+        btnBack.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
         GradientDrawable backBg = new GradientDrawable();
         backBg.setColor(Color.parseColor("#33FFFFFF"));
-        backBg.setCornerRadius(dp(20));
+        backBg.setCornerRadius(dp(19));
         btnBack.setBackground(backBg);
         btnBack.setOnClickListener(v -> {
             if (getParentFragmentManager() != null) {
@@ -203,11 +207,14 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
         topRow.addView(spacer);
 
         TextView btnOpenReport = new TextView(ctx);
-        btnOpenReport.setText("📊 Reporte");
+        btnOpenReport.setText("Reporte");
+        btnOpenReport.setCompoundDrawablesWithIntrinsicBounds(R.drawable.kpi_ic_report_bar, 0, 0, 0);
+        btnOpenReport.setCompoundDrawablePadding(dp(6));
+        btnOpenReport.setGravity(Gravity.CENTER_VERTICAL);
         btnOpenReport.setTextColor(Color.WHITE);
         btnOpenReport.setTextSize(13f);
         btnOpenReport.setTypeface(Typeface.DEFAULT_BOLD);
-        btnOpenReport.setPadding(dp(16), dp(8), dp(16), dp(8));
+        btnOpenReport.setPadding(dp(14), dp(8), dp(16), dp(8));
         GradientDrawable repBg = new GradientDrawable();
         repBg.setColor(Color.parseColor("#40FFFFFF"));
         repBg.setStroke(dp(1), Color.parseColor("#80FFFFFF"));
@@ -622,14 +629,14 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
         cardSaturdayNoticeBanner.setLayoutParams(lp);
 
         TextView tvTitle = new TextView(ctx);
-        tvTitle.setText("📅 CIERRE SEMANAL (HABILITADO LOS SÁBADOS)");
+        tvTitle.setText("CIERRE SEMANAL (HABILITADO LOS SÁBADOS)");
         tvTitle.setTextSize(12.5f);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         tvTitle.setTextColor(Color.parseColor("#334155"));
         cardSaturdayNoticeBanner.addView(tvTitle);
 
         TextView tvDesc = new TextView(ctx);
-        tvDesc.setText("Las secciones \"2. Resumen Semanal y Acciones\" y \"5. Observaciones Generales\" corresponden al balance final de la semana y se completan los días SÁBADO.");
+        tvDesc.setText("La sección \"4. Observaciones Generales\" corresponde al balance final de la semana y se habilita los días SÁBADO.");
         tvDesc.setTextSize(12f);
         tvDesc.setTextColor(Color.parseColor("#64748B"));
         LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(
@@ -722,7 +729,7 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
         LinearLayout headerRow = new LinearLayout(ctx);
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.addView(createNumberBadge(ctx, "5"));
+        headerRow.addView(createNumberBadge(ctx, "4"));
 
         TextView tvTitle = new TextView(ctx);
         tvTitle.setText("OBSERVACIONES GENERALES (CIERRE SEMANAL)");
@@ -781,20 +788,17 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
         tvB1GoalText.setText("Meta Diaria (por turno): " + rec.getDailyGoalLabel().replace("\n", " ")
                 + "  (Esperado: " + rec.getDailyExpectedTotal() + " act.)");
 
-        int[] defaultGest = {12, 5, 6, 3, 7, 1};
-        int[] defaultDoc = {8, 2, 3, 4, 5, 2};
-        int[] defaultCoord = {3, 4, 2, 2, 2, 1};
-
         if (rec.isRegistered()) {
             etB1Gestiones.setText(String.valueOf(rec.getGestionesCount()));
             etB1Documentos.setText(String.valueOf(rec.getDocumentosCount()));
             etB1Coordinaciones.setText(String.valueOf(rec.getCoordinacionesCount()));
         } else {
-            etB1Gestiones.setText(String.valueOf(defaultGest[selectedDayIndex]));
-            etB1Documentos.setText(String.valueOf(defaultDoc[selectedDayIndex]));
-            etB1Coordinaciones.setText(String.valueOf(defaultCoord[selectedDayIndex]));
+            etB1Gestiones.setText("");
+            etB1Documentos.setText("");
+            etB1Coordinaciones.setText("");
         }
         etB1Observations.setText(rec.getObservations());
+        etB1Observations.setVisibility(View.VISIBLE);
 
         cbOtherActivities.setChecked(week.isOtherActivitiesChecked());
         etGeneralObservations.setText(week.getGeneralObservations());
@@ -803,7 +807,7 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
 
         boolean isSaturday = (selectedDayIndex == 5);
         if (cardBlock2And3 != null) {
-            cardBlock2And3.setVisibility(isSaturday ? View.VISIBLE : View.GONE);
+            cardBlock2And3.setVisibility(View.GONE);
         }
         if (cardBlock5 != null) {
             cardBlock5.setVisibility(isSaturday ? View.VISIBLE : View.GONE);
@@ -828,7 +832,9 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
 
         tvB1LiveTotalAct.setText("Total Actividades del Día: " + todayTotal
                 + "  (Gestiones: " + g + " + Documentos: " + d + " + Coordinaciones: " + c + ")");
-        stylePercentageBadge(tvB1LiveComplianceBadge, todayPct);
+        if (tvB1LiveComplianceBadge != null) {
+            tvB1LiveComplianceBadge.setVisibility(View.GONE);
+        }
 
         // Resumen Semanal acumulado sobre la meta de 72 actividades
         int sumGest = 0;
@@ -858,25 +864,25 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
                         + "\nTotal Semanal: " + totalWeeklyAct + " / 72 actividades (" + weeklyPct + "% cumplimiento)"
         );
 
-        styleKpiLevelBadge(tvWeeklyKpiLevelBadge, weeklyPct);
+        styleKpiLevelBadge(tvWeeklyKpiLevelBadge, totalWeeklyAct, weeklyPct);
     }
 
-    private void styleKpiLevelBadge(TextView badge, int pct) {
+    private void styleKpiLevelBadge(TextView badge, int totalAct, int pct) {
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(12));
-        if (pct >= 90) {
+        if (totalAct >= 72 || pct >= 90) {
             badge.setText("★ EXCELENTE (" + pct + "%)");
             bg.setColor(Color.parseColor("#DCFCE7"));
             badge.setTextColor(Color.parseColor("#15803D"));
-        } else if (pct >= 80) {
+        } else if (totalAct >= 65 || pct >= 80) {
             badge.setText("★ MUY BUENO (" + pct + "%)");
             bg.setColor(Color.parseColor("#DBEAFE"));
             badge.setTextColor(Color.parseColor("#1D4ED8"));
-        } else if (pct >= 60) {
+        } else if (totalAct >= 58 || pct >= 60) {
             badge.setText("★ BUENO (" + pct + "%)");
             bg.setColor(Color.parseColor("#FEF9C3"));
             badge.setTextColor(Color.parseColor("#A16207"));
-        } else if (pct >= 40) {
+        } else if (totalAct >= 51 || pct >= 40) {
             badge.setText("★ REGULAR (" + pct + "%)");
             bg.setColor(Color.parseColor("#FFEDD5"));
             badge.setTextColor(Color.parseColor("#C2410C"));
@@ -1033,9 +1039,6 @@ public class KpiAdminAssistantContainerFragment extends Fragment {
         int doc = parseIntSafe(etB1Documentos.getText().toString(), 0);
         int coord = parseIntSafe(etB1Coordinaciones.getText().toString(), 0);
         String obs = etB1Observations.getText().toString().trim();
-        if (obs.isEmpty()) {
-            obs = "Cumplimiento de meta diaria de soporte administrativo.";
-        }
 
         rec.setGestionesCount(gest);
         rec.setDocumentosCount(doc);

@@ -271,6 +271,12 @@ if (preg_match('#^/personal/(\d+)/transicion$#', $route, $matches) && $method ==
 if ($method === 'GET' && $route === '/notificaciones') {
     (new \WebSitePlus\Controllers\NotificationsController())->own($request, $authenticate());
 }
+if ($method === 'POST' && $route === '/push/token') {
+    (new \WebSitePlus\Controllers\PushController())->register($request, $authenticate());
+}
+if ($method === 'DELETE' && $route === '/push/token') {
+    (new \WebSitePlus\Controllers\PushController())->remove($request, $authenticate());
+}
 if ($method === 'GET' && $route === '/bienestar/tests') {
     (new \WebSitePlus\Controllers\WellnessController())->tests($request, $authenticate());
 }
@@ -292,6 +298,8 @@ if ($method === 'POST' && $route === '/bienestar/respuestas') {
 }
 if ($method === 'GET' && $route === '/bienestar/admin/resumen')
     (new \WebSitePlus\Controllers\WellnessAdminController())->overview($request, $authenticate());
+if ($method === 'GET' && $route === '/bienestar/admin/participacion')
+    (new \WebSitePlus\Controllers\WellnessAdminController())->regularParticipation($request, $authenticate());
 if ($method === 'GET' && $route === '/bienestar/admin/campanas')
     (new \WebSitePlus\Controllers\WellnessAdminController())->campaigns($request, $authenticate());
 if ($method === 'POST' && $route === '/bienestar/admin/campanas')
@@ -329,6 +337,12 @@ if ($method === 'GET' && $route === '/kpi/formularios/permitidos') {
 }
 if ($method === 'GET' && $route === '/kpi/formularios') {
     (new \WebSitePlus\Controllers\KpiFormsController())->list($request, $authenticate());
+}
+if ($method === 'GET' && $route === '/kpi/mensual') {
+    (new \WebSitePlus\Controllers\KpiMonthlyController())->show($request, $authenticate());
+}
+if ($method === 'PUT' && $route === '/kpi/mensual/observacion') {
+    (new \WebSitePlus\Controllers\KpiMonthlyController())->saveObservation($request, $authenticate());
 }
 if ($method === 'GET' && $route === '/kpi/configuracion/borradores') {
     (new \WebSitePlus\Controllers\KpiDraftsController())->list($request, $authenticate());
@@ -383,6 +397,8 @@ if ($method === 'POST' && preg_match('#^/kpi/oficial/reportes/(\d+)/evaluar$#', 
     (new \WebSitePlus\Controllers\KpiOfficialAdminController())->review($request, $authenticate(), (int)$matches[1]);
 if ($route === '/ranking/politicas' && $method === 'POST')
     (new \WebSitePlus\Controllers\KpiOfficialAdminController())->policy($request, $authenticate());
+if ($route === '/ranking/cierres/vista-previa' && $method === 'GET')
+    (new \WebSitePlus\Controllers\KpiOfficialAdminController())->previewClose($request, $authenticate());
 if ($route === '/ranking/cierres' && $method === 'POST')
     (new \WebSitePlus\Controllers\KpiOfficialAdminController())->close($request, $authenticate());
 
@@ -396,7 +412,41 @@ if ($route === '/actividades') {
     }
 }
 
-// --- Premios y Puntos ---
+// --- Premios, Ganadores, Entregas y Reconocimientos ---
+if ($method === 'GET' && $route === '/premios/admin/ganadores') {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->adminWinners($request, $authenticate());
+}
+if ($method === 'GET' && $route === '/premios/admin/historial') {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->adminHistory($request, $authenticate());
+}
+if ($method === 'POST' && $route === '/premios/admin/reconocimientos') {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->createDirectRecognition($request, $authenticate());
+}
+if ($method === 'POST' && preg_match('#^/premios/admin/ganadores/(\d+)/entregar$#D', $route, $winMatch)) {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->registerDelivery($request, $authenticate(), (int)$winMatch[1]);
+}
+if ($method === 'POST' && preg_match('#^/premios/admin/ganadores/(\d+)/evidencia$#D', $route, $winMatch)) {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->uploadDeliveryEvidence($request, $authenticate(), (int)$winMatch[1]);
+}
+if ($method === 'PUT' && preg_match('#^/premios/admin/ganadores/(\d+)/indicaciones$#D', $route, $winMatch)) {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->updateDeliveryInstructions($request, $authenticate(), (int)$winMatch[1]);
+}
+if ($method === 'GET' && $route === '/premios/mis-premios') {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->ownAwards($request, $authenticate());
+}
+if ($method === 'GET' && preg_match('#^/premios/mis-premios/(\d+)$#D', $route, $winMatch)) {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->awardDetail($request, $authenticate(), (int)$winMatch[1]);
+}
+if ($method === 'POST' && preg_match('#^/premios/mis-premios/(\d+)/felicitacion-vista$#D', $route, $winMatch)) {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->markCelebrationViewed($request, $authenticate(), (int)$winMatch[1]);
+}
+if ($method === 'GET' && preg_match('#^/premios/reconocimientos/(\d+)/imagen$#D', $route, $winMatch)) {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->recognitionImage($request, $authenticate(), (int)$winMatch[1]);
+}
+if ($method === 'GET' && preg_match('#^/premios/reconocimientos/(\d+)/evidencia$#D', $route, $winMatch)) {
+    (new \WebSitePlus\Controllers\PremiosGanadoresController())->deliveryEvidenceImage($request, $authenticate(), (int)$winMatch[1]);
+}
+
 if ($method === 'GET' && $route === '/premios') {
     $session = $authenticate();
     (new PremiosPublicacionesController())->catalog($request, $session);

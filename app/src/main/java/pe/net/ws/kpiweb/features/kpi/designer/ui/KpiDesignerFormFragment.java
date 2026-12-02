@@ -146,6 +146,10 @@ public class KpiDesignerFormFragment extends Fragment {
         if (defaultOpenDay.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
             defaultOpenDay.add(Calendar.DAY_OF_MONTH, -1); // Sábado de la semana actual
         }
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .syncTemplateToRoleForms(requireContext(), "Diseñador Gráfico");
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .applyTemplateToFormView(requireContext(), "Diseñador Gráfico", root);
         loadCalendarDate(defaultOpenDay);
 
         return root;
@@ -375,26 +379,20 @@ public class KpiDesignerFormFragment extends Fragment {
     }
 
     private void applyLockedState(KpiDesignerDayRecord record) {
-        isDayLocked = false; // Permitir siempre agregar extras de producción
+        isDayLocked = true;
 
         containerDayLockBanner.setVisibility(View.VISIBLE);
-        int totalComp = record.getTotalCompleted();
-        int totalGoal = record.getTotalGoal();
-        if (totalComp > totalGoal) {
-            tvLockBannerTitle.setText("★ " + record.getDayOfWeek() + " con entregas extras (" + totalComp + "/" + totalGoal + ")");
-            tvLockBannerSubtitle.setText("Producción extra activa (" + record.getCompliancePercentage() + "%). Puedes seguir sumando más entregas.");
-        } else {
-            tvLockBannerTitle.setText("✓ " + record.getDayOfWeek() + " registrado (" + totalComp + "/" + totalGoal + ")");
-            tvLockBannerSubtitle.setText("Meta alcanzada. Cualquier entrega adicional sumará automáticamente como extra.");
-        }
+        tvLockBannerTitle.setText("✓ " + record.getDayOfWeek() + " confirmado y bloqueado");
+        tvLockBannerSubtitle.setText("Registro diario validado con biometría (modo solo lectura).");
         containerDayLockBanner.setOnClickListener(null);
 
         tvFormModality.setText(record.getModality());
-        tvFormDailyGoal.setText(record.getDailyGoalDescription());
-
         goalDesigns = record.getDesignsGoal();
         goalVideos = record.getVideosGoal();
         goalPhotos = record.getPhotosGoal();
+        tvFormDailyGoal.setText((goalVideos > 0 && goalDesigns > 0)
+                ? (goalVideos + "V + " + goalDesigns + "D")
+                : ("≥ " + Math.max(1, goalDesigns + goalVideos + goalPhotos)));
 
         countDesigns = record.getDesignsCompleted();
         countVideos = record.getVideosCompleted();
@@ -404,20 +402,23 @@ public class KpiDesignerFormFragment extends Fragment {
         tvVideosCount.setText(String.valueOf(countVideos));
         tvPhotosCount.setText(String.valueOf(countPhotos));
 
-        // Steppers SIEMPRE habilitados para permitir registrar extras
-        btnMinusDesigns.setEnabled(true);
-        btnPlusDesigns.setEnabled(true);
-        btnMinusVideos.setEnabled(true);
-        btnPlusVideos.setEnabled(true);
-        btnMinusPhotos.setEnabled(true);
-        btnPlusPhotos.setEnabled(true);
+        btnMinusDesigns.setEnabled(false);
+        btnPlusDesigns.setEnabled(false);
+        tvDesignsCount.setEnabled(false);
+        btnMinusVideos.setEnabled(false);
+        btnPlusVideos.setEnabled(false);
+        tvVideosCount.setEnabled(false);
+        btnMinusPhotos.setEnabled(false);
+        btnPlusPhotos.setEnabled(false);
+        tvPhotosCount.setEnabled(false);
 
-        containerStepperDesigns.setAlpha(1.0f);
-        containerStepperVideos.setAlpha(1.0f);
-        containerStepperPhotos.setAlpha(1.0f);
+        containerStepperDesigns.setAlpha(0.45f);
+        containerStepperVideos.setAlpha(0.45f);
+        containerStepperPhotos.setAlpha(0.45f);
 
         etDailyObservations.setText(record.getObservations() != null ? record.getObservations() : "");
-        etDailyObservations.setAlpha(1.0f);
+        etDailyObservations.setEnabled(false);
+        etDailyObservations.setAlpha(0.45f);
 
         if (btnSaveDailyDraft != null) {
             btnSaveDailyDraft.setVisibility(View.GONE);
@@ -426,15 +427,15 @@ public class KpiDesignerFormFragment extends Fragment {
             btnUnlockRecord.setVisibility(View.GONE);
         }
 
-        btnSaveDailyProduction.setEnabled(true);
-        btnSaveDailyProduction.setAlpha(1.0f);
+        btnSaveDailyProduction.setEnabled(false);
+        btnSaveDailyProduction.setAlpha(0.55f);
         boolean isPracticante = activeProfileConfig != null && activeProfileConfig.isPracticanteMode();
         btnSaveDailyProduction.setBackgroundResource(isPracticante
                 ? R.drawable.kpi_bg_btn_electric
                 : R.drawable.kpi_bg_btn_elegant);
-        tvSaveButtonTitle.setText("✓ Guardar / Actualizar Día (con extras)");
+        tvSaveButtonTitle.setText("DÍA CONFIRMADO Y BLOQUEADO ✓");
         tvSaveButtonTitle.setTextColor(Color.WHITE);
-        tvSaveButtonSubtitle.setText("Toca para registrar o actualizar entregas extras");
+        tvSaveButtonSubtitle.setText("Este día ya fue enviado y validado");
         tvSaveButtonSubtitle.setTextColor(Color.parseColor("#E0E7FF"));
         ivSaveButtonIcon.setColorFilter(Color.WHITE);
     }
@@ -484,10 +485,12 @@ public class KpiDesignerFormFragment extends Fragment {
         } else {
             KpiRoleProfileConfig.DayGoalSpec spec = activeProfileConfig.getDayGoalSpec(dow);
             tvFormModality.setText(spec.modality);
-            tvFormDailyGoal.setText(spec.goalSummary);
             goalDesigns = spec.goal1;
             goalVideos = spec.goal2;
             goalPhotos = spec.goal3;
+            tvFormDailyGoal.setText((goalVideos > 0 && goalDesigns > 0)
+                    ? (goalVideos + "V + " + goalDesigns + "D")
+                    : ("≥ " + Math.max(1, goalDesigns + goalVideos + goalPhotos)));
 
             if (savedDraft != null) {
                 countDesigns = savedDraft.getDesignsCompleted();
@@ -495,9 +498,9 @@ public class KpiDesignerFormFragment extends Fragment {
                 countPhotos = savedDraft.getPhotosCompleted();
                 etDailyObservations.setText(savedDraft.getObservations() != null ? savedDraft.getObservations() : "");
             } else {
-                countDesigns = spec.goal1;
-                countVideos = spec.goal2;
-                countPhotos = spec.goal3;
+                countDesigns = 0;
+                countVideos = 0;
+                countPhotos = 0;
                 etDailyObservations.setText("");
             }
 

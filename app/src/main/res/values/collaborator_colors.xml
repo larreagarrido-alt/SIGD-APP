@@ -41,6 +41,7 @@
     <color name="collab_badge_purple_bg">#1F8428D8</color>
     <color name="collab_badge_lilac_bg">#248428D8</color>
     <color name="collab_badge_green_bg">#1E059669</color>
+    <color name="account_status_pill_stroke">#55059669</color>
     <color name="collab_badge_amber_bg">#22D97706</color>
     <color name="collab_badge_red_bg">#1EDC2626</color>
     <color name="collab_badge_cyan_bg">#1E0284C7</color>

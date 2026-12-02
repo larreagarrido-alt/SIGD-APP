@@ -30,7 +30,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
-                android:text="SIGD"
+                android:text="website+"
                 android:textColor="#1E1B4B"
                 android:textSize="18sp" />
 
@@ -282,7 +282,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="23"
+                android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_header"
                 android:gravity="center"
                 android:text="INDICADOR / ACTIVIDAD PRINCIPAL"
@@ -293,7 +293,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_header"
                 android:gravity="center"
                 android:text="META DEL DÍA"
@@ -304,7 +304,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_header"
                 android:gravity="center"
                 android:text="SEGUIMIENTO\nREALIZADO"
@@ -326,7 +326,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_header"
                 android:gravity="center"
                 android:text="OBSERVACIONES"
@@ -356,7 +356,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="23"
+                android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -373,28 +373,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
                     android:layout_weight="1"
-                    android:text="Seguimiento de objetivos"
+                    android:text="Seguimiento de objetivos\n(Revisar indicadores prioritarios)"
                     android:textColor="#0F172A"
-                    android:textSize="6sp"
+                    android:textSize="5.8sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_data"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:paddingHorizontal="3dp"
-                android:text="Revisar 2 – 3 indicadores prioritarios"
-                android:textColor="#334155"
-                android:textSize="5.8sp" />
+                android:text="≥ 3"
+                android:textColor="#1E1B4B"
+                android:textSize="7sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvGmB1Track_0"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="3 indicadores"
@@ -418,7 +419,7 @@
                 android:id="@+id/tvGmB1Obs_0"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="3dp"
@@ -448,7 +449,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="23"
+                android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -465,28 +466,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
                     android:layout_weight="1"
-                    android:text="Gestión estratégica"
+                    android:text="Gestión estratégica\n(Resolver asuntos prioritarios)"
                     android:textColor="#0F172A"
-                    android:textSize="6sp"
+                    android:textSize="5.6sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_data"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:paddingHorizontal="3dp"
-                android:text="Resolver 1 – 2 asuntos prioritarios"
-                android:textColor="#334155"
-                android:textSize="5.8sp" />
+                android:text="≥ 2"
+                android:textColor="#1E1B4B"
+                android:textSize="7sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvGmB1Track_1"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="2 asuntos"
@@ -510,7 +512,7 @@
                 android:id="@+id/tvGmB1Obs_1"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="3dp"
@@ -540,7 +542,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="23"
+                android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -557,28 +559,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
                     android:layout_weight="1"
-                    android:text="Seguimiento de áreas"
+                    android:text="Seguimiento de áreas\n(Revisar avances programados)"
                     android:textColor="#0F172A"
-                    android:textSize="6sp"
+                    android:textSize="5.6sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_data"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:paddingHorizontal="3dp"
-                android:text="Revisar avances de las áreas programadas"
-                android:textColor="#334155"
-                android:textSize="5.8sp" />
+                android:text="≥ 4"
+                android:textColor="#1E1B4B"
+                android:textSize="7sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvGmB1Track_2"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="4 áreas"
@@ -602,7 +605,7 @@
                 android:id="@+id/tvGmB1Obs_2"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="3dp"
@@ -632,7 +635,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="23"
+                android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -649,28 +652,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
                     android:layout_weight="1"
-                    android:text="Control de recursos"
+                    android:text="Control de recursos\n(Verificar presupuesto y recursos)"
                     android:textColor="#0F172A"
-                    android:textSize="6sp"
+                    android:textSize="5.6sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_data"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:paddingHorizontal="3dp"
-                android:text="Verificar compromisos presupuestarios del día"
-                android:textColor="#334155"
-                android:textSize="5.8sp" />
+                android:text="≥ 2"
+                android:textColor="#1E1B4B"
+                android:textSize="7sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvGmB1Track_3"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="Presupuesto y gastos"
@@ -694,7 +698,7 @@
                 android:id="@+id/tvGmB1Obs_3"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="3dp"
@@ -724,7 +728,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="23"
+                android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -741,28 +745,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
                     android:layout_weight="1"
-                    android:text="Cumplimiento del SIGD"
+                    android:text="Cumplimiento del SIGD\n(Revisar incidencias y pendientes)"
                     android:textColor="#0F172A"
-                    android:textSize="6sp"
+                    android:textSize="5.6sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_data"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:paddingHorizontal="3dp"
-                android:text="Revisar incidencias y acciones pendientes"
-                android:textColor="#334155"
-                android:textSize="5.8sp" />
+                android:text="≥ 3"
+                android:textColor="#1E1B4B"
+                android:textSize="7sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvGmB1Track_4"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="0 incidencias"
@@ -786,7 +791,7 @@
                 android:id="@+id/tvGmB1Obs_4"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="3dp"
@@ -816,7 +821,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="23"
+                android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -833,28 +838,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
                     android:layout_weight="1"
-                    android:text="Revisión general y coordinación"
+                    android:text="Revisión general y coordinación\n(Consolidar avances semanales)"
                     android:textColor="#0F172A"
-                    android:textSize="5.8sp"
+                    android:textSize="5.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_data"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:paddingHorizontal="3dp"
-                android:text="Consolidar avances y planificar la siguiente semana"
-                android:textColor="#334155"
-                android:textSize="5.6sp" />
+                android:text="≥ 1"
+                android:textColor="#1E1B4B"
+                android:textSize="7sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvGmB1Track_5"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="Plan semanal"
@@ -878,7 +884,7 @@
                 android:id="@+id/tvGmB1Obs_5"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="3dp"
@@ -897,7 +903,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="34"
+                android:layout_weight="43"
                 android:background="#2E2A72"
                 android:gravity="center"
                 android:text="TOTAL SEMANAL"
@@ -906,12 +912,13 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvGmB1TotalGoal"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="22"
+                android:layout_weight="11"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="6 actividades"
+                android:text="≥ 15"
                 android:textColor="#1E1B4B"
                 android:textSize="7.5sp"
                 android:textStyle="italic|bold" />
@@ -920,7 +927,7 @@
                 android:id="@+id/tvGmB1TotalDone"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="15"
+                android:layout_weight="13"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="6 realizadas"
@@ -943,7 +950,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="20"
+                android:layout_weight="24"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
                 android:text="—"
@@ -963,12 +970,11 @@
         android:baselineAligned="false"
         android:orientation="horizontal">
 
-        <!-- Lado Izquierdo: Bloque 2 Supervisión de las Áreas (~60%) -->
+        <!-- Bloque 2 Supervisión de las Áreas a ancho completo (100%) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
-            android:layout_weight="1.5"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <LinearLayout
@@ -1006,7 +1012,7 @@
                 android:layout_marginTop="3dp"
                 android:orientation="vertical">
 
-                <!-- Header Bloque 2 -->
+                <!-- Header Bloque 2: DÍA | ÁREAS SUPERVISADAS | CUMP. (%) | ACCIONES REALIZADAS | PRINCIPALES OBSERVACIONES -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="22dp"
@@ -1017,7 +1023,7 @@
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="15"
+                        android:layout_weight="12"
                         android:background="@drawable/kpi_sheet_cell_header"
                         android:gravity="center"
                         android:text="DÍA"
@@ -1028,18 +1034,18 @@
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="24"
+                        android:layout_weight="30"
                         android:background="@drawable/kpi_sheet_cell_header"
                         android:gravity="center"
-                        android:text="ÁREAS\nSUPERVISADAS"
+                        android:text="ÁREAS SUPERVISADAS"
                         android:textColor="#FFFFFF"
-                        android:textSize="5.8sp"
+                        android:textSize="6sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="13"
+                        android:layout_weight="10"
                         android:background="@drawable/kpi_sheet_cell_header"
                         android:gravity="center"
                         android:text="CUMP.\n(%)"
@@ -1053,9 +1059,9 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_header"
                         android:gravity="center"
-                        android:text="PRINCIPALES\nOBSERVACIONES"
+                        android:text="ACCIONES\nREALIZADAS"
                         android:textColor="#FFFFFF"
-                        android:textSize="5.8sp"
+                        android:textSize="6sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -1064,23 +1070,24 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_header"
                         android:gravity="center"
-                        android:text="ACCIONES\nREALIZADAS"
+                        android:text="PRINCIPALES\nOBSERVACIONES"
                         android:textColor="#FFFFFF"
-                        android:textSize="5.8sp"
+                        android:textSize="6sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <!-- LUN -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="20dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="22dp"
                     android:orientation="horizontal"
                     android:weightSum="100">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="15"
+                        android:layout_weight="12"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
                         android:text="LUNES"
@@ -1092,36 +1099,25 @@
                         android:id="@+id/tvGmB2Area_0"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="24"
+                        android:layout_weight="30"
                         android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center"
-                        android:text="Marketing / Diseño"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#0F172A"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Pct_0"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="13"
+                        android:layout_weight="10"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="—"
                         android:textColor="#1E1B4B"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGmB2Obs_0"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="24"
-                        android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Avance de campañas."
-                        android:textColor="#334155"
-                        android:textSize="5.8sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Act_0"
@@ -1130,23 +1126,36 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Ajuste de contenidos."
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#334155"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
+
+                    <TextView
+                        android:id="@+id/tvGmB2Obs_0"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="24"
+                        android:background="@drawable/kpi_sheet_cell_data"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
+                        android:textColor="#334155"
+                        android:textSize="6sp" />
                 </LinearLayout>
 
                 <!-- MAR -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="20dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="22dp"
                     android:orientation="horizontal"
                     android:weightSum="100">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="15"
+                        android:layout_weight="12"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
                         android:text="MARTES"
@@ -1158,36 +1167,25 @@
                         android:id="@+id/tvGmB2Area_1"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="24"
+                        android:layout_weight="30"
                         android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center"
-                        android:text="Producción Audiovisual"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#0F172A"
-                        android:textSize="5.5sp" />
+                        android:textSize="6sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Pct_1"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="13"
+                        android:layout_weight="10"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="—"
                         android:textColor="#1E1B4B"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGmB2Obs_1"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="24"
-                        android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Cumplimiento de cronograma."
-                        android:textColor="#334155"
-                        android:textSize="5.5sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Act_1"
@@ -1196,23 +1194,36 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Revisión y validación."
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#334155"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
+
+                    <TextView
+                        android:id="@+id/tvGmB2Obs_1"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="24"
+                        android:background="@drawable/kpi_sheet_cell_data"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
+                        android:textColor="#334155"
+                        android:textSize="6sp" />
                 </LinearLayout>
 
                 <!-- MIE -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="20dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="22dp"
                     android:orientation="horizontal"
                     android:weightSum="100">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="15"
+                        android:layout_weight="12"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
                         android:text="MIÉRCOLES"
@@ -1224,36 +1235,25 @@
                         android:id="@+id/tvGmB2Area_2"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="24"
+                        android:layout_weight="30"
                         android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center"
-                        android:text="Comercial / Ventas"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#0F172A"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Pct_2"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="13"
+                        android:layout_weight="10"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="95%"
+                        android:text="—"
                         android:textColor="#1E1B4B"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGmB2Obs_2"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="24"
-                        android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Menor alcance en leads."
-                        android:textColor="#334155"
-                        android:textSize="5.8sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Act_2"
@@ -1262,23 +1262,36 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Refuerzo de pauta."
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#334155"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
+
+                    <TextView
+                        android:id="@+id/tvGmB2Obs_2"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="24"
+                        android:background="@drawable/kpi_sheet_cell_data"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
+                        android:textColor="#334155"
+                        android:textSize="6sp" />
                 </LinearLayout>
 
                 <!-- JUE -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="20dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="22dp"
                     android:orientation="horizontal"
                     android:weightSum="100">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="15"
+                        android:layout_weight="12"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
                         android:text="JUEVES"
@@ -1290,36 +1303,25 @@
                         android:id="@+id/tvGmB2Area_3"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="24"
+                        android:layout_weight="30"
                         android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center"
-                        android:text="Administración"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#0F172A"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Pct_3"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="13"
+                        android:layout_weight="10"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="—"
                         android:textColor="#1E1B4B"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGmB2Obs_3"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="24"
-                        android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Procesos en orden."
-                        android:textColor="#334155"
-                        android:textSize="5.8sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Act_3"
@@ -1328,23 +1330,36 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Control de documentos."
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#334155"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
+
+                    <TextView
+                        android:id="@+id/tvGmB2Obs_3"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="24"
+                        android:background="@drawable/kpi_sheet_cell_data"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
+                        android:textColor="#334155"
+                        android:textSize="6sp" />
                 </LinearLayout>
 
                 <!-- VIE -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="20dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="22dp"
                     android:orientation="horizontal"
                     android:weightSum="100">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="15"
+                        android:layout_weight="12"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
                         android:text="VIERNES"
@@ -1356,36 +1371,25 @@
                         android:id="@+id/tvGmB2Area_4"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="24"
+                        android:layout_weight="30"
                         android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center"
-                        android:text="Contabilidad"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#0F172A"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Pct_4"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="13"
+                        android:layout_weight="10"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="—"
                         android:textColor="#1E1B4B"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGmB2Obs_4"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="24"
-                        android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Registros al día."
-                        android:textColor="#334155"
-                        android:textSize="5.8sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Act_4"
@@ -1394,23 +1398,36 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Validación de reportes."
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#334155"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
+
+                    <TextView
+                        android:id="@+id/tvGmB2Obs_4"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="24"
+                        android:background="@drawable/kpi_sheet_cell_data"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
+                        android:textColor="#334155"
+                        android:textSize="6sp" />
                 </LinearLayout>
 
                 <!-- SAB -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="20dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="22dp"
                     android:orientation="horizontal"
                     android:weightSum="100">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="15"
+                        android:layout_weight="12"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
                         android:text="SÁBADO"
@@ -1422,36 +1439,25 @@
                         android:id="@+id/tvGmB2Area_5"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="24"
+                        android:layout_weight="30"
                         android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center"
-                        android:text="Todas las áreas"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#0F172A"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Pct_5"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="13"
+                        android:layout_weight="10"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="—"
                         android:textColor="#1E1B4B"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGmB2Obs_5"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="24"
-                        android:background="@drawable/kpi_sheet_cell_data"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Consolidación semanal."
-                        android:textColor="#334155"
-                        android:textSize="5.8sp" />
 
                     <TextView
                         android:id="@+id/tvGmB2Act_5"
@@ -1460,10 +1466,22 @@
                         android:layout_weight="24"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
-                        android:paddingHorizontal="2dp"
-                        android:text="Reunión de cierre."
+                        android:padding="3dp"
+                        android:text=""
                         android:textColor="#334155"
-                        android:textSize="5.8sp" />
+                        android:textSize="6sp" />
+
+                    <TextView
+                        android:id="@+id/tvGmB2Obs_5"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="24"
+                        android:background="@drawable/kpi_sheet_cell_data"
+                        android:gravity="center_vertical"
+                        android:padding="3dp"
+                        android:text=""
+                        android:textColor="#334155"
+                        android:textSize="6sp" />
                 </LinearLayout>
 
                 <!-- PROMEDIO SEMANAL -->
@@ -1476,7 +1494,7 @@
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="39"
+                        android:layout_weight="42"
                         android:background="#2E2A72"
                         android:gravity="center"
                         android:text="PROMEDIO SEMANAL"
@@ -1488,10 +1506,10 @@
                         android:id="@+id/tvGmB2AvgPct"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="61"
+                        android:layout_weight="58"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="99%"
+                        android:text="0%"
                         android:textColor="#1E1B4B"
                         android:textSize="9sp"
                         android:textStyle="italic|bold" />
@@ -1499,13 +1517,14 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Lado Derecho: Rutina de Gestión (~40%) -->
+        <!-- Lado Derecho: Rutina de Gestión (oculta momentáneamente para dar ancho completo a Supervisión de Áreas) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="3dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -1525,7 +1544,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="3dp"
-                    android:text="RUTINA DE GESTIÓN (08:00 - 01:30)"
+                    android:text="RUTINA DE GESTIÓN (08:00 - 18:30)"
                     android:textColor="#FFFFFF"
                     android:textSize="6.8sp"
                     android:textStyle="bold" />
@@ -1542,70 +1561,84 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="2dp"
-                    android:text="08:00 – 08:30  Revisión de indicadores y agenda diaria"
+                    android:paddingVertical="1.5dp"
+                    android:text="08:00 – 08:29  Supervisión entrada, agenda y KPIs"
                     android:textColor="#1E293B"
-                    android:textSize="6.2sp" />
+                    android:textSize="6.0sp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="2dp"
-                    android:text="08:30 – 09:30  Reunión de coordinación con áreas"
+                    android:paddingVertical="1.5dp"
+                    android:text="08:30 – 10:29  Reunión jefaturas y supervisión áreas"
                     android:textColor="#1E293B"
-                    android:textSize="6.2sp" />
+                    android:textSize="6.0sp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="2dp"
-                    android:text="09:30 – 10:30  Seguimiento de proyectos y campañas"
+                    android:paddingVertical="1.5dp"
+                    android:text="10:30 – 12:29  Trabajo en campo, proyectos y clientes"
                     android:textColor="#1E293B"
-                    android:textSize="6.2sp" />
+                    android:textSize="6.0sp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="2dp"
-                    android:text="10:30 – 12:00  Revisión de recursos y presupuesto"
+                    android:paddingVertical="1.5dp"
+                    android:text="12:30 – 13:29  Consolidación y reporte ejecutivo"
                     android:textColor="#1E293B"
-                    android:textSize="6.2sp" />
+                    android:textSize="6.0sp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="2dp"
-                    android:text="12:00 – 01:00  Toma de decisiones y ajustes"
+                    android:paddingVertical="1.5dp"
+                    android:text="13:30 – 15:29  Supervisión salida / Break"
                     android:textColor="#1E293B"
-                    android:textSize="6.2sp" />
+                    android:textSize="6.0sp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="2dp"
-                    android:text="01:00 – 01:30  Registro y cierre de avances del día"
+                    android:paddingVertical="1.5dp"
+                    android:text="15:30 – 16:49  Trabajo comercial y seguimiento"
                     android:textColor="#1E293B"
-                    android:textSize="6.2sp" />
+                    android:textSize="6.0sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingVertical="1.5dp"
+                    android:text="17:00 – 18:29  Trabajo en campo · Visita prospectos"
+                    android:textColor="#1E293B"
+                    android:textSize="6.0sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingVertical="1.5dp"
+                    android:text="18:30  Supervisión de salida y cierre"
+                    android:textColor="#1E293B"
+                    android:textSize="6.0sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
     <!-- ========================================================================= -->
-    <!-- BLOQUE 3 Y BLOQUE 4: RESUMEN SEMANAL E INDICADORES CLAVE (KPI)            -->
+    <!-- BLOQUE 3: RESUMEN SEMANAL DE GESTIÓN (ANCHO COMPLETO; BLOQUE 4 OCULTO)    -->
     <!-- ========================================================================= -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:baselineAligned="false"
-        android:orientation="horizontal"
-        android:weightSum="2">
+        android:orientation="horizontal">
 
         <!-- BLOQUE 3: RESUMEN SEMANAL DE GESTIÓN (PROPIA) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -1696,10 +1729,10 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Fila 1: Indicadores prioritarios revisados -->
+                <!-- Fila 1: Actividades de gestión (Bloque 1) -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="19dp"
+                    android:layout_height="22dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -1709,17 +1742,18 @@
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
                         android:paddingStart="3dp"
-                        android:text="Indicadores prioritarios"
+                        android:text="Actividades de gestión"
                         android:textColor="#0F172A"
                         android:textSize="6.2sp" />
 
                     <TextView
+                        android:id="@+id/tvGmB3IndMeta"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="0.85"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="12 – 18"
+                        android:text="≥ 15"
                         android:textColor="#334155"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
@@ -1731,7 +1765,7 @@
                         android:layout_weight="0.75"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="18"
+                        android:text="0"
                         android:textColor="#1E1B4B"
                         android:textSize="7sp"
                         android:textStyle="bold" />
@@ -1743,16 +1777,16 @@
                         android:layout_weight="0.9"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="0%"
                         android:textColor="#1E1B4B"
                         android:textSize="7sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Fila 2: Asuntos prioritarios resueltos -->
+                <!-- Fila 2: Días con gestión registrada -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="19dp"
+                    android:layout_height="22dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -1762,7 +1796,7 @@
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
                         android:paddingStart="3dp"
-                        android:text="Asuntos prioritarios"
+                        android:text="Días con gestión"
                         android:textColor="#0F172A"
                         android:textSize="6.2sp" />
 
@@ -1772,7 +1806,7 @@
                         android:layout_weight="0.85"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="6 – 12"
+                        android:text="6 días"
                         android:textColor="#334155"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
@@ -1784,7 +1818,7 @@
                         android:layout_weight="0.75"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="11"
+                        android:text="0"
                         android:textColor="#1E1B4B"
                         android:textSize="7sp"
                         android:textStyle="bold" />
@@ -1796,16 +1830,16 @@
                         android:layout_weight="0.9"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="0%"
                         android:textColor="#1E1B4B"
                         android:textSize="7sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Fila 3: Seguimiento de áreas -->
+                <!-- Fila 3: Supervisión de áreas (Bloque 2) -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="19dp"
+                    android:layout_height="22dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -1815,7 +1849,7 @@
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center_vertical"
                         android:paddingStart="3dp"
-                        android:text="Seguimiento de áreas"
+                        android:text="Supervisión de áreas"
                         android:textColor="#0F172A"
                         android:textSize="6.2sp" />
 
@@ -1825,7 +1859,7 @@
                         android:layout_weight="0.85"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="≥ 12"
                         android:textColor="#334155"
                         android:textSize="6.5sp"
                         android:textStyle="bold" />
@@ -1837,7 +1871,7 @@
                         android:layout_weight="0.75"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="0"
                         android:textColor="#1E1B4B"
                         android:textSize="7sp"
                         android:textStyle="bold" />
@@ -1849,17 +1883,18 @@
                         android:layout_weight="0.9"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="100%"
+                        android:text="0%"
                         android:textColor="#1E1B4B"
                         android:textSize="7sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Fila 4: Control de recursos -->
+                <!-- Filas estáticas anteriores ocultadas (solo 3 indicadores dinámicos reales) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="19dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
                     <TextView
                         android:layout_width="0dp"
@@ -1908,11 +1943,12 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Fila 5: Cumplimiento del SIGD -->
+                <!-- Fila 5: Cumplimiento del SIGD (oculta) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="19dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
                     <TextView
                         android:layout_width="0dp"
@@ -1994,13 +2030,14 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BLOQUE 4: INDICADORES CLAVE DEL CARGO (KPI) -->
+        <!-- BLOQUE 4: INDICADORES CLAVE DEL CARGO (KPI) (oculto de forma reversible) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="3dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -2405,7 +2442,7 @@
     </LinearLayout>
 
     <!-- ========================================================================= -->
-    <!-- BLOQUES 5, 6, 7: LOGROS, DIFICULTADES Y PLAN DE MEJORA                     -->
+    <!-- BLOQUES 4, 5, 6: LOGROS, DIFICULTADES Y PLAN DE MEJORA                     -->
     <!-- ========================================================================= -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -2414,7 +2451,7 @@
         android:orientation="horizontal"
         android:weightSum="3">
 
-        <!-- BLOQUE 5: LOGROS DE LA SEMANA -->
+        <!-- BLOQUE 4: LOGROS DE LA SEMANA -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -2433,7 +2470,7 @@
                     android:layout_height="18dp"
                     android:background="@drawable/kpi_sheet_badge_section"
                     android:gravity="center"
-                    android:text="5"
+                    android:text="4"
                     android:textColor="#2E2A72"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -2471,12 +2508,12 @@
                 android:layout_marginTop="2dp"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:padding="3dp"
-                android:text="• Cumplimiento del 100% de la gestión.\n• Avance de campañas digitales.\n• Coordinación efectiva entre áreas."
+                android:text=""
                 android:textColor="#1E293B"
                 android:textSize="6.2sp" />
         </LinearLayout>
 
-        <!-- BLOQUE 6: DIFICULTADES / INCIDENCIAS -->
+        <!-- BLOQUE 5: DIFICULTADES / INCIDENCIAS -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -2495,7 +2532,7 @@
                     android:layout_height="18dp"
                     android:background="@drawable/kpi_sheet_badge_section"
                     android:gravity="center"
-                    android:text="6"
+                    android:text="5"
                     android:textColor="#2E2A72"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -2533,12 +2570,12 @@
                 android:layout_marginTop="2dp"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:padding="3dp"
-                android:text="• Menor alcance en leads (miércoles).\n• Ajustes en el presupuesto de pauta."
+                android:text=""
                 android:textColor="#1E293B"
                 android:textSize="6.2sp" />
         </LinearLayout>
 
-        <!-- BLOQUE 7: PLAN DE MEJORA -->
+        <!-- BLOQUE 6: PLAN DE MEJORA -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -2557,7 +2594,7 @@
                     android:layout_height="18dp"
                     android:background="@drawable/kpi_sheet_badge_section"
                     android:gravity="center"
-                    android:text="7"
+                    android:text="6"
                     android:textColor="#2E2A72"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -2595,7 +2632,7 @@
                 android:layout_marginTop="2dp"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:padding="3dp"
-                android:text="• Fortalecer la generación de leads.\n• Optimizar el uso del presupuesto."
+                android:text=""
                 android:textColor="#1E293B"
                 android:textSize="6.2sp" />
         </LinearLayout>

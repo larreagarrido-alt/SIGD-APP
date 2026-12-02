@@ -182,9 +182,9 @@ $st=$admin->prepare("UPDATE `$source`.usuarios SET password=? WHERE id_usuario=1
 // HTTP checks execute the actual front controller and controllers.
 $port=19000+random_int(0,5000); putenv('WSP_CONFIG_PATH='.$path);
 $server=proc_open([PHP_BINARY,'-S','127.0.0.1:'.$port,'-t',dirname(__DIR__).'/public',dirname(__DIR__).'/public/index.php'],[0=>['pipe','r'],1=>['file',$dir.'/http.log','a'],2=>['file',$dir.'/http.log','a']],$pipes);
-function api(string $route,?array $body=null,?string $token=null): array {
+function api(string $route,?array $body=null,?string $token=null,string $deviceUid='synthetic-device'): array {
  global $port;
- $headers="Content-Type: application/json\r\nX-Device-Uid: synthetic-device\r\n".($token ? "Authorization: Bearer $token\r\n" : '');
+ $headers="Content-Type: application/json\r\nX-Device-Uid: $deviceUid\r\n".($token ? "Authorization: Bearer $token\r\n" : '');
  $ctx=stream_context_create(['http'=>['method'=>$body===null?'GET':'POST','header'=>$headers,'content'=>$body===null?'':json_encode((object)$body),'ignore_errors'=>true,'timeout'=>5]]);
  $raw=file_get_contents("http://127.0.0.1:$port/api/v1$route",false,$ctx);
  $value=json_decode($raw,true,512,JSON_THROW_ON_ERROR); return $value;
@@ -250,12 +250,70 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
      return;
  }
  $db->exec("INSERT INTO wp_notificaciones (id_notificacion,id_trabajador,tipo,titulo,mensaje) VALUES (1001,1,'AVISO_GENERAL','Fixture','Own synthetic notice'),(1002,2,'AVISO_GENERAL','Fixture','Other synthetic notice')");
- check(api('/notificaciones',null,$token)['code']===200 && count(api('/notificaciones',null,$token)['data']['notificaciones'])===1,'HTTP notifications are scoped to signed-in worker');
+ $ownNotices=api('/notificaciones',null,$token);
+ check(isset($ownNotices['data']['recordatorios_kpi_verificados'])
+       && is_bool($ownNotices['data']['recordatorios_kpi_verificados']),
+     'notification API reports whether KPI reminders were verified');
+ $phoneUid='11111111-2222-4333-8444-555555555555';
+ check(api('/notificaciones',null,$token,$phoneUid)['data']['push_dispositivo_registrado']===false,
+     'notification API detects an unregistered phone');
+ check(api('/push/token',['token'=>'synthetic_fcm:push-token_123456789='],$token,$phoneUid)['code']===200,
+     'authenticated phone registers an opaque FCM token');
+ check(api('/notificaciones',null,$token,$phoneUid)['data']['push_dispositivo_registrado']===true,
+     'notification API confirms the same phone was registered on server');
+ check($ownNotices['code']===200 && in_array(1001,array_map('intval',array_column($ownNotices['data']['notificaciones'],'id_notificacion')),true)
+     && !in_array(1002,array_map('intval',array_column($ownNotices['data']['notificaciones'],'id_notificacion')),true),
+     'HTTP notifications are scoped to signed-in worker');
  check(api('/notificaciones')['code']===401,'HTTP notifications require session');
  check(api('/notificaciones/1002/lectura',['leida'=>true],$token)['code']===404,'HTTP cannot update another worker notification');
  check(api('/notificaciones/1001/lectura',['leida'=>true],$token)['code']===200,'HTTP own notification read saved');
  check((int)$db->query('SELECT leida FROM wp_notificaciones WHERE id_notificacion=1001')->fetchColumn()===1,'notification read persisted');
  check(api('/notificaciones/marcar-todas',[],$token)['code']===200,'HTTP read-all available for own worker');
+ $scheduledSaturday=(new DateTimeImmutable('today'))->modify('last saturday')->format('Ymd');
+ $teamRef=(int)$scheduledSaturday*10+2;
+ $st=$db->prepare('INSERT INTO wp_notificaciones
+     (id_trabajador,tipo,titulo,mensaje,referencia_tipo,referencia_id)
+     VALUES (1,"KPI_VENCIDO","Synthetic due","Synthetic due","kpi_turno",?)');
+ $st->execute([$teamRef]);
+ $staffDueId=(int)$db->lastInsertId();
+ $adminNoticeToken=api('/auth/login',['username'=>'fixture-admin','password'=>'Synthetic-only-123!'])['data']['auth']['access_token'];
+ $adminInbox=api('/notificaciones',null,$adminNoticeToken);
+ $teamNotice=$db->prepare('SELECT id_notificacion FROM wp_notificaciones
+     WHERE id_trabajador=2 AND tipo="KPI_VENCIDO" AND referencia_tipo="kpi_equipo" AND referencia_id=?');
+ $teamNotice->execute([$teamRef]);
+ $teamNoticeId=(int)$teamNotice->fetchColumn();
+ if ((string)intdiv($teamRef,10) < str_replace('-','',\WebSitePlus\Kpi\KpiOfficialScore::LAUNCH_DATE)) {
+     check($teamNoticeId===0,'prelaunch test shift does not notify the administrator');
+ } else {
+     check($teamNoticeId>0 && in_array($teamNoticeId,
+             array_map('intval',array_column($adminInbox['data']['notificaciones'],'id_notificacion')),true),
+         'admin notification endpoint creates and returns overdue team notice');
+     check(\WebSitePlus\Controllers\NotificationsController::syncTeamKpiDueForAdmins()===[],
+         'administrator due summary is idempotent');
+     $db->exec('DELETE FROM wp_notificaciones WHERE id_trabajador=1 AND referencia_tipo="kpi_turno" AND referencia_id='.$teamRef);
+     \WebSitePlus\Controllers\NotificationsController::syncTeamKpiDueForAdmins();
+     check((string)$db->query('SELECT referencia_tipo FROM wp_notificaciones WHERE id_notificacion='.$teamNoticeId)->fetchColumn()==='kpi_equipo_resuelto',
+         'administrator due summary resolves after staff completion');
+ }
+ $db->exec('DELETE FROM wp_notificaciones WHERE referencia_tipo IN ("kpi_turno","kpi_equipo","kpi_equipo_resuelto")');
+ $launchDay=\WebSitePlus\Kpi\KpiOfficialScore::LAUNCH_DATE;
+ $dayAfterLaunch=(new DateTimeImmutable($launchDay))->modify('+1 day')->format('Y-m-d');
+ $dueCalendar=['dias'=>[['fecha'=>$launchDay,'manana'=>true,'tarde'=>true,'permiso_aprobado'=>false]]];
+ check(count(\WebSitePlus\Controllers\NotificationsController::plannedKpiDue($dueCalendar,[], $launchDay,11))===0,
+     'KPI reminder waits until a shift is approaching');
+ check(count(\WebSitePlus\Controllers\NotificationsController::plannedKpiDue($dueCalendar,[], $launchDay,12))===1,
+     'KPI morning reminder follows approved labor shift');
+ check(count(\WebSitePlus\Controllers\NotificationsController::plannedKpiDue($dueCalendar,[], $launchDay,20))===2
+       && count(array_filter(\WebSitePlus\Controllers\NotificationsController::plannedKpiDue($dueCalendar,[], $launchDay,20),
+           fn($notice)=>$notice['tipo']==='KPI_VENCIDO'))===2,
+     'KPI pending shifts become overdue at same-day close');
+ check(count(\WebSitePlus\Controllers\NotificationsController::plannedKpiDue($dueCalendar,[$launchDay.':MANANA'=>true], $launchDay,18))===1,
+     'submitted shift never remains due');
+ check(count(\WebSitePlus\Controllers\NotificationsController::plannedKpiDue($dueCalendar,[], $dayAfterLaunch,9))===2,
+     'previous unsubmitted labor shifts are overdue');
+ $dueCalendar['dias'][0]['permiso_aprobado']=true;
+ check(count(\WebSitePlus\Controllers\NotificationsController::plannedKpiDue($dueCalendar,[], $dayAfterLaunch,9))===0,
+     'approved leave suppresses KPI reminders');
  $db->exec("INSERT INTO wp_bienestar_tests (id_test,codigo,titulo,descripcion,tipo,periodicidad) VALUES (101,'SYNTHETIC','Synthetic wellness','Isolated fixture','GENERAL','MENSUAL')");
  $db->exec("INSERT INTO wp_bienestar_preguntas (id_pregunta,id_test,orden,enunciado,tipo_respuesta) VALUES (101,101,1,'Synthetic scale','ESCALA_1_5'),(102,101,2,'Synthetic yes or no','SI_NO')");
  check(api('/bienestar/tests')['code']===401,'HTTP wellness catalog requires session');
@@ -306,6 +364,51 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  check(count(api('/bienestar/mis-respuestas',null,$wellnessOther)['data']['evaluaciones'])===0,'Dani answers remain private from another worker');
  check(api('/bienestar/admin/resumen?mes='.date('Y-m'),null,$token)['code']===403,'worker cannot read organizational wellness');
  check(api('/bienestar/admin/resumen?mes='.date('Y-m'),null,$wellnessOther)['code']===200,'authorized admin sees organizational wellness');
+ check(api('/bienestar/admin/participacion?tipo=SEMANAL&periodo='.date('o-\\WW'),null,$token)['code']===403,
+     'worker cannot read aggregate weekly participation');
+ $weeklyAdmin=api('/bienestar/admin/participacion?tipo=SEMANAL&periodo='.date('o-\\WW'),null,$wellnessOther);
+ check($weeklyAdmin['code']===200 && $weeklyAdmin['data']['evaluaciones_completadas']===null
+     && $weeklyAdmin['data']['minimo_anonimato']===5,
+     'weekly dashboard uses its own questionnaire and suppresses small groups');
+ $monthlyAdmin=api('/bienestar/admin/participacion?tipo=MENSUAL&periodo='.date('Y-m'),null,$wellnessOther);
+ check($monthlyAdmin['code']===200 && $monthlyAdmin['data']['tipo']==='MENSUAL'
+     && $monthlyAdmin['data']['evaluaciones_completadas']===null,
+     'monthly dashboard remains separate from Ryff and protects small groups');
+ check(count($weeklyAdmin['data']['tendencia_participacion']??[])===6
+     && count($monthlyAdmin['data']['tendencia_participacion']??[])===6
+     && preg_match('/-W\\d{2}$/D',$weeklyAdmin['data']['tendencia_participacion'][5]['periodo'])===1
+     && preg_match('/^\\d{4}-\\d{2}$/D',$monthlyAdmin['data']['tendencia_participacion'][5]['periodo'])===1
+     && ($weeklyAdmin['data']['resultados_preguntas']??[])===[]
+     && ($monthlyAdmin['data']['resultados_preguntas']??[])===[],
+     'weekly and monthly trends stay separate and suppress private answers for small groups');
+ $privateTestId=(int)$daniTests['DANI_MENSUAL']['id_test'];
+ $privateQuestion=$daniTests['DANI_MENSUAL']['preguntas'][0];
+ $optionA=(int)$privateQuestion['opciones'][0]['id_opcion'];
+ $optionB=(int)$privateQuestion['opciones'][1]['id_opcion'];
+ $syntheticWorkers=[];
+ $addEval=$db->prepare('INSERT INTO wp_bienestar_evaluaciones
+     (id_test,id_trabajador,periodo_clave,estado) VALUES (?, ?, "2026-12", "COMPLETADA")');
+ $addAnswer=$db->prepare('INSERT INTO wp_bienestar_respuestas
+     (id_evaluacion_bienestar,id_pregunta,id_opcion_seleccionada) VALUES (?, ?, ?)');
+ for($i=0;$i<10;$i++) {
+     $syntheticWorkers[]=100+$i;
+     $addEval->execute([$privateTestId,100+$i]);
+     $addAnswer->execute([(int)$db->lastInsertId(),(int)$privateQuestion['id_pregunta'],$i<6?$optionA:$optionB]);
+ }
+ $resultMethod=(new ReflectionClass(\WebSitePlus\Controllers\WellnessAdminController::class))
+     ->getMethod('regularResults');
+ check($resultMethod->invoke(null,$db,$privateTestId,'2026-12',$syntheticWorkers,10)===[],
+     'aggregate wellness results suppress a four-person answer cell');
+ $st=$db->prepare('UPDATE wp_bienestar_respuestas r
+     JOIN wp_bienestar_evaluaciones e ON e.id_evaluacion_bienestar=r.id_evaluacion_bienestar
+     SET r.id_opcion_seleccionada=? WHERE e.id_test=? AND e.periodo_clave="2026-12"
+         AND e.id_trabajador BETWEEN 100 AND 109');
+ $st->execute([$optionA,$privateTestId]);
+ $safeResults=$resultMethod->invoke(null,$db,$privateTestId,'2026-12',$syntheticWorkers,10);
+ check(count($safeResults)===1 && $safeResults[0]['opciones'][0]['cantidad']===10,
+     'aggregate wellness results use stored question wording and real option counts');
+ $db->exec('DELETE FROM wp_bienestar_evaluaciones WHERE id_test='.$privateTestId
+     .' AND periodo_clave="2026-12" AND id_trabajador BETWEEN 100 AND 109');
  $planBase=['nombre'=>'Laboratory wellbeing activity','objetivo'=>'Synthetic objective',
      'dimension'=>'COMUNICACION','responsable'=>'Laboratory team',
      'fecha_programada'=>date('Y-m-d'),'hora_inicio'=>'08:00','hora_fin'=>'09:00',
@@ -323,6 +426,28 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
      'administrator can publish for one worker');
  check(count(api('/bienestar/actividades',null,$token)['data']['actividades'])===1,
      'target worker sees the published activity');
+ $eventNotices=$db->query('SELECT id_trabajador FROM wp_notificaciones
+     WHERE referencia_tipo="bienestar_plan" AND referencia_id='.$planId)->fetchAll(PDO::FETCH_COLUMN);
+ check($eventNotices===[1] || $eventNotices===['1'],
+     'published wellbeing activity notifies only the targeted worker');
+ check(apiMethod('PUT','/bienestar/admin/planes/'.$planId,
+     $planBase+['estado_publicacion'=>'PUBLICADA','visibilidad'=>'COLABORADORES',
+         'trabajadores_ids'=>[1]],$wellnessOther)['code']===200,
+     'resaving a published event is permitted');
+ check((int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="bienestar_plan" AND referencia_id='.$planId)->fetchColumn()===1,
+     'resaving an unchanged event does not duplicate its notice');
+ $movedPlan=$planBase;
+ $movedPlan['fecha_programada']=date('Y-m-d',time()+86400);
+ check(apiMethod('PUT','/bienestar/admin/planes/'.$planId,
+     $movedPlan+['estado_publicacion'=>'PUBLICADA','visibilidad'=>'COLABORADORES',
+         'trabajadores_ids'=>[1]],$wellnessOther)['code']===200,
+     'published event date can be changed');
+ check((int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="bienestar_plan" AND referencia_id='.$planId)->fetchColumn()===2,
+     'moving a published event sends one distinct update');
+ check(apiMethod('PUT','/bienestar/admin/planes/'.$planId,$movedPlan,$wellnessOther)['code']===200,
+     'event can return to a private draft');
+ check((int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="bienestar_plan" AND referencia_id='.$planId)->fetchColumn()===0,
+     'private draft removes prior event notices');
  check(count(api('/bienestar/actividades',null,$wellnessOther)['data']['actividades'])===0,
      'administrator own account does not impersonate a worker');
  check(apiMethod('PUT','/bienestar/admin/planes/'.$planId,
@@ -424,7 +549,8 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  $admin->exec("UPDATE `$source`.trabajadores SET id_cargo=1 WHERE id_trabajador IN (1,2)");
  check(api('/premios/admin',null,$token)['code']===403,'worker cannot administer prize publications');
  $prizeDraft=['titulo'=>'Synthetic recognition','descripcion'=>'Synthetic institutional recognition',
-     'inicio_en'=>'2026-01-01 00:00:00','fin_en'=>'2030-01-01 23:59:59','estado_publicacion'=>'BORRADOR'];
+     'inicio_en'=>'2026-01-01 00:00:00','fin_en'=>'2030-01-01 23:59:59',
+     'estado_publicacion'=>'BORRADOR','modalidad_obtencion'=>'RECONOCIMIENTO_DIRECTO'];
  $created=api('/premios/admin',$prizeDraft,$wellnessOther);
  check($created['code']===200 && (int)$created['data']['id_premio']>0,'admin creates prize draft without points');
  $prizeId=(int)$created['data']['id_premio'];
@@ -438,6 +564,8 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
        'admin uploads validated PNG outside public directory');
  check(apiMethod('PUT','/premios/admin/'.$prizeId,array_replace($prizeDraft,['estado_publicacion'=>'PUBLICADO']),$wellnessOther)['code']===200,
        'admin publishes imaged prize');
+ check((int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="premio" AND referencia_id='.$prizeId)->fetchColumn()===1,
+       'published prize notifies eligible worker once');
  check(count(api('/premios',null,$token)['data']['premios'])===1,'worker sees published prize independently of KPI points');
  $imageContext=stream_context_create(['http'=>['header'=>"Authorization: Bearer $token\r\n",'ignore_errors'=>true]]);
  $served=file_get_contents("http://127.0.0.1:$port/api/v1/premios/$prizeId/imagen",false,$imageContext);
@@ -460,6 +588,33 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  check(apiMethod('PUT','/premios/admin/'.$prizeId,array_replace($prizeDraft,
        ['estado_publicacion'=>'PUBLICADO']),$wellnessOther)['code']===200
        && count(api('/premios',null,$token)['data']['premios'])===1,'reactivation restores valid prize');
+ check((int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="premio" AND referencia_id='.$prizeId)->fetchColumn()===1,
+       'reactivation does not duplicate prize notice');
+ $targeted=array_replace($prizeDraft,['estado_publicacion'=>'PUBLICADO','destino_tipo'=>'CARGOS','destinatarios'=>[1]]);
+ $targetSave=apiMethod('PUT','/premios/admin/'.$prizeId,$targeted,$wellnessOther);
+ check($targetSave['code']===200,
+       'admin can set a cargo recipient');
+ check(count(api('/premios',null,$token)['data']['premios'])===1,'cargo recipient sees targeted prize');
+ check(apiMethod('PUT','/premios/admin/'.$prizeId,array_replace($targeted,['destinatarios'=>[99999]]),$wellnessOther)['code']===422,
+       'unknown cargo recipient is rejected');
+ check(apiMethod('PUT','/premios/admin/'.$prizeId,array_replace($targeted,
+       ['destino_tipo'=>'AGENCIAS','destinatarios'=>[2]]),$wellnessOther)['code']===200
+       && count(api('/premios',null,$token)['data']['premios'])===0,
+       'prize for another agency is hidden by server');
+ $hiddenNotice=api('/notificaciones',null,$token);
+ check($hiddenNotice['code']===200 && !in_array($prizeId,
+       array_map('intval',array_column($hiddenNotice['data']['notificaciones'],'referencia_id')),true),
+       'scope change hides stale prize notice without requiring DELETE privilege');
+ check(api('/premios/'.$prizeId,null,$token)['code']===404,'targeted prize detail cannot be read directly');
+ $hiddenImage=file_get_contents("http://127.0.0.1:$port/api/v1/premios/$prizeId/imagen",false,$imageContext);
+ check(str_contains($http_response_header[0],'404'),'targeted prize image cannot be read directly');
+ check(apiMethod('PUT','/premios/admin/'.$prizeId,array_replace($targeted,
+       ['destino_tipo'=>'PERSONAS','destinatarios'=>[1]]),$wellnessOther)['code']===200
+       && count(api('/premios',null,$token)['data']['premios'])===1,
+       'personal prize reaches selected worker');
+ check(apiMethod('PUT','/premios/admin/'.$prizeId,array_replace($targeted,
+       ['destino_tipo'=>'GENERAL','destinatarios'=>[]]),$wellnessOther)['code']===200,
+       'general prize scope can be restored');
  check((int)$db->query('SELECT COUNT(*) FROM wp_puntos_ledger')->fetchColumn()===0,'prize publication never awards points');
  $db->exec('UPDATE wp_premios SET inicio_en=DATE_ADD(NOW(),INTERVAL 1 DAY) WHERE id_premio='.$prizeId);
  check(count(api('/premios',null,$token)['data']['premios'])===0,'scheduled prize remains hidden by server clock');
@@ -467,6 +622,19 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  check(count(api('/premios',null,$token)['data']['premios'])===0,'expired prize disappears automatically');
  $db->exec('UPDATE wp_premios SET fin_en=DATE_ADD(NOW(),INTERVAL 1 DAY) WHERE id_premio='.$prizeId);
  check(count(api('/premios',null,$token)['data']['premios'])===1,'renewed prize returns to worker catalog');
+ $db->exec('DELETE FROM wp_notificaciones WHERE referencia_tipo="premio" AND referencia_id='.$prizeId);
+ check(api('/notificaciones',null,$token)['code']===200
+       && (int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="premio" AND referencia_id='.$prizeId)->fetchColumn()===1,
+       'due prize notice is generated when worker checks inbox without a hosting cron');
+ check(api('/notificaciones',null,$token)['code']===200
+       && (int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="premio" AND referencia_id='.$prizeId)->fetchColumn()===1,
+       'inbox polling does not duplicate scheduled prize notice');
+ check(api('/notificaciones',null,$wellnessOther)['code']===200,
+       'administrator inbox loads without a DELETE privilege for prize notices');
+ \WebSitePlus\Controllers\PremiosPublicacionesController::dispatchScheduled();
+ \WebSitePlus\Controllers\PremiosPublicacionesController::dispatchScheduled();
+ check((int)$db->query('SELECT COUNT(*) FROM wp_notificaciones WHERE referencia_tipo="premio" AND referencia_id='.$prizeId)->fetchColumn()===1,
+       'scheduled prize dispatcher inserts one due notice');
  check(apiMethod('DELETE','/premios/admin/'.$prizeId,null,$wellnessOther)['code']===200,'admin soft deletes prize');
  check(count(api('/premios',null,$token)['data']['premios'])===0,'deleted prize stays hidden');
  check((int)$db->query('SELECT COUNT(*) FROM wp_premios WHERE id_premio='.$prizeId)->fetchColumn()===1,
@@ -602,14 +770,37 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  $db->exec("DELETE FROM wp_sesiones WHERE id_acceso_android IN ($securityAccess,$secondAccess)");
  $db->exec('DELETE FROM wp_accesos_android WHERE id_usuario=2');
  check(api('/dashboard/resumen',null,$adminToken)['code']===200,'HTTP admin dashboard available');
+ $scheduledDashboard=api('/dashboard/resumen',null,$adminToken);
+ check($scheduledDashboard['code']===200
+       && isset($scheduledDashboard['data']['entregas_kpi']['pendientes'])
+       && isset($scheduledDashboard['data']['entregas_kpi']['vencidas'])
+       && is_array($scheduledDashboard['data']['entregas_kpi']['abiertas']),
+       'admin dashboard derives expected submissions from an approved cargo mapping');
+ if (date('Y-m-d') < \WebSitePlus\Kpi\KpiOfficialScore::LAUNCH_DATE) {
+     check((int)$scheduledDashboard['data']['entregas_kpi']['vencidas']===0
+           && count(array_filter($scheduledDashboard['data']['entregas_kpi']['abiertas'],
+               static fn(array $row): bool => $row['fecha_limite'] < \WebSitePlus\Kpi\KpiOfficialScore::LAUNCH_DATE))===0,
+           'admin KPI dashboard starts with no prelaunch debt');
+ }
+ $launchCoverage=['turnos_programados'=>2,'turnos_exigibles'=>2,'dias'=>[
+     ['fecha'=>'2026-11-27','turnos_exigibles'=>1,'manana'=>true],
+     ['fecha'=>'2026-11-28','turnos_exigibles'=>1,'manana'=>true]]];
+ check(\WebSitePlus\Kpi\KpiOfficialScore::percentage('GERENCIA',
+     ['days'=>[['date'=>'2026-11-28','isRegistered'=>true,'trackingPerformed'=>'Revisión']]],
+     '2026-11-28',$launchCoverage,[6])===100.0,
+     'Saturday launch score excludes prior weekdays from the official weekly goal');
  $emptyDashboard=api('/dashboard/resumen?periodo=2099-W52',null,$adminToken);
  check($emptyDashboard['code']===200
        && isset($emptyDashboard['data']['kpi']['kpis_vencidos'])
        && (int)$emptyDashboard['data']['kpi']['kpis_vencidos']===0
        && isset($emptyDashboard['data']['kpi']['kpis_pendientes'])
        && (int)$emptyDashboard['data']['kpi']['kpis_pendientes']===0
+       && (int)$emptyDashboard['data']['formularios_recibidos_semana']===0
+       && count($emptyDashboard['data']['formularios_recibidos_por_dia'])===7
        && isset($emptyDashboard['data']['actividades']['actividades_pendientes_revision']),
        'empty dashboard KPI period returns numeric zero counts for notices');
+ check(api('/dashboard/resumen?periodo=2026-W99',null,$adminToken)['code']===422,
+       'dashboard rejects an invalid ISO week');
  check(api('/personal',null,$adminToken)['code']===200,'HTTP admin personnel list available');
  $personalDetail=api('/personal/1',null,$adminToken);
  check($personalDetail['code']===200 && isset($personalDetail['data']['kpi_resumen'])
@@ -649,6 +840,13 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
      VALUES (1,1,1,"GERENCIA","synthetic-reviewed-report",1,?,?,"2026-08-15 12:00:00")');
  $st->execute([$syntheticPayload,hash('sha256',$syntheticPayload)]);
  $report=(int)$db->lastInsertId();
+ $db->prepare('UPDATE wp_kpi_formularios_detalle SET actualizado_en="2026-08-15 12:00:00"
+     WHERE id_detalle=?')->execute([$report]);
+ $weeklyReceipts=api('/dashboard/resumen?periodo=2026-W33',null,$adminToken);
+ check($weeklyReceipts['code']===200
+       && (int)$weeklyReceipts['data']['formularios_recibidos_semana']>=1
+       && (int)$weeklyReceipts['data']['formularios_recibidos_por_dia'][5]>=1,
+       'dashboard groups a real received form under its Saturday in the selected ISO week');
  $received=api('/kpi/oficial/reportes',null,$adminToken);
  check($received['code']===200 && count(array_filter($received['data']['reportes']??[],
      static fn(array $item): bool => (int)($item['id_detalle']??0)===$report))===1,
@@ -757,14 +955,19 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  $db->exec('DELETE FROM wp_kpi_asignaciones WHERE id_kpi='.$salesKpi);
  $db->exec('DELETE FROM wp_kpi_definiciones WHERE id_kpi='.$salesKpi);
  $db->exec('DELETE FROM wp_kpi_formularios_detalle WHERE id_detalle IN ('.implode(',',$salesIds).')');
- $admin->exec("UPDATE `$source`.trabajadores SET id_cargo=1 WHERE id_trabajador=1");
- $db->exec("INSERT INTO wp_premios (id_premio,titulo,descripcion,puntos_requeridos,stock_disponible) VALUES (1000,'Fixture','Fixture',25,3)");
+ $admin->exec("UPDATE `$source`.trabajadores SET id_cargo=5 WHERE id_trabajador=1");
+ // Un catálogo histórico por canje no debe descontar puntos ni crear ganadores nuevos.
+ $db->exec("INSERT INTO wp_premios (id_premio,titulo,descripcion,puntos_requeridos,stock_disponible) VALUES (1000,'Fixture','Fixture',20,3)");
  check(api('/premios',null,$token)['code']===200,'HTTP reward catalog available');
  $redeem=['id_premio'=>1000,'solicitud_id'=>'synthetic-request-0001'];
- check(api('/premios/canjear',$redeem,$token)['code']===200 && api('/premios/canjear',$redeem,$token)['code']===200,'redemption retry accepted idempotently');
- check((int)$db->query('SELECT COUNT(*) FROM wp_canjes')->fetchColumn()===1,'one redemption per request');
+ $firstRedemption=api('/premios/canjear',$redeem,$token);
+ $secondRedemption=api('/premios/canjear',$redeem,$token);
+ check($firstRedemption['code']===410 && $secondRedemption['code']===410,
+     'legacy redemption disabled consistently (HTTP '.$firstRedemption['code'].'/'.$secondRedemption['code']
+     .'; '.($firstRedemption['message']??'').'; '.($secondRedemption['message']??'').')');
+ check((int)$db->query('SELECT COUNT(*) FROM wp_canjes')->fetchColumn()===0,'legacy redemption never spends points');
  check(api('/premios/mis-puntos',null,$token)['code']===200,'HTTP own points available');
- check(api('/premios/canjear',array_replace($redeem,['solicitud_id'=>'synthetic-request-0002']),$token)['code']===400,'insufficient balance rejected');
+ check(api('/premios/canjear',array_replace($redeem,['solicitud_id'=>'synthetic-request-0002']),$token)['code']===410,'new redemption request disabled');
  $admin->exec("INSERT INTO `$source`.permisos_laborales (id_permiso_laboral,id_trabajador,tipo_permiso,fecha_inicio,fecha_fin,estado) VALUES (1,1,'Vacaciones','2026-10-19','2026-10-25','Aprobado')");
  check(api('/kpi/mis-kpis',null,$token)['code']===200,'KPI leave synchronization');
  check($db->query('SELECT estado FROM wp_kpi_evaluaciones WHERE id_evaluacion=3')->fetchColumn()==='No exigible','approved leave excludes KPI noncompliance');
@@ -784,9 +987,14 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  $st=$admin->prepare("INSERT INTO `$source`.consumos_extras (id_trabajador,tipo_consumo,fecha_permiso,detalles) VALUES (1,'Permiso',?,'15:30 a 18:30')");
  $st->execute([$monday->modify('+1 day')->format('Y-m-d')]);
  $calendar=api('/kpi/formularios/permitidos',null,$token);
- $tuesday=$calendar['data']['calendario_laboral']['dias'][1]??[];
+ $tuesday=\WebSitePlus\Auth\KpiLaborCalendar::currentWeek(1)['dias'][1]??[];
  check($calendar['code']===200 && ($tuesday['manana']??false)===true && ($tuesday['tarde']??true)===false,
        'approved overtime compensation excuses only the afternoon shift');
+ if ($weekStart < \WebSitePlus\Kpi\KpiOfficialScore::LAUNCH_DATE) {
+     $launchTuesday=$calendar['data']['calendario_laboral']['dias'][1]??[];
+     check(($launchTuesday['manana']??true)===false && ($launchTuesday['tarde']??true)===false,
+           'worker KPI obligations do not precede the approved launch date');
+ }
  $admin->exec("DELETE FROM `$source`.consumos_extras WHERE id_trabajador=1");
  $previousMonday=$monday->modify('-7 days')->format('Y-m-d');
  $previousTuesday=$monday->modify('-6 days')->format('Y-m-d');
@@ -808,13 +1016,14 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
     (50,'Lunes','08:00','13:30','13:30','15:30',1),
     (50,'Martes','15:30','18:30','13:30','15:30',1)");
  $practiceCalendar=api('/kpi/formularios/permitidos',null,$token);
- check(($practiceCalendar['data']['calendario_laboral']['dias'][0]['turnos_exigibles']??0)===2,
+ check($practiceCalendar['code']===200
+       && (\WebSitePlus\Auth\KpiLaborCalendar::currentWeek(1)['dias'][0]['turnos_exigibles']??0)===2,
        'practitioner uses current practice schedule before conversion');
  $admin->exec("UPDATE `$source`.trabajadores SET tipo='Colaborador',id_cargo=4 WHERE id_trabajador=1");
  $st=$admin->prepare("INSERT INTO `$source`.tipo_vigencias (id_trabajador,vigente_desde,tipo,id_cargo,origen) VALUES (1,?,'Colaborador',4,'EDICION_ADMIN') ON DUPLICATE KEY UPDATE tipo=VALUES(tipo),id_cargo=VALUES(id_cargo),origen=VALUES(origen)");
  $st->execute([$weekStart]);
  $converted=api('/kpi/formularios/permitidos',null,$token);
- $convertedDays=$converted['data']['calendario_laboral']['dias']??[];
+ $convertedDays=\WebSitePlus\Auth\KpiLaborCalendar::currentWeek(1)['dias'];
  check($converted['code']===200 && ($converted['data']['tipo_trabajador']??null)==='Colaborador'
        && ($converted['data']['id_cargo']??0)===4
        && ($converted['data']['cargo_nombre']??null)==='Programador Web'
@@ -832,8 +1041,9 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
        'dates before the first recorded labor type cannot be treated as verified');
  $admin->exec("UPDATE `$source`.horarios_trabajadores SET dias_asistencia='Lunes' WHERE id_horario_trabajador=50");
  $restricted=api('/kpi/formularios/permitidos',null,$token);
- check(($restricted['data']['calendario_laboral']['dias'][0]['turnos_exigibles']??0)===1
-       && ($restricted['data']['calendario_laboral']['dias'][1]['turnos_exigibles']??-1)===0,
+ $restrictedDays=\WebSitePlus\Auth\KpiLaborCalendar::currentWeek(1)['dias'];
+ check($restricted['code']===200 && ($restrictedDays[0]['turnos_exigibles']??0)===1
+       && ($restrictedDays[1]['turnos_exigibles']??-1)===0,
        'collaborator schedule respects dias_asistencia override from Asistencias');
  $admin->exec("UPDATE `$source`.trabajadores SET tipo='Practicante',id_cargo=1 WHERE id_trabajador=1");
  $st=$admin->prepare("UPDATE `$source`.tipo_vigencias SET tipo='Practicante',id_cargo=1 WHERE id_trabajador=1 AND vigente_desde=?");
@@ -841,11 +1051,12 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  $returned=api('/kpi/formularios/permitidos',null,$token);
  check($returned['code']===200 && ($returned['data']['tipo_trabajador']??null)==='Practicante'
        && ($returned['data']['id_cargo']??0)===1
-       && ($returned['data']['calendario_laboral']['dias'][0]['turnos_exigibles']??0)===2,
+       && (\WebSitePlus\Auth\KpiLaborCalendar::currentWeek(1)['dias'][0]['turnos_exigibles']??0)===2,
        'return to practitioner reads current practice schedule rather than stale collaborator season');
  $admin->exec("DELETE FROM `$source`.horario_practicantes WHERE id_trabajador=1 AND dia='Lunes'");
  $missingPractice=api('/kpi/formularios/permitidos',null,$token);
- check(($missingPractice['data']['calendario_laboral']['dias'][0]['turnos_exigibles']??-1)===0,
+ check($missingPractice['code']===200
+       && (\WebSitePlus\Auth\KpiLaborCalendar::currentWeek(1)['dias'][0]['turnos_exigibles']??-1)===0,
        'missing practitioner weekday never borrows old collaborator season');
  $schedule->execute([1,'Lunes']);
  $admin->exec("DELETE FROM `$source`.horarios_trabajadores WHERE id_trabajador=1 AND id_temporada=50");

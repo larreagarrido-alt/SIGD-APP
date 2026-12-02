@@ -65,6 +65,17 @@ public class KpiJuniorDayRecord implements Serializable {
         this.supervisorObservation = "";
     }
 
+    // Metas personalizadas opcionales desde el Editor Maestro de KPIs (0 = usar valor por defecto)
+    private int customTargetPosts = 0;
+    private int customTargetVideos = 0;
+    private int customTargetTotal = 0;
+
+    public void setCustomEditorTargets(int total, int posts, int videos) {
+        this.customTargetTotal = Math.max(0, total);
+        this.customTargetPosts = Math.max(0, posts);
+        this.customTargetVideos = Math.max(0, videos);
+    }
+
     /**
      * Recalcula automáticamente todas las métricas de producción y notas
      * en función de las actividades actuales y la meta seleccionada.
@@ -99,50 +110,41 @@ public class KpiJuniorDayRecord implements Serializable {
         this.pendingPieces = pending;
         this.totalCorrections = corrections;
 
-        int target = (goal != null) ? goal.getTargetTotalPieces() : 4;
+        int defaultTarget = (goal != null) ? goal.getTargetTotalPieces() : 4;
+        int target = (customTargetTotal > 0) ? customTargetTotal : defaultTarget;
         this.targetPieces = target;
         this.distributePieces = Math.max(0, target - totalPieces);
 
-        if (target > 0) {
-            this.goalCompliancePercentage = (int) Math.round(((double) deliveredPieces / (double) target) * 100.0);
+        // Cumplimiento 100% basado en la meta diaria del practicante (tope estricto 100%)
+        int deliveredPosts = 0;
+        int deliveredVideos = 0;
+        for (KpiJuniorActivity act : activities) {
+            if (act.getStatus() == KpiJuniorActivity.Status.ENTREGADO) {
+                if (act.getType() == KpiJuniorActivity.Type.POST) deliveredPosts++;
+                else if (act.getType() == KpiJuniorActivity.Type.VIDEO) deliveredVideos++;
+            }
+        }
+
+        int pct;
+        if (goal == KpiJuniorProductionGoal.PRODUCCION_MIXTA) {
+            int pGoal = customTargetPosts > 0 ? customTargetPosts : 2;
+            int vGoal = customTargetVideos > 0 ? customTargetVideos : 1;
+            float postPct = Math.min(100f, (deliveredPosts * 100f) / Math.max(1, pGoal));
+            float videoPct = Math.min(100f, (deliveredVideos * 100f) / Math.max(1, vGoal));
+            pct = Math.round((postPct + videoPct) / 2f);
+        } else if (goal == KpiJuniorProductionGoal.PRODUCCION_AUDIOVISUAL) {
+            int vGoal = customTargetVideos > 0 ? customTargetVideos : Math.max(1, target);
+            pct = Math.min(100, Math.round((deliveredVideos * 100f) / Math.max(1, vGoal)));
+        } else if (target > 0) {
+            pct = Math.min(100, Math.round((deliveredPieces * 100f) / target));
         } else {
-            this.goalCompliancePercentage = 0;
+            pct = 0;
         }
+        this.goalCompliancePercentage = Math.min(100, Math.max(0, pct));
 
-        // Cálculo automático de los 6 criterios de evaluación rápida en función de las actividades registradas
-        this.evalGoalMet = (target > 0 && deliveredPieces >= target);
-        this.evalDeliveredOnTime = (deliveredPieces > 0 && pendingPieces == 0);
-        if (goal == KpiJuniorProductionGoal.PRODUCCION_AUDIOVISUAL) {
-            this.evalBriefingMet = (videosCompleted > 0);
-        } else if (goal == KpiJuniorProductionGoal.DISENO_GRAFICO) {
-            this.evalBriefingMet = (postsCompleted > 0);
-        } else {
-            this.evalBriefingMet = (postsCompleted > 0 || videosCompleted > 0);
-        }
-        this.evalQualityAdequate = (deliveredPieces > 0 && corrections <= 2);
-        this.evalFilesOrganized = (deliveredPieces > 0);
-        this.evalCommunication = !hasIncident;
-
-        // Calificación sobre 100 y 20
-        // Ponderación base: cumplimiento de meta (hasta 80 pts) + evaluación rápida (hasta 20 pts)
-        int evalCount = 0;
-        if (Boolean.TRUE.equals(evalGoalMet)) evalCount++;
-        if (Boolean.TRUE.equals(evalDeliveredOnTime)) evalCount++;
-        if (Boolean.TRUE.equals(evalBriefingMet)) evalCount++;
-        if (Boolean.TRUE.equals(evalQualityAdequate)) evalCount++;
-        if (Boolean.TRUE.equals(evalFilesOrganized)) evalCount++;
-        if (Boolean.TRUE.equals(evalCommunication)) evalCount++;
-
-        double evalRatio = evalCount / 6.0;
-        double complianceRatio = Math.min(1.0, (double) goalCompliancePercentage / 100.0);
-
-        int score = (int) Math.round((complianceRatio * 75.0) + (evalRatio * 25.0));
-        // Penalización ligera por correcciones excesivas
-        if (corrections > 3) {
-            score = Math.max(0, score - (corrections - 3) * 2);
-        }
-        this.totalScore = Math.min(100, Math.max(0, score));
-        this.finalGrade = Math.round((totalScore / 5.0) * 10.0) / 10.0;
+        // Sin Evaluación Rápida: puntaje y nota dependen directamente del cumplimiento de la meta diaria
+        this.totalScore = this.goalCompliancePercentage;
+        this.finalGrade = totalScore >= 90 ? 20.0 : (totalScore >= 80 ? 17.0 : (totalScore >= 60 ? 14.0 : (totalScore >= 40 ? 12.0 : (totalScore > 0 ? 10.0 : 0.0))));
 
         // Determinar nivel de productividad según los 5 rangos oficiales SIGD
         if (totalScore >= 90) {

@@ -23,6 +23,8 @@ respaldos/
 # Configuracion real del backend (credenciales MariaDB, secretos).
 backend/config/config.php
 backend/config/*.local.php
+backend/config/firebase-service-account.json
+app/google-services.json
 .env
 .env.*
 # Archivos generados en tiempo de ejecucion.
@@ -102,3 +104,6 @@ app/src/androidTest/assets/private_face/
 __pycache__/
 *.pyc
 /database/migrations.zip
+
+# Referencias locales de integración; no publicar ZIPs ni documentos externos.
+/_referencias/

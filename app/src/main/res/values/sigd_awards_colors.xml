@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tokens SIGD Premiación, Podio, Ganadores y Entregas (Modo Claro) -->
+    <color name="sigd_award_bg">#F8F5FC</color>
+    <color name="sigd_award_card">#FFFFFF</color>
+    <color name="sigd_award_surface">#F1EAF8</color>
+    <color name="sigd_award_border">#E4D7EE</color>
+    <color name="sigd_award_border_strong">#B589F7</color>
+
+    <color name="sigd_award_text_primary">#241532</color>
+    <color name="sigd_award_text_secondary">#665575</color>
+    <color name="sigd_award_text_muted">#7E6B92</color>
+
+    <color name="sigd_award_violet">#8428D8</color>
+    <color name="sigd_award_lavender">#6B21A8</color>
+    <color name="sigd_award_lavender_bg">#1F8428D8</color>
+
+    <color name="sigd_award_gold">#B45309</color>
+    <color name="sigd_award_gold_bright">#D97706</color>
+    <color name="sigd_award_gold_bg">#22F59E0B</color>
+    <color name="sigd_award_gold_stroke">#D97706</color>
+
+    <color name="sigd_award_silver">#475569</color>
+    <color name="sigd_award_silver_bg">#1E64748B</color>
+    <color name="sigd_award_silver_stroke">#94A3B8</color>
+
+    <color name="sigd_award_bronze">#9A3412</color>
+    <color name="sigd_award_bronze_bg">#1EC2410C</color>
+    <color name="sigd_award_bronze_stroke">#C2410C</color>
+
+    <color name="sigd_award_orange">#C2410C</color>
+    <color name="sigd_award_orange_bg">#22EA580C</color>
+
+    <color name="sigd_award_mint">#059669</color>
+    <color name="sigd_award_mint_bg">#1F059669</color>
+
+    <color name="sigd_award_coral">#BE123C</color>
+    <color name="sigd_award_coral_bg">#1FE11D48</color>
+
+    <color name="sigd_award_teal">#0F766E</color>
+    <color name="sigd_award_teal_bg">#1E0F766E</color>
+
+    <color name="sigd_celebration_bg_start">#F3E8FF</color>
+    <color name="sigd_celebration_bg_end">#FFFFFF</color>
+    <color name="sigd_celebration_stroke">#B589F7</color>
+</resources>

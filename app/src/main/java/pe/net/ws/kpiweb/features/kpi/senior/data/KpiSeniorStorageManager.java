@@ -31,8 +31,8 @@ public class KpiSeniorStorageManager {
 
     private static final String PREF_NAME = "kpi_senior_storage_v3";
     private static final String KEY_WEEKS_DATA = "kpi_senior_weeks_json";
-    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
     private static final String KEY_CURRENT_WEEK_ID = "kpi_senior_current_week_id";
+    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
 
     private static volatile KpiSeniorStorageManager instance;
     private static int instanceUserId = Integer.MIN_VALUE;
@@ -47,7 +47,7 @@ public class KpiSeniorStorageManager {
         pe.net.ws.kpiweb.core.session.SessionManager session = new pe.net.ws.kpiweb.core.session.SessionManager(context);
         this.prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME + "_user_" + session.getUserId(), Context.MODE_PRIVATE);
         loadFromPrefs();
-        if (weekStore.isEmpty() && session.getWorkerId() <= 0) {
+        if (weekStore.isEmpty()) {
             seedInitialHistoryData();
         }
         ensureCurrentCalendarWeek();
@@ -57,8 +57,8 @@ public class KpiSeniorStorageManager {
     public static synchronized KpiSeniorStorageManager getInstance(Context context) {
         int userId = new pe.net.ws.kpiweb.core.session.SessionManager(context).getUserId();
         if (instance == null || instanceUserId != userId) {
-            instance = new KpiSeniorStorageManager(context);
             instanceUserId = userId;
+            instance = new KpiSeniorStorageManager(context);
         }
         return instance;
     }
@@ -79,7 +79,11 @@ public class KpiSeniorStorageManager {
             SimpleDateFormat df = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
             String[] names = {"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"};
             String[] shorts = {"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"};
-            int[] dailyGoals = {4, 4, 4, 4, 4, 2};
+            int[] dailyGoals = {6, 3, 3, 3, 6, 3};
+            int[] designsGoals = {2, 1, 1, 2, 2, 2};
+            int[] videosGoals = {4, 2, 2, 0, 4, 0};
+            int[] photosGoals = {0, 0, 0, 1, 0, 1};
+            String[] goalLabels = {"4V + 2D", "2V + 1D", "2V + 1D", "2D + 1F", "4V + 2D", "2D + 1F"};
 
             List<KpiSeniorDayRecord> cleanDays = new ArrayList<>();
             String startStr = "";
@@ -103,13 +107,17 @@ public class KpiSeniorStorageManager {
                 rec.setSupervisionObservations("");
                 rec.setSupervisionActions("");
                 rec.setDailyGoal(dailyGoals[i]);
+                rec.setDesignsGoal(designsGoals[i]);
+                rec.setVideosGoal(videosGoals[i]);
+                rec.setPhotosGoal(photosGoals[i]);
+                rec.setDailyGoalLabel(goalLabels[i]);
                 rec.setRegistered(false);
                 rec.setLocked(false);
                 cleanDays.add(rec);
             }
 
             KpiSeniorWeekReport activeReport = new KpiSeniorWeekReport(
-                    realWeekId, weekNum, "Del " + startStr + " al " + endStr, 22);
+                    realWeekId, weekNum, "Del " + startStr + " al " + endStr, 24);
             activeReport.setDays(cleanDays);
             activeReport.setStatus("En curso");
 
@@ -118,6 +126,25 @@ public class KpiSeniorStorageManager {
             reordered.putAll(weekStore);
             weekStore.clear();
             weekStore.putAll(reordered);
+        } else {
+            KpiSeniorWeekReport existing = weekStore.get(realWeekId);
+            if (existing != null && existing.getDays() != null && existing.getDays().size() == 6) {
+                int[] dailyGoals = {6, 3, 3, 3, 6, 3};
+                int[] designsGoals = {2, 1, 1, 2, 2, 2};
+                int[] videosGoals = {4, 2, 2, 0, 4, 0};
+                int[] photosGoals = {0, 0, 0, 1, 0, 1};
+                String[] goalLabels = {"4V + 2D", "2V + 1D", "2V + 1D", "2D + 1F", "4V + 2D", "2D + 1F"};
+                for (int i = 0; i < 6; i++) {
+                    KpiSeniorDayRecord d = existing.getDays().get(i);
+                    if (d.getDesignsGoal() == 0 && d.getVideosGoal() == 0 && d.getPhotosGoal() == 0) {
+                        d.setDailyGoal(dailyGoals[i]);
+                        d.setDesignsGoal(designsGoals[i]);
+                        d.setVideosGoal(videosGoals[i]);
+                        d.setPhotosGoal(photosGoals[i]);
+                        d.setDailyGoalLabel(goalLabels[i]);
+                    }
+                }
+            }
         }
 
         prefs.edit().putString(KEY_CURRENT_WEEK_ID, realWeekId).apply();
@@ -245,7 +272,6 @@ public class KpiSeniorStorageManager {
             record.setLocked(false);
             record.setRegistered(false);
             saveToPrefs();
-            syncCurrentWeek();
         }
     }
 
@@ -278,14 +304,6 @@ public class KpiSeniorStorageManager {
      * Carga las semanas desde SharedPreferences si existen.
      */
     private synchronized void loadFromPrefs() {
-        String fullJson = prefs.getString(KEY_FULL_WEEKS, null);
-        if (fullJson != null) {
-            try {
-                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, KpiSeniorWeekReport>>() {}.getType();
-                Map<String, KpiSeniorWeekReport> full = new com.google.gson.Gson().fromJson(fullJson, type);
-                if (full != null) { weekStore.clear(); weekStore.putAll(full); return; }
-            } catch (RuntimeException ignored) { /* Preserve the legacy readable format. */ }
-        }
         String jsonStr = prefs.getString(KEY_WEEKS_DATA, null);
         if (jsonStr != null) {
             try {
@@ -450,8 +468,9 @@ public class KpiSeniorStorageManager {
         report.setStatus("Completada");
         return report;
     }
+
     private void syncCurrentWeek() {
-        var week = getCurrentWeek();
+        KpiSeniorWeekReport week = getCurrentWeek();
         if (week != null) pe.net.ws.kpiweb.features.kpi.sync.KpiFormSyncManager.enqueue(
                 appContext, "DISENADOR_SENIOR", week.getWeekId(), week);
     }
@@ -466,5 +485,4 @@ public class KpiSeniorStorageManager {
         saveToPrefs();
         return true;
     }
-
 }

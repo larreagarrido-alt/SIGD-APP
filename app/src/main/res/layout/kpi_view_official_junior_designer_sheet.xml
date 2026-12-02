@@ -158,7 +158,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textStyle="bold"
-                    android:text="SIGD"
+                    android:text="website+"
                     android:textColor="#FFFFFF"
                     android:textSize="16sp" />
 
@@ -448,7 +448,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- SECCIÓN 4 Y 5 ANIVELADAS EN HORIZONTAL -->
+        <!-- SECCIÓN 4: RESUMEN DEL DÍA (100% ANCHO; EVALUACIÓN RÁPIDA OCULTA REVERSIBLEMENTE) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -456,12 +456,11 @@
             android:orientation="horizontal"
             android:weightSum="100">
 
-            <!-- 4. RESUMEN DE PRODUCCIÓN (50%) -->
+            <!-- 4. RESUMEN DE PRODUCCIÓN (100%) -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="2dp"
-                android:layout_weight="50"
+                android:layout_weight="100"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -539,13 +538,14 @@
                 </TableLayout>
             </LinearLayout>
 
-            <!-- 5. EVALUACIÓN (50%) -->
+            <!-- EVALUACIÓN RÁPIDA OCULTA REVERSIBLEMENTE -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="2dp"
                 android:layout_weight="50"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -585,138 +585,98 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- SECCIÓN 6 Y 7 ANIVELADAS EN HORIZONTAL -->
+        <!-- SECCIÓN 5 UNIFICADA: INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS (100% ANCHO) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:orientation="horizontal"
-            android:weightSum="100">
+            android:orientation="vertical">
 
-            <!-- 6. INCIDENCIAS DEL DÍA (50%) -->
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="2dp"
-                android:layout_weight="50"
-                android:orientation="vertical">
+                android:layout_width="match_parent"
+                android:layout_height="20dp"
+                android:background="#220D45"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="20dp"
-                    android:background="#220D45"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="4dp">
+                <TextView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:background="#4A2380"
+                    android:gravity="center"
+                    android:text="5"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:background="#4A2380"
-                        android:gravity="center"
-                        android:text="6"
-                        android:textColor="#FFFFFF"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:text="INCIDENCIAS DEL DÍA"
-                        android:textColor="#FFFFFF"
-                        android:textSize="8.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/kpi_sigd_cell_data"
-                    android:orientation="vertical"
-                    android:padding="4dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="¿Dificultad con la meta?"
-                            android:textColor="#1E1B4B"
-                            android:textSize="7sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvDesM_IncidenciaCheck"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="[✓] No   [ ] Sí"
-                            android:textColor="#334155"
-                            android:textSize="7sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvDesM_IncidenciaDetalle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Detalle: Sin dificultades reportadas."
-                        android:textColor="#64748B"
-                        android:textSize="6.5sp" />
-                </LinearLayout>
+                    android:layout_marginStart="4dp"
+                    android:text="INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS"
+                    android:textColor="#FFFFFF"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 7. OBSERVACIÓN DEL SUPERVISOR Y FIRMAS (50%) -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:layout_weight="50"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="20dp"
-                    android:background="#220D45"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="4dp">
-
-                    <TextView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:background="#4A2380"
-                        android:gravity="center"
-                        android:text="7"
-                        android:textColor="#FFFFFF"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:text="OBSERVACIÓN Y FIRMAS"
-                        android:textColor="#FFFFFF"
-                        android:textSize="8.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                android:background="@drawable/kpi_sigd_cell_data"
+                android:orientation="vertical"
+                android:padding="5dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/kpi_sigd_cell_data"
-                    android:orientation="horizontal"
-                    android:padding="4dp">
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="¿Hubo dificultad para cumplir la meta?"
+                        android:textColor="#1E1B4B"
+                        android:textSize="7.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDesM_IncidenciaCheck"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="[✓] No   [ ] Sí"
+                        android:textColor="#334155"
+                        android:textSize="7.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDesM_IncidenciaDetalle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:hint="Motivo / Comentario del día..."
+                    android:text=""
+                    android:textColor="#1E293B"
+                    android:textColorHint="#94A3B8"
+                    android:textSize="7sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="5dp"
+                    android:background="#E2E8F0" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginEnd="3dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="#F8FAFC"
                         android:gravity="center"
@@ -726,22 +686,22 @@
                             android:id="@+id/tvDesM_FirmaPracticante"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textStyle="italic"
-                            android:text="Firma Registrada"
+                            android:text="—"
                             android:textColor="#1E1B4B"
-                            android:textSize="11sp" />
+                            android:textSize="9.5sp"
+                            android:textStyle="italic" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Firma del practicante"
+                            android:text="Firma del practicante (Sesión)"
                             android:textColor="#64748B"
                             android:textSize="6sp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="40dp"
+                        android:layout_height="38dp"
                         android:layout_weight="1"
                         android:background="#F8FAFC"
                         android:gravity="center"
@@ -751,15 +711,15 @@
                             android:id="@+id/tvDesM_FirmaSupervisor"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textStyle="italic"
-                            android:text="Dirección Creativa"
+                            android:text="—"
                             android:textColor="#1E1B4B"
-                            android:textSize="11sp" />
+                            android:textSize="9.5sp"
+                            android:textStyle="italic" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Firma del supervisor"
+                            android:text="Firma del monitor a cargo (BD)"
                             android:textColor="#64748B"
                             android:textSize="6sp" />
                     </LinearLayout>
@@ -767,7 +727,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- SECCIÓN 8: NIVEL DE PRODUCTIVIDAD (NOTA SOBRE 20) - ESCALA OFICIAL COLABORADORES -->
+        <!-- SECCIÓN 6: NIVEL DE PRODUCTIVIDAD DEL DÍA -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -788,7 +748,7 @@
                     android:layout_height="16dp"
                     android:background="#4A2380"
                     android:gravity="center"
-                    android:text="8"
+                    android:text="6"
                     android:textColor="#FFFFFF"
                     android:textSize="9sp"
                     android:textStyle="bold" />
@@ -889,7 +849,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textStyle="bold"
-                    android:text="SIGD"
+                    android:text="website+"
                     android:textColor="#FFFFFF"
                     android:textSize="16sp" />
 
@@ -1179,7 +1139,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- SECCIÓN 4 Y 5 TARDE ANIVELADAS EN HORIZONTAL -->
+        <!-- SECCIÓN 4 TARDE: RESUMEN DEL DÍA (100% ANCHO; EVALUACIÓN RÁPIDA OCULTA) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -1187,12 +1147,11 @@
             android:orientation="horizontal"
             android:weightSum="100">
 
-            <!-- 4. RESUMEN TARDE (50%) -->
+            <!-- 4. RESUMEN TARDE (100%) -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="2dp"
-                android:layout_weight="50"
+                android:layout_weight="100"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -1270,13 +1229,14 @@
                 </TableLayout>
             </LinearLayout>
 
-            <!-- 5. EVALUACIÓN TARDE (50%) -->
+            <!-- EVALUACIÓN TARDE OCULTA REVERSIBLEMENTE -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="2dp"
                 android:layout_weight="50"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -1316,138 +1276,98 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- SECCIÓN 6 Y 7 TARDE ANIVELADAS EN HORIZONTAL -->
+        <!-- SECCIÓN 5 TARDE UNIFICADA: INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS (100% ANCHO) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:orientation="horizontal"
-            android:weightSum="100">
+            android:orientation="vertical">
 
-            <!-- 6. INCIDENCIAS TARDE (50%) -->
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="2dp"
-                android:layout_weight="50"
-                android:orientation="vertical">
+                android:layout_width="match_parent"
+                android:layout_height="20dp"
+                android:background="#220D45"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="20dp"
-                    android:background="#220D45"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="4dp">
+                <TextView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:background="#4A2380"
+                    android:gravity="center"
+                    android:text="5"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:background="#4A2380"
-                        android:gravity="center"
-                        android:text="6"
-                        android:textColor="#FFFFFF"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:text="INCIDENCIAS DEL DÍA"
-                        android:textColor="#FFFFFF"
-                        android:textSize="8.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/kpi_sigd_cell_data"
-                    android:orientation="vertical"
-                    android:padding="4dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="¿Dificultad con la meta?"
-                            android:textColor="#1E1B4B"
-                            android:textSize="7sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvDesT_IncidenciaCheck"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="[✓] No   [ ] Sí"
-                            android:textColor="#334155"
-                            android:textSize="7sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvDesT_IncidenciaDetalle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Detalle: Sin dificultades reportadas."
-                        android:textColor="#64748B"
-                        android:textSize="6.5sp" />
-                </LinearLayout>
+                    android:layout_marginStart="4dp"
+                    android:text="INCIDENCIAS DEL DÍA, OBSERVACIONES Y FIRMAS"
+                    android:textColor="#FFFFFF"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 7. OBSERVACIÓN Y FIRMAS TARDE (50%) -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:layout_weight="50"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="20dp"
-                    android:background="#220D45"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="4dp">
-
-                    <TextView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:background="#4A2380"
-                        android:gravity="center"
-                        android:text="7"
-                        android:textColor="#FFFFFF"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:text="OBSERVACIÓN Y FIRMAS"
-                        android:textColor="#FFFFFF"
-                        android:textSize="8.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                android:background="@drawable/kpi_sigd_cell_data"
+                android:orientation="vertical"
+                android:padding="5dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/kpi_sigd_cell_data"
-                    android:orientation="horizontal"
-                    android:padding="4dp">
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="¿Hubo dificultad para cumplir la meta?"
+                        android:textColor="#1E1B4B"
+                        android:textSize="7.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDesT_IncidenciaCheck"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="[✓] No   [ ] Sí"
+                        android:textColor="#334155"
+                        android:textSize="7.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDesT_IncidenciaDetalle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:hint="Motivo / Comentario del día..."
+                    android:text=""
+                    android:textColor="#1E293B"
+                    android:textColorHint="#94A3B8"
+                    android:textSize="7sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="5dp"
+                    android:background="#E2E8F0" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginEnd="3dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="#F8FAFC"
                         android:gravity="center"
@@ -1457,22 +1377,22 @@
                             android:id="@+id/tvDesT_FirmaPracticante"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textStyle="italic"
-                            android:text="Firma Registrada"
+                            android:text="—"
                             android:textColor="#1E1B4B"
-                            android:textSize="11sp" />
+                            android:textSize="9.5sp"
+                            android:textStyle="italic" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Firma del practicante"
+                            android:text="Firma del practicante (Sesión)"
                             android:textColor="#64748B"
                             android:textSize="6sp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="40dp"
+                        android:layout_height="38dp"
                         android:layout_weight="1"
                         android:background="#F8FAFC"
                         android:gravity="center"
@@ -1482,15 +1402,15 @@
                             android:id="@+id/tvDesT_FirmaSupervisor"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textStyle="italic"
-                            android:text="Dirección Creativa"
+                            android:text="—"
                             android:textColor="#1E1B4B"
-                            android:textSize="11sp" />
+                            android:textSize="9.5sp"
+                            android:textStyle="italic" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Firma del supervisor"
+                            android:text="Firma del monitor a cargo (BD)"
                             android:textColor="#64748B"
                             android:textSize="6sp" />
                     </LinearLayout>
@@ -1498,7 +1418,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- SECCIÓN 8: NIVEL DE PRODUCTIVIDAD TARDE - ESCALA OFICIAL COLABORADORES -->
+        <!-- SECCIÓN 6: NIVEL DE PRODUCTIVIDAD TARDE -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -1519,7 +1439,7 @@
                     android:layout_height="16dp"
                     android:background="#4A2380"
                     android:gravity="center"
-                    android:text="8"
+                    android:text="6"
                     android:textColor="#FFFFFF"
                     android:textSize="9sp"
                     android:textStyle="bold" />

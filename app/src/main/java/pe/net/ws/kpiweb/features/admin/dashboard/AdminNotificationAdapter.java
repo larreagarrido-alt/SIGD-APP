@@ -237,6 +237,20 @@ public final class AdminNotificationAdapter extends RecyclerView.Adapter<AdminNo
                     typeBadge.setBackgroundResource(R.drawable.collab_bg_pill_amber);
                     typeBadge.setTextColor(ContextCompat.getColor(context, R.color.collab_prog_gold));
                     break;
+                case TROPHY:
+                    iconBox.setBackgroundResource(R.drawable.collab_bg_icon_badge_amber);
+                    iconIv.setImageResource(R.drawable.collaborator_ic_trophy);
+                    iconIv.setColorFilter(ContextCompat.getColor(context, R.color.sigd_award_gold_bright));
+                    typeBadge.setBackgroundResource(R.drawable.collab_bg_pill_amber);
+                    typeBadge.setTextColor(ContextCompat.getColor(context, R.color.sigd_award_gold));
+                    break;
+                case PACKAGE_CHECK:
+                    iconBox.setBackgroundResource(R.drawable.collab_bg_icon_badge_green);
+                    iconIv.setImageResource(R.drawable.sigd_ic_package_check);
+                    iconIv.setColorFilter(ContextCompat.getColor(context, R.color.sigd_award_mint));
+                    typeBadge.setBackgroundResource(R.drawable.collab_bg_notif_status_positive);
+                    typeBadge.setTextColor(ContextCompat.getColor(context, R.color.sigd_award_mint));
+                    break;
                 case BELL:
                 default:
                     iconBox.setBackgroundResource(R.drawable.collab_bg_icon_badge_lilac);

@@ -167,7 +167,54 @@
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 
-            <!-- 3. TARJETA 1 — EVALUACIÓN MENSUAL (ACENTO LAVANDA) -->
+            <LinearLayout
+                android:id="@+id/wellness_hub_card_weekly"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/admin_bg_wellness_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+                <ImageView
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:contentDescription="@null"
+                    android:padding="12dp"
+                    android:src="@drawable/admin_ic_calendar_heart"
+                    app:tint="@color/admin_purple_accent" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Evaluación semanal"
+                        android:textColor="@color/admin_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Participación del cuestionario semanal"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/admin_ic_chevron_right"
+                    app:tint="@color/admin_text_muted" />
+            </LinearLayout>
+
+            <!-- Evaluación mensual original, separada de Ryff. -->
             <LinearLayout
                 android:id="@+id/wellness_hub_card_monthly"
                 android:layout_width="match_parent"
@@ -310,6 +357,53 @@
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/admin_ic_chevron_right"
+                    app:tint="@color/admin_text_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wellness_hub_card_activities"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/admin_bg_wellness_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+                <ImageView
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:contentDescription="@null"
+                    android:padding="12dp"
+                    android:src="@drawable/admin_ic_calendar_heart"
+                    app:tint="@color/admin_status_delivered" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Campañas y actividades"
+                        android:textColor="@color/admin_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Seguimiento y planificación del equipo"
+                        android:textColor="@color/admin_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"

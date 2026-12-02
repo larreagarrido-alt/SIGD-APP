@@ -37,7 +37,9 @@ import pe.net.ws.kpiweb.features.collaborator.kpi.CollaboratorKpiIntegrationActi
 import pe.net.ws.kpiweb.features.collaborator.notifications.CollaboratorNotificationsActivity;
 import pe.net.ws.kpiweb.features.collaborator.ranking.CollaboratorRankingPointsActivity;
 import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsActivity;
+import pe.net.ws.kpiweb.features.collaborator.rewards.SigdCelebrationModal;
 import pe.net.ws.kpiweb.features.collaborator.wellness.CollaboratorWellnessActivity;
+import pe.net.ws.kpiweb.features.common.SigdAwardFormatter;
 import pe.net.ws.kpiweb.core.network.ApiClient;
 import pe.net.ws.kpiweb.core.network.ApiResponse;
 import pe.net.ws.kpiweb.core.session.SessionManager;
@@ -63,6 +65,8 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
     private Call<ApiResponse<JsonObject>> allowedFormsRequest;
     private Call<ApiResponse<JsonObject>> pointsRequest;
     private Call<ApiResponse<JsonObject>> attendanceRequest;
+    private Call<ApiResponse<JsonObject>> rankingRequest;
+    private Call<ApiResponse<JsonObject>> ownAwardsRequest;
     private KpiServerAssignments latestKpis;
     private int latestKpisWorkerId;
     private Integer latestRawFormCount;
@@ -71,6 +75,7 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
     private int latestAllowedFormsWorkerId;
     private String latestAllowedFormsPeriod;
     private int latestSubmittedFormTypes;
+    private int latestRequiredShifts;
     private int latestPendingShifts;
     private String latestFormDueDate;
     private Integer latestBalance;
@@ -78,6 +83,11 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
     private Integer latestAttendanceDays;
     private int latestAttendanceWorkerId;
     private String latestAttendanceMonth;
+    private boolean latestRankLoaded;
+    private int latestRankWorkerId;
+    private Integer latestRankPosition;
+    private int latestRankParticipants;
+    private String latestRankPeriod;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -114,6 +124,9 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                 && pe.net.ws.kpiweb.core.time.IsoWeekPeriod.currentInLima().equals(latestKpis.getPeriod()))
             renderRealKpis(latestKpis);
         if (latestBalance != null && latestPointsWorkerId == new SessionManager(this).getWorkerId()) renderRealPoints(latestBalance);
+        if (latestRankLoaded && latestRankWorkerId == new SessionManager(this).getWorkerId()) {
+            renderRealRanking(latestRankPosition, latestRankParticipants, latestRankPeriod);
+        }
         refreshServerData();
         CollaboratorBottomNavHelper.setup(this, CollaboratorBottomNavHelper.NavTab.HOME);
     }
@@ -328,15 +341,18 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                 && currentMonth().equals(latestAttendanceMonth)) {
             renderRealAttendance(latestAttendanceDays);
         }
+        if (latestRankLoaded && latestRankWorkerId == new SessionManager(this).getWorkerId()) {
+            renderRealRanking(latestRankPosition, latestRankParticipants, latestRankPeriod);
+        }
 
         // 5. Próxima Entrega / Actividad Destacada
         CollaboratorActivityItem nextAct = profile.getNextActivity();
+        TextView btnNextAction = findViewById(R.id.collab_btn_next_action);
         if (nextAct != null) {
             setText(R.id.collab_tv_next_due_date, nextAct.getTimeLabel());
             setText(R.id.collab_tv_next_title, nextAct.getTitle());
             setText(R.id.collab_tv_next_subtitle, nextAct.getCategory());
 
-            TextView btnNextAction = findViewById(R.id.collab_btn_next_action);
             if (btnNextAction != null) {
                 btnNextAction.setText(nextAct.getActionButtonLabel() != null
                         ? nextAct.getActionButtonLabel()
@@ -349,6 +365,10 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
             setText(R.id.collab_tv_next_subtitle, realProfile
                     ? "Aún no se han consultado tus fechas de entrega reales."
                     : getString(R.string.collab_next_delivery_empty_sub));
+            if (btnNextAction != null) {
+                btnNextAction.setText("Ver en Mis KPI");
+                btnNextAction.setOnClickListener(v -> CollaboratorKpiIntegrationActivity.openKpiSection(this));
+            }
         }
 
         // 6. Actividades Recientes
@@ -362,7 +382,16 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
         final int userId = session.getUserId();
         final String token = session.getAccessToken();
         if (latestRawFormsWorkerId != workerId) latestRawFormCount = null;
-        if (latestAllowedFormsWorkerId != workerId) latestAllowedFormCount = 0;
+        if (latestAllowedFormsWorkerId != workerId) {
+            latestAllowedFormCount = 0;
+            latestRequiredShifts = 0;
+        }
+        if (latestRankWorkerId != workerId) {
+            latestRankLoaded = false;
+            latestRankPosition = null;
+            latestRankParticipants = 0;
+            latestRankPeriod = null;
+        }
         if (profileRequest != null) profileRequest.cancel();
         profileRequest = ApiClient.getService().getProfile(session.getBearerToken());
         profileRequest.enqueue(new Callback<ApiResponse<LoginResponseData>>() {
@@ -384,6 +413,9 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                     bindCollaboratorProfile(currentProfile);
                     if (latestKpis != null && latestKpisWorkerId == workerId) renderRealKpis(latestKpis);
                     if (latestBalance != null && latestPointsWorkerId == workerId) renderRealPoints(latestBalance);
+                    if (latestRankLoaded && latestRankWorkerId == workerId) {
+                        renderRealRanking(latestRankPosition, latestRankParticipants, latestRankPeriod);
+                    }
                 } else {
                     Log.w("CollabDashboard", "profile_http=" + response.code());
                     showConnectionState(response.code() == 401 ? "Tu sesión venció. Vuelve a iniciar sesión."
@@ -450,6 +482,7 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                 latestSubmittedFormTypes = data.has("tipos_con_entrega_semana")
                         && data.get("tipos_con_entrega_semana").isJsonArray()
                         ? data.getAsJsonArray("tipos_con_entrega_semana").size() : 0;
+                latestRequiredShifts = countRequiredShiftsUpToToday(data, todayInLima());
                 latestPendingShifts = data.has("turnos_kpi_pendientes")
                         && !data.get("turnos_kpi_pendientes").isJsonNull()
                         ? data.get("turnos_kpi_pendientes").getAsInt() : 0;
@@ -461,6 +494,40 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                 if (latestKpis != null && latestKpisWorkerId == workerId) renderRealKpis(latestKpis);
             }
             @Override public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable error) { }
+        });
+
+        if (rankingRequest != null) rankingRequest.cancel();
+        rankingRequest = ApiClient.getService().getLatestRanking(session.getBearerToken(), "MENSUAL");
+        rankingRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
+                if (!isCurrent(call, token)) return;
+                ApiResponse<JsonObject> body = response.body();
+                JsonObject data = body == null ? null : body.getData();
+                if (!response.isSuccessful() || body == null || !body.isSuccessful() || data == null) {
+                    if (response.code() == 403) {
+                        setText(R.id.collab_tv_stat_ranking_value, "—");
+                        setText(R.id.collab_tv_stat_ranking_trend, "No disponible");
+                    }
+                    return;
+                }
+                if (data.has("id_trabajador") && !data.get("id_trabajador").isJsonNull()
+                        && data.get("id_trabajador").getAsInt() != workerId) return;
+                Integer ownPosition = parseOwnRankingPosition(data, workerId);
+                int participants = parseRankingParticipants(data);
+                String rankPeriod = data.has("periodo_clave") && !data.get("periodo_clave").isJsonNull()
+                        ? data.get("periodo_clave").getAsString() : "";
+                latestRankLoaded = true;
+                latestRankWorkerId = workerId;
+                latestRankPosition = ownPosition;
+                latestRankParticipants = participants;
+                latestRankPeriod = rankPeriod;
+                renderRealRanking(ownPosition, participants, rankPeriod);
+            }
+            @Override public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable error) {
+                if (isCurrent(call, token) && !latestRankLoaded) {
+                    setText(R.id.collab_tv_stat_ranking_trend, "Sin conexión");
+                }
+            }
         });
 
         if (pointsRequest != null) pointsRequest.cancel();
@@ -506,6 +573,74 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                 if (isCurrent(call, token)) setText(R.id.collab_tv_stat_attendance_badge, "Sin conexión");
             }
         });
+
+        if (ownAwardsRequest != null) ownAwardsRequest.cancel();
+        ownAwardsRequest = ApiClient.getService().getOwnAwards(session.getBearerToken());
+        ownAwardsRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
+                if (response.errorBody() != null) response.errorBody().close();
+                if (!isCurrent(call, token)) return;
+                ApiResponse<JsonObject> body = response.body();
+                JsonObject data = body == null ? null : body.getData();
+                if (!response.isSuccessful() || body == null || !body.isSuccessful() || data == null) return;
+                bindCollaboratorRecognitionCardAndCelebration(data, session);
+            }
+            @Override public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable error) { }
+        });
+    }
+
+    private void bindCollaboratorRecognitionCardAndCelebration(JsonObject data, SessionManager session) {
+        View card = findViewById(R.id.collab_card_new_recognition);
+        com.google.gson.JsonArray pendingCel = data.has("pendientes_felicitacion")
+                && data.get("pendientes_felicitacion").isJsonArray()
+                ? data.getAsJsonArray("pendientes_felicitacion") : new com.google.gson.JsonArray();
+        com.google.gson.JsonArray allAwards = data.has("premios") && data.get("premios").isJsonArray()
+                ? data.getAsJsonArray("premios") : new com.google.gson.JsonArray();
+
+        JsonObject featured = null;
+        if (pendingCel.size() > 0 && pendingCel.get(0).isJsonObject()) {
+            featured = pendingCel.get(0).getAsJsonObject();
+        } else {
+            for (com.google.gson.JsonElement el : allAwards) {
+                if (!el.isJsonObject()) continue;
+                JsonObject a = el.getAsJsonObject();
+                if ("PENDIENTE_ENTREGA".equalsIgnoreCase(SigdAwardFormatter.str(a, "estado_entrega"))) {
+                    featured = a;
+                    break;
+                }
+            }
+        }
+
+        if (card != null) {
+            if (featured != null) {
+                final int awardId = SigdAwardFormatter.num(featured, "id_reconocimiento");
+                String title = SigdAwardFormatter.str(featured, "premio_titulo");
+                String period = SigdAwardFormatter.str(featured, "periodo_etiqueta");
+                if (period.isEmpty()) period = SigdAwardFormatter.formatPeriodLabel(SigdAwardFormatter.str(featured, "periodo_clave"));
+                String status = SigdAwardFormatter.deliveryStatusLabel(SigdAwardFormatter.str(featured, "estado_entrega"));
+                setText(R.id.collab_tv_new_rec_title, title.isEmpty() ? "Reconocimiento obtenido" : title);
+                setText(R.id.collab_tv_new_rec_sub, period.isEmpty() ? status : status + " · " + period);
+                card.setVisibility(View.VISIBLE);
+                card.setOnClickListener(v -> {
+                    Intent i = new Intent(this, CollaboratorRewardsActivity.class);
+                    i.putExtra(CollaboratorRewardsActivity.EXTRA_INITIAL_TAB, CollaboratorRewardsActivity.TAB_MIS_PREMIOS);
+                    if (awardId > 0) i.putExtra(CollaboratorRewardsActivity.EXTRA_AWARD_ID, awardId);
+                    startActivity(i);
+                });
+            } else {
+                card.setVisibility(View.GONE);
+            }
+        }
+
+        if (pendingCel.size() > 0) {
+            SigdCelebrationModal.showIfNeeded(
+                    this,
+                    pendingCel,
+                    session.getFullName(),
+                    session.getWorkerPhoto(),
+                    session.getBearerToken(),
+                    null);
+        }
     }
 
     private void renderRealAttendance(int days) {
@@ -517,6 +652,92 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
         java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM", Locale.ROOT);
         format.setTimeZone(java.util.TimeZone.getTimeZone("America/Lima"));
         return format.format(new Date());
+    }
+
+    private static String todayInLima() {
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        format.setTimeZone(java.util.TimeZone.getTimeZone("America/Lima"));
+        return format.format(new Date());
+    }
+
+    static int countRequiredShiftsUpToToday(JsonObject allowedData, String todayIso) {
+        if (allowedData == null || todayIso == null || todayIso.isEmpty()
+                || !allowedData.has("calendario_laboral") || !allowedData.get("calendario_laboral").isJsonObject()) {
+            return 0;
+        }
+        JsonObject calendar = allowedData.getAsJsonObject("calendario_laboral");
+        if (!calendar.has("dias") || !calendar.get("dias").isJsonArray()) return 0;
+        int total = 0;
+        for (com.google.gson.JsonElement element : calendar.getAsJsonArray("dias")) {
+            if (element == null || !element.isJsonObject()) continue;
+            JsonObject day = element.getAsJsonObject();
+            String fecha = day.has("fecha") && !day.get("fecha").isJsonNull() ? day.get("fecha").getAsString() : "";
+            if (fecha.isEmpty() || fecha.compareTo(todayIso) > 0) continue;
+            if (isTruthy(day, "permiso_aprobado")) continue;
+            if (isTruthy(day, "manana")) total++;
+            if (isTruthy(day, "tarde")) total++;
+        }
+        return total;
+    }
+
+    private static boolean isTruthy(JsonObject obj, String key) {
+        if (!obj.has(key) || obj.get(key).isJsonNull()) return false;
+        com.google.gson.JsonElement el = obj.get(key);
+        if (!el.isJsonPrimitive()) return false;
+        com.google.gson.JsonPrimitive p = el.getAsJsonPrimitive();
+        if (p.isBoolean()) return p.getAsBoolean();
+        if (p.isNumber()) return p.getAsInt() != 0;
+        String s = p.getAsString().trim();
+        return "1".equals(s) || "true".equalsIgnoreCase(s);
+    }
+
+    static Integer parseOwnRankingPosition(JsonObject data, int workerId) {
+        if (data == null || workerId <= 0 || !data.has("ranking") || !data.get("ranking").isJsonArray()) {
+            return null;
+        }
+        for (com.google.gson.JsonElement el : data.getAsJsonArray("ranking")) {
+            if (el == null || !el.isJsonObject()) continue;
+            JsonObject row = el.getAsJsonObject();
+            if (row.has("id_trabajador") && !row.get("id_trabajador").isJsonNull()
+                    && row.get("id_trabajador").getAsInt() == workerId
+                    && row.has("puesto") && !row.get("puesto").isJsonNull()) {
+                int pos = row.get("puesto").getAsInt();
+                return pos > 0 ? pos : null;
+            }
+        }
+        return null;
+    }
+
+    static int parseRankingParticipants(JsonObject data) {
+        if (data == null) return 0;
+        if (data.has("resumen") && data.get("resumen").isJsonObject()) {
+            JsonObject summary = data.getAsJsonObject("resumen");
+            if (summary.has("participantes") && !summary.get("participantes").isJsonNull()) {
+                return Math.max(0, summary.get("participantes").getAsInt());
+            }
+        }
+        if (data.has("ranking") && data.get("ranking").isJsonArray()) {
+            return data.getAsJsonArray("ranking").size();
+        }
+        return 0;
+    }
+
+    private void renderRealRanking(Integer position, int participants, String periodKey) {
+        if (position != null && position > 0) {
+            setText(R.id.collab_tv_stat_ranking_value, "#" + position);
+            String detail;
+            if (participants > 0) {
+                detail = "De " + participants + (participants == 1 ? " participante" : " participantes");
+            } else if (periodKey != null && !periodKey.isEmpty()) {
+                detail = "Mes " + periodKey;
+            } else {
+                detail = "Clasificación mensual";
+            }
+            setText(R.id.collab_tv_stat_ranking_trend, detail);
+        } else {
+            setText(R.id.collab_tv_stat_ranking_value, "—");
+            setText(R.id.collab_tv_stat_ranking_trend, "Sin evaluaciones aprobadas");
+        }
     }
 
     private void renderRealPoints(int balance) {
@@ -548,19 +769,40 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                     if (active && !completed && item.getDueAt() != null && !item.getDueAt().isEmpty()
                             && (next == null || item.getDueAt().compareTo(next.getDueAt()) < 0)) next = item;
                 }
-                int received = allowedCurrent
-                        ? latestSubmittedFormTypes : 0;
-                int delivered = Math.min(assigned, Math.max(done, received));
-                setText(R.id.collab_tv_kpi_assigned_count, String.valueOf(assigned));
-                setText(R.id.collab_tv_kpi_completed_count, String.valueOf(delivered));
+                int received = allowedCurrent ? latestSubmittedFormTypes : 0;
+                int deliveredFormTypes = Math.min(assigned, Math.max(done, received));
+                boolean useShiftCounts = allowedCurrent && latestRequiredShifts > 0;
+                int displayTotal;
+                int displayDelivered;
+                if (useShiftCounts) {
+                    displayTotal = Math.max(latestRequiredShifts, latestPendingShifts);
+                    displayDelivered = (received > 0 || done > 0 || latestPendingShifts < displayTotal)
+                            ? Math.max(0, displayTotal - latestPendingShifts)
+                            : 0;
+                } else {
+                    displayTotal = assigned;
+                    displayDelivered = deliveredFormTypes;
+                }
+                setText(R.id.collab_tv_kpi_assigned_count, String.valueOf(displayTotal));
+                setText(R.id.collab_tv_kpi_completed_count, String.valueOf(displayDelivered));
                 setText(R.id.collab_tv_kpi_pending_count,
                         allowedCurrent
                                 ? String.valueOf(latestPendingShifts) : "—");
-                setText(R.id.collab_tv_stat_kpi_value, delivered + "/" + assigned);
-                setText(R.id.collab_tv_stat_kpi_sub, "Período " + data.getPeriod()
-                        + (received > done ? " · Reporte recibido, pendiente de aprobación" : ""));
+                setText(R.id.collab_tv_stat_kpi_value, displayDelivered + "/" + displayTotal);
+                String kpiSub;
+                if (useShiftCounts && latestPendingShifts > 0) {
+                    kpiSub = "Semana " + data.getPeriod() + " · " + latestPendingShifts
+                            + (latestPendingShifts == 1 ? " turno pendiente" : " turnos pendientes");
+                } else if (received > done) {
+                    kpiSub = "Semana " + data.getPeriod() + " · Reporte recibido, en revisión";
+                } else if (useShiftCounts) {
+                    kpiSub = "Semana " + data.getPeriod() + " · Turnos al día";
+                } else {
+                    kpiSub = "Período " + data.getPeriod();
+                }
+                setText(R.id.collab_tv_stat_kpi_sub, kpiSub);
                 ProgressBar progress = findViewById(R.id.collab_pb_stat_kpi);
-                if (progress != null) progress.setProgress(assigned == 0 ? 0 : delivered * 100 / assigned);
+                if (progress != null) progress.setProgress(displayTotal == 0 ? 0 : displayDelivered * 100 / displayTotal);
                 String due = next != null ? next.getDueAt()
                         : allowedCurrent ? latestFormDueDate : null;
                 setText(R.id.collab_tv_kpi_next_due_summary, due == null ? "Sin entregas pendientes" : due);
@@ -584,6 +826,8 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
         if (allowedFormsRequest != null) allowedFormsRequest.cancel();
         if (pointsRequest != null) pointsRequest.cancel();
         if (attendanceRequest != null) attendanceRequest.cancel();
+        if (rankingRequest != null) rankingRequest.cancel();
+        if (ownAwardsRequest != null) ownAwardsRequest.cancel();
         super.onDestroy();
     }
 
@@ -664,6 +908,8 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
 
     private void setupQuickActions() {
         bindClick(R.id.collab_btn_hero_view_kpis, () ->
+                CollaboratorKpiIntegrationActivity.openKpiSection(this));
+        bindClick(R.id.collab_btn_next_action, () ->
                 CollaboratorKpiIntegrationActivity.openKpiSection(this));
         bindClick(R.id.collab_qa_btn_deliver_kpi, () ->
                 startActivity(new Intent(this, pe.net.ws.kpiweb.features.collaborator.attendance.CollaboratorAttendanceActivity.class)));

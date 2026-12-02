@@ -81,5 +81,5 @@
     <!-- Acerca de -->
     <string name="settings_about_app_name">SIGD</string>
     <string name="settings_about_app_desc">Sistema Integral de Gestión de Desempeño</string>
-    <string name="settings_about_rights">Desarrollado por Website · © 2026 · 2026-jadiel</string>
+    <string name="settings_about_rights">Desarrollado por Website · © 2026</string>
 </resources>

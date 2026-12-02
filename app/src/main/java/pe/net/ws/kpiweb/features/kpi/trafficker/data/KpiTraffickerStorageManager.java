@@ -29,8 +29,8 @@ public class KpiTraffickerStorageManager {
 
     private static final String PREF_NAME = "kpi_trafficker_storage_v1";
     private static final String KEY_WEEKS_DATA = "kpi_trafficker_weeks_json";
-    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
     private static final String KEY_CURRENT_WEEK_ID = "kpi_trafficker_current_week_id";
+    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
 
     public static final String[] DAY_NAMES = {
             "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"
@@ -50,16 +50,16 @@ public class KpiTraffickerStorageManager {
     };
 
     public static final String[] DEFAULT_GOAL_LABELS = {
-            "1 campaña",
-            "≥ 1 ajuste",
-            "1 campaña",
-            "1 reporte",
-            "1 prueba",
-            "1 informe"
+            "≥ 2",
+            "≥ 2",
+            "≥ 2",
+            "≥ 2",
+            "≥ 2",
+            "≥ 1"
     };
 
     public static final int[] DEFAULT_DAILY_EXPECTED_TOTALS = {
-            1, 1, 1, 1, 1, 1
+            2, 2, 2, 2, 2, 1
     };
 
     private static volatile KpiTraffickerStorageManager instance;
@@ -83,8 +83,8 @@ public class KpiTraffickerStorageManager {
     public static synchronized KpiTraffickerStorageManager getInstance(Context context) {
         int userId = new pe.net.ws.kpiweb.core.session.SessionManager(context).getUserId();
         if (instance == null || instanceUserId != userId) {
-            instance = new KpiTraffickerStorageManager(context);
             instanceUserId = userId;
+            instance = new KpiTraffickerStorageManager(context);
         }
         return instance;
     }
@@ -138,15 +138,36 @@ public class KpiTraffickerStorageManager {
             activeReport.setStatus("En curso");
             activeReport.setMorningShift(true);
             activeReport.setOtherActivitiesChecked(false);
-            activeReport.setGeneralObservations(
-                    ""
-            );
+            activeReport.setGeneralObservations("");
 
             Map<String, KpiTraffickerWeekReport> reordered = new LinkedHashMap<>();
             reordered.put(realWeekId, activeReport);
             reordered.putAll(weekStore);
             weekStore.clear();
             weekStore.putAll(reordered);
+        } else {
+            KpiTraffickerWeekReport existing = weekStore.get(realWeekId);
+            if (existing != null) {
+                if (existing.getGeneralObservations() != null
+                        && existing.getGeneralObservations().startsWith("Se cumplió con la gestión")) {
+                    existing.setGeneralObservations("");
+                }
+                if (existing.getDays() != null && existing.getDays().size() == 6) {
+                    boolean allLegacyOne = true;
+                    for (KpiTraffickerDayRecord d : existing.getDays()) {
+                        if (d.getDailyExpectedTotal() != 1) {
+                            allLegacyOne = false;
+                            break;
+                        }
+                    }
+                    if (allLegacyOne) {
+                        for (int i = 0; i < 6; i++) {
+                            existing.getDays().get(i).setDailyGoalLabel(DEFAULT_GOAL_LABELS[i]);
+                            existing.getDays().get(i).setDailyExpectedTotal(DEFAULT_DAILY_EXPECTED_TOTALS[i]);
+                        }
+                    }
+                }
+            }
         }
 
         prefs.edit().putString(KEY_CURRENT_WEEK_ID, realWeekId).apply();
@@ -284,7 +305,6 @@ public class KpiTraffickerStorageManager {
             current.setGeneralObservations(generalObservations.trim());
         }
         saveToPrefs();
-            syncCurrentWeek();
     }
 
     public synchronized void markCurrentWeekSubmitted() {
@@ -292,20 +312,19 @@ public class KpiTraffickerStorageManager {
         if (current != null) {
             current.setStatus("Enviado ✓");
             saveToPrefs();
-            syncCurrentWeek();
         }
     }
 
     private void loadFromPrefs() {
+        weekStore.clear();
         String fullJson = prefs.getString(KEY_FULL_WEEKS, null);
         if (fullJson != null) {
             try {
                 java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, KpiTraffickerWeekReport>>() {}.getType();
                 Map<String, KpiTraffickerWeekReport> full = new com.google.gson.Gson().fromJson(fullJson, type);
                 if (full != null) { weekStore.clear(); weekStore.putAll(full); return; }
-            } catch (RuntimeException ignored) { /* Preserve the legacy readable format. */ }
+            } catch (RuntimeException ignored) { /* Preserve legacy format. */ }
         }
-        weekStore.clear();
         String json = prefs.getString(KEY_WEEKS_DATA, null);
         if (json == null || json.trim().isEmpty()) return;
         try {
@@ -389,8 +408,9 @@ public class KpiTraffickerStorageManager {
         } catch (JSONException ignored) {
         }
     }
+
     private void syncCurrentWeek() {
-        var week = getCurrentWeek();
+        KpiTraffickerWeekReport week = getCurrentWeek();
         if (week != null) pe.net.ws.kpiweb.features.kpi.sync.KpiFormSyncManager.enqueue(
                 appContext, "TRAFFICKER", week.getWeekId(), week);
     }
@@ -405,6 +425,4 @@ public class KpiTraffickerStorageManager {
         saveToPrefs();
         return true;
     }
-
 }
-

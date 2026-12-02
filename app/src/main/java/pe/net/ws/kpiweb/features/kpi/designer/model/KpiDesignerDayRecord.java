@@ -63,9 +63,24 @@ public class KpiDesignerDayRecord implements Serializable {
     }
 
     public int getCompliancePercentage() {
-        int target = getTotalGoal();
-        if (target <= 0) return 100;
-        return (int) Math.round(((double) getTotalCompleted() / target) * 100.0);
+        int activeGoals = 0;
+        float pctSum = 0f;
+        if (designsGoal > 0) {
+            activeGoals++;
+            pctSum += Math.min(100f, (designsCompleted * 100f) / designsGoal);
+        }
+        if (videosGoal > 0) {
+            activeGoals++;
+            pctSum += Math.min(100f, (videosCompleted * 100f) / videosGoal);
+        }
+        if (photosGoal > 0) {
+            activeGoals++;
+            pctSum += Math.min(100f, (photosCompleted * 100f) / photosGoal);
+        }
+        if (activeGoals <= 0) {
+            return getTotalCompleted() > 0 ? 100 : 0;
+        }
+        return Math.min(100, Math.max(0, Math.round(pctSum / activeGoals)));
     }
 
     // Getters and Setters

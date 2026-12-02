@@ -22,7 +22,9 @@ public final class AdminNotificationsUiHelper {
     public enum FilterTab {
         TODOS,
         NO_LEIDOS,
-        IMPORTANTES
+        IMPORTANTES,
+        RECORDATORIOS,
+        AVISOS_EQUIPO
     }
 
     public enum VisualKind {
@@ -33,14 +35,20 @@ public final class AdminNotificationsUiHelper {
         SHIELD_CHECK,
         USERS_ROUND,
         GIFT,
+        TROPHY,
+        PACKAGE_CHECK,
         BELL
     }
 
     public enum AdminTarget {
         NONE(""),
         PERSONAL_REPORTS("Ver reportes"),
+        KPI_DUE("Ver entregas pendientes"),
         KPI_OFFICIAL("Ir a KPI oficial"),
         REWARDS("Ver premios"),
+        RANKING_RESULTS("Consultar resultados"),
+        REWARDS_WINNERS("Ver ganadores"),
+        REWARDS_DELIVERIES("Gestionar entregas"),
         PERSONAL("Ver personal");
 
         public final String actionLabel;
@@ -73,11 +81,22 @@ public final class AdminNotificationsUiHelper {
         public final long referenciaId;
         public final String creadoEn;
         public final long sortTimestamp;
+        public final String prioridad;
+        public final String categoria;
+        public final String referenciaPeriodo;
         public boolean leida;
 
         public AdminNoticeItem(long id, String tipo, String titulo, String mensaje,
                                String referenciaTipo, long referenciaId,
                                String creadoEn, long sortTimestamp, boolean leida) {
+            this(id, tipo, titulo, mensaje, referenciaTipo, referenciaId, creadoEn, sortTimestamp,
+                    leida, "NORMAL", "", "");
+        }
+
+        public AdminNoticeItem(long id, String tipo, String titulo, String mensaje,
+                               String referenciaTipo, long referenciaId,
+                               String creadoEn, long sortTimestamp, boolean leida,
+                               String prioridad, String categoria, String referenciaPeriodo) {
             this.id = id;
             this.tipo = tipo;
             this.titulo = titulo;
@@ -87,6 +106,9 @@ public final class AdminNotificationsUiHelper {
             this.creadoEn = creadoEn;
             this.sortTimestamp = sortTimestamp;
             this.leida = leida;
+            this.prioridad = prioridad == null ? "NORMAL" : prioridad;
+            this.categoria = categoria == null ? "" : categoria;
+            this.referenciaPeriodo = referenciaPeriodo == null ? "" : referenciaPeriodo;
         }
     }
 
@@ -111,7 +133,7 @@ public final class AdminNotificationsUiHelper {
 
     public static boolean isImportant(AdminNoticeItem item) {
         if (item == null) return false;
-        return resolveVisualMeta(item.tipo).important;
+        return "IMPORTANTE".equalsIgnoreCase(item.prioridad) || resolveVisualMeta(item.tipo).important;
     }
 
     public static List<AdminNoticeItem> filterNotices(List<AdminNoticeItem> items, FilterTab filter) {
@@ -126,6 +148,11 @@ public final class AdminNotificationsUiHelper {
                 if (!item.leida) out.add(item);
             } else if (active == FilterTab.IMPORTANTES) {
                 if (isImportant(item)) out.add(item);
+            } else if (active == FilterTab.RECORDATORIOS) {
+                if (item.tipo.equalsIgnoreCase("KPI_POR_VENCER")
+                        || item.tipo.equalsIgnoreCase("KPI_VENCIDO")) out.add(item);
+            } else if (active == FilterTab.AVISOS_EQUIPO) {
+                if (item.tipo.equalsIgnoreCase("AVISO_GENERAL")) out.add(item);
             }
         }
         return out;
@@ -151,6 +178,10 @@ public final class AdminNotificationsUiHelper {
                     false
             );
         }
+        if (active == FilterTab.RECORDATORIOS)
+            return new EmptyCopy("Sin recordatorios", "No hay recordatorios para tu cuenta por ahora.", "Sin pendientes", true);
+        if (active == FilterTab.AVISOS_EQUIPO)
+            return new EmptyCopy("Sin avisos del equipo", "No hay comunicaciones del equipo por ahora.", "Sin avisos", true);
         return new EmptyCopy(
                 "¡Todo al día!",
                 "No tienes notificaciones administrativas por ahora. Cuando haya novedades, aparecerán aquí.",
@@ -161,11 +192,29 @@ public final class AdminNotificationsUiHelper {
 
     public static VisualMeta resolveVisualMeta(String rawTipo) {
         String kind = rawTipo == null ? "" : rawTipo.trim().toUpperCase(Locale.ROOT);
+        if (kind.equals("CIERRE_MENSUAL")) {
+            return new VisualMeta(VisualKind.SHIELD_CHECK, "Cierre mensual", AdminTarget.RANKING_RESULTS, true);
+        }
+        if (kind.equals("GANADORES_DEFINIDOS")) {
+            return new VisualMeta(VisualKind.TROPHY, "Ganadores", AdminTarget.REWARDS_WINNERS, true);
+        }
+        if (kind.equals("PREMIOS_PENDIENTES")) {
+            return new VisualMeta(VisualKind.PACKAGE_CHECK, "Entregas pendientes", AdminTarget.REWARDS_DELIVERIES, true);
+        }
+        if (kind.equals("PREMIO_GANADO")) {
+            return new VisualMeta(VisualKind.TROPHY, "Premio ganado", AdminTarget.REWARDS_WINNERS, true);
+        }
+        if (kind.equals("PREMIO_ENTREGADO")) {
+            return new VisualMeta(VisualKind.PACKAGE_CHECK, "Premio entregado", AdminTarget.REWARDS_WINNERS, false);
+        }
+        if (kind.equals("RANKING_DISPONIBLE")) {
+            return new VisualMeta(VisualKind.TROPHY, "Ranking", AdminTarget.RANKING_RESULTS, false);
+        }
         if (kind.equals("KPI_VENCIDO")) {
-            return new VisualMeta(VisualKind.ALARM_CLOCK, "KPI vencido", AdminTarget.KPI_OFFICIAL, true);
+            return new VisualMeta(VisualKind.ALARM_CLOCK, "KPI vencido", AdminTarget.KPI_DUE, true);
         }
         if (kind.equals("KPI_POR_VENCER")) {
-            return new VisualMeta(VisualKind.CALENDAR_CLOCK, "Recordatorio", AdminTarget.KPI_OFFICIAL, true);
+            return new VisualMeta(VisualKind.CALENDAR_CLOCK, "Recordatorio", AdminTarget.KPI_DUE, true);
         }
         if (kind.equals("KPI_REVISADO") || kind.contains("EVALUACION")) {
             return new VisualMeta(VisualKind.CLIPBOARD_CHECK, "Evaluación KPI", AdminTarget.PERSONAL_REPORTS, false);
@@ -209,12 +258,19 @@ public final class AdminNotificationsUiHelper {
             String titulo = str(row, "titulo");
             String mensaje = str(row, "mensaje");
             String refTipo = str(row, "referencia_tipo");
+            if ("AVISO_GENERAL".equalsIgnoreCase(tipo) && "kpi_formulario".equalsIgnoreCase(refTipo))
+                tipo = "FORMULARIO_KPI";
             long refId = longVal(row, "referencia_id");
             String creadoEn = str(row, "creado_en");
             boolean leida = row.has("leida") && !row.get("leida").isJsonNull()
                     && row.get("leida").getAsInt() == 1;
+            String prioridad = str(row, "prioridad");
+            if (prioridad.isEmpty()) prioridad = "NORMAL";
+            String categoria = str(row, "categoria");
+            String refPeriodo = str(row, "referencia_periodo");
             long timestamp = parseTimestamp(creadoEn);
-            return new AdminNoticeItem(id, tipo, titulo, mensaje, refTipo, refId, creadoEn, timestamp, leida);
+            return new AdminNoticeItem(id, tipo, titulo, mensaje, refTipo, refId, creadoEn, timestamp,
+                    leida, prioridad, categoria, refPeriodo);
         } catch (RuntimeException ignored) {
             return null;
         }

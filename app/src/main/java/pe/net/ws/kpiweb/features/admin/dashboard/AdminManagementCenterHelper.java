@@ -14,6 +14,7 @@ public final class AdminManagementCenterHelper {
     public enum ModuleId {
         KPI_MANAGEMENT,
         KPI_SHEET_EDITOR,
+        KPI_MONTHLY_REPORTS,
         SCHEDULE_EDITOR,
         RANKING,
         REWARDS,
@@ -39,9 +40,11 @@ public final class AdminManagementCenterHelper {
     private AdminManagementCenterHelper() {}
 
     public static List<ModuleItem> buildAdminModules() {
-        List<ModuleItem> list = new ArrayList<>(5);
+        List<ModuleItem> list = new ArrayList<>(6);
         list.add(new ModuleItem(ModuleId.KPI_SHEET_EDITOR, "Editor de fichas KPI", "Edita el diseño y las metas visibles por cargo",
                 0xFFC4A0FF, 0xFF3A2458));
+        list.add(new ModuleItem(ModuleId.KPI_MONTHLY_REPORTS, "Reportes KPI por Mes", "Consolidado mensual oficial, semanas y exportación PDF A4",
+                0xFFA78BFA, 0xFF2E1E59));
         list.add(new ModuleItem(ModuleId.SCHEDULE_EDITOR, "Editor de horarios", "Edita y publica el cronograma por cargo",
                 0xFF9CD8FF, 0xFF1C4055));
         list.add(new ModuleItem(ModuleId.RANKING, "Ranking", "Clasificación del equipo",

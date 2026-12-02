@@ -13,7 +13,7 @@ public class SigdCreditsHelperTest {
         assertEquals("Sistema Integral de Gestión de Desempeño", SigdCreditsHelper.APP_DESCRIPTIVE_NAME);
         assertEquals("Website", SigdCreditsHelper.DEVELOPER_NAME);
         assertEquals("2026", SigdCreditsHelper.COPYRIGHT_YEAR);
-        assertEquals("2026-jadiel", SigdCreditsHelper.CREDIT_SIGNATURE);
+        assertEquals("", SigdCreditsHelper.CREDIT_SIGNATURE);
         assertEquals("© 2026 WEBSITE · Todos los derechos reservados", SigdCreditsHelper.COPYRIGHT_LINE);
     }
 
@@ -21,7 +21,7 @@ public class SigdCreditsHelperTest {
     public void formatInstalledVersion_usesRealMetadataAndNeverSignature() {
         String formatted = SigdCreditsHelper.formatInstalledVersion("1.0-face-self-service-20261022", 6L);
         assertEquals("1.0-face-self-service-20261022 (Build 6)", formatted);
-        assertFalse(formatted.contains(SigdCreditsHelper.CREDIT_SIGNATURE));
+        assertFalse(formatted.contains("jadiel"));
     }
 
     @Test

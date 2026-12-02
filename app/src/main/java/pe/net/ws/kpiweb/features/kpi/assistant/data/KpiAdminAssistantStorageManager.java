@@ -29,8 +29,8 @@ public class KpiAdminAssistantStorageManager {
 
     private static final String PREF_NAME = "kpi_admin_assistant_storage_v1";
     private static final String KEY_WEEKS_DATA = "kpi_asst_weeks_json";
-    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
     private static final String KEY_CURRENT_WEEK_ID = "kpi_asst_current_week_id";
+    private static final String KEY_FULL_WEEKS = "key_full_weeks_json";
 
     public static final String[] DAY_NAMES = {
             "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"
@@ -50,12 +50,12 @@ public class KpiAdminAssistantStorageManager {
     };
 
     public static final String[] DEFAULT_GOAL_LABELS = {
-            "≥ 10 registros",
-            "≥ 4 coordinaciones",
-            "≥ 5 seguimientos",
-            "≥ 3 gestiones",
-            "≥ 5 actualizaciones",
-            "≥ 1 informe\n(semanal)"
+            "≥ 23",
+            "≥ 11",
+            "≥ 11",
+            "≥ 9",
+            "≥ 14",
+            "≥ 4"
     };
 
     public static final int[] DEFAULT_DAILY_EXPECTED_TOTALS = {
@@ -83,8 +83,8 @@ public class KpiAdminAssistantStorageManager {
     public static synchronized KpiAdminAssistantStorageManager getInstance(Context context) {
         int userId = new pe.net.ws.kpiweb.core.session.SessionManager(context).getUserId();
         if (instance == null || instanceUserId != userId) {
-            instance = new KpiAdminAssistantStorageManager(context);
             instanceUserId = userId;
+            instance = new KpiAdminAssistantStorageManager(context);
         }
         return instance;
     }
@@ -138,15 +138,19 @@ public class KpiAdminAssistantStorageManager {
             activeReport.setStatus("En curso");
             activeReport.setMorningShift(true);
             activeReport.setOtherActivitiesChecked(false);
-            activeReport.setGeneralObservations(
-                    ""
-            );
+            activeReport.setGeneralObservations("");
 
             Map<String, KpiAdminAssistantWeekReport> reordered = new LinkedHashMap<>();
             reordered.put(realWeekId, activeReport);
             reordered.putAll(weekStore);
             weekStore.clear();
             weekStore.putAll(reordered);
+        } else {
+            KpiAdminAssistantWeekReport existing = weekStore.get(realWeekId);
+            if (existing != null && existing.getGeneralObservations() != null
+                    && existing.getGeneralObservations().contains("Se cumplió con la gestión administrativa")) {
+                existing.setGeneralObservations("");
+            }
         }
 
         prefs.edit().putString(KEY_CURRENT_WEEK_ID, realWeekId).apply();
@@ -284,7 +288,6 @@ public class KpiAdminAssistantStorageManager {
             current.setGeneralObservations(generalObservations.trim());
         }
         saveToPrefs();
-            syncCurrentWeek();
     }
 
     public synchronized void markCurrentWeekSubmitted() {
@@ -292,20 +295,19 @@ public class KpiAdminAssistantStorageManager {
         if (current != null) {
             current.setStatus("Enviado ✓");
             saveToPrefs();
-            syncCurrentWeek();
         }
     }
 
     private void loadFromPrefs() {
+        weekStore.clear();
         String fullJson = prefs.getString(KEY_FULL_WEEKS, null);
         if (fullJson != null) {
             try {
                 java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, KpiAdminAssistantWeekReport>>() {}.getType();
                 Map<String, KpiAdminAssistantWeekReport> full = new com.google.gson.Gson().fromJson(fullJson, type);
                 if (full != null) { weekStore.clear(); weekStore.putAll(full); return; }
-            } catch (RuntimeException ignored) { /* Preserve the legacy readable format. */ }
+            } catch (RuntimeException ignored) { /* Preserve legacy format. */ }
         }
-        weekStore.clear();
         String json = prefs.getString(KEY_WEEKS_DATA, null);
         if (json == null || json.trim().isEmpty()) return;
         try {
@@ -389,8 +391,9 @@ public class KpiAdminAssistantStorageManager {
         } catch (JSONException ignored) {
         }
     }
+
     private void syncCurrentWeek() {
-        var week = getCurrentWeek();
+        KpiAdminAssistantWeekReport week = getCurrentWeek();
         if (week != null) pe.net.ws.kpiweb.features.kpi.sync.KpiFormSyncManager.enqueue(
                 appContext, "ASISTENCIA_ADMIN", week.getWeekId(), week);
     }
@@ -405,6 +408,4 @@ public class KpiAdminAssistantStorageManager {
         saveToPrefs();
         return true;
     }
-
 }
-

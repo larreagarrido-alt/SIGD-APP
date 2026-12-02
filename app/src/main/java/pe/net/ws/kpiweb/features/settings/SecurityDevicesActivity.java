@@ -895,7 +895,7 @@ public final class SecurityDevicesActivity extends AppCompatActivity {
     }
 
     private void logoutTemporary(String token) {
-        ApiClient.getService().logout("Bearer " + token, Collections.emptyMap())
+        ApiClient.getService().logout("Bearer " + token, new AndroidDeviceStore(this).uid(), Collections.emptyMap())
                 .enqueue(new Callback<ApiResponse<Object>>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse<Object>> call,

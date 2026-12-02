@@ -108,7 +108,7 @@ public final class KpiReminderScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        Calendar target = Calendar.getInstance();
+        Calendar target = Calendar.getInstance(java.util.TimeZone.getTimeZone("America/Lima"));
         target.set(Calendar.DAY_OF_WEEK, Calendar.SATURDAY);
         target.set(Calendar.HOUR_OF_DAY, 20); // 8:00 PM
         target.set(Calendar.MINUTE, 0);
@@ -140,7 +140,7 @@ public final class KpiReminderScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        Calendar target = Calendar.getInstance();
+        Calendar target = Calendar.getInstance(java.util.TimeZone.getTimeZone("America/Lima"));
         target.set(Calendar.HOUR_OF_DAY, hour24);
         target.set(Calendar.MINUTE, minute);
         target.set(Calendar.SECOND, 0);

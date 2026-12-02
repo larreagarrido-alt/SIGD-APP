@@ -4,6 +4,7 @@ import android.animation.ObjectAnimator;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.LayoutInflater;
@@ -16,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -23,6 +25,8 @@ import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.progressindicator.CircularProgressIndicator;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
@@ -48,6 +52,9 @@ import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsRanking
 import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsRankingDataSource.CollaboratorScoreSnapshot;
 import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsRankingDataSource.LeaderboardEntry;
 import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsRankingDataSource.PeriodFilter;
+import pe.net.ws.kpiweb.features.common.SigdAwardDetailDialog;
+import pe.net.ws.kpiweb.features.common.SigdAwardFormatter;
+import pe.net.ws.kpiweb.features.common.SigdSelectionSheet;
 import pe.net.ws.kpiweb.navigation.AccountNavigation;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -61,6 +68,7 @@ import retrofit2.Response;
 public class CollaboratorRankingPointsActivity extends AppCompatActivity {
 
     public static final String EXTRA_INITIAL_TAB = "extra_initial_tab";
+    public static final String EXTRA_PERIOD_KEY = "extra_period_key";
     public static final String TAB_RANKING = "RANKING";
     public static final String TAB_POINTS = "POINTS";
 
@@ -68,12 +76,16 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
     private boolean openRankingSectionOnStart;
     private EvalWindow selectedEvalWindow = EvalWindow.MONTH;
     private boolean rankingExpanded;
+    private String selectedPeriodKey;
 
     private Call<ApiResponse<JsonObject>> ownPointsRequest;
     private Call<ApiResponse<JsonObject>> rankingRequest;
+    private Call<ApiResponse<JsonObject>> periodsRequest;
+    private Call<ApiResponse<JsonObject>> awardDetailRequest;
     private JsonObject ownPoints;
     private JsonObject closedRanking;
-    private String rankingStatus = "Consultando clasificación cerrada…";
+    private final List<JsonObject> closedPeriods = new ArrayList<>();
+    private String rankingStatus = "Consultando clasificación…";
     private int ownPointsWorkerId;
     private boolean shieldAnimatedOnce;
 
@@ -89,6 +101,13 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
             openRankingSectionOnStart = TAB_RANKING.equalsIgnoreCase(init);
             if (openRankingSectionOnStart) {
                 rankingExpanded = true;
+            }
+        }
+        if (getIntent() != null && getIntent().hasExtra(EXTRA_PERIOD_KEY)) {
+            String pk = getIntent().getStringExtra(EXTRA_PERIOD_KEY);
+            if (pk != null && pk.matches("^20\\d{2}-(0[1-9]|1[0-2])$")) {
+                selectedPeriodKey = pk;
+                openRankingSectionOnStart = true;
             }
         }
 
@@ -114,6 +133,8 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
     protected void onDestroy() {
         if (ownPointsRequest != null) ownPointsRequest.cancel();
         if (rankingRequest != null) rankingRequest.cancel();
+        if (periodsRequest != null) periodsRequest.cancel();
+        if (awardDetailRequest != null) awardDetailRequest.cancel();
         super.onDestroy();
     }
 
@@ -125,8 +146,25 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
 
         View btnGoRewards = findViewById(R.id.collab_ranking_btn_go_rewards);
         if (btnGoRewards != null) {
-            btnGoRewards.setOnClickListener(v ->
-                    startActivity(new Intent(this, CollaboratorRewardsActivity.class)));
+            btnGoRewards.setOnClickListener(v -> {
+                Intent intent = new Intent(this, CollaboratorRewardsActivity.class);
+                intent.putExtra("extra_initial_tab", "MIS_PREMIOS");
+                startActivity(intent);
+            });
+        }
+
+        View btnPeriodPicker = findViewById(R.id.collab_prog_btn_period_picker);
+        if (btnPeriodPicker != null) {
+            btnPeriodPicker.setOnClickListener(v -> showPeriodPickerSheet());
+        }
+
+        View recognitionsCard = findViewById(R.id.collab_prog_recognitions_card);
+        if (recognitionsCard != null) {
+            recognitionsCard.setOnClickListener(v -> {
+                Intent intent = new Intent(this, CollaboratorRewardsActivity.class);
+                intent.putExtra("extra_initial_tab", "MIS_PREMIOS");
+                startActivity(intent);
+            });
         }
 
         View btnWeek = findViewById(R.id.collab_prog_btn_week);
@@ -187,6 +225,7 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
             }
             loadOwnPoints();
             loadClosedRanking();
+            loadClosedPeriods();
             return;
         }
         hideStatusBanner();
@@ -250,7 +289,9 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
         if (rankingRequest != null) rankingRequest.cancel();
         final int workerId = session.getWorkerId();
         final String token = session.getAccessToken();
-        rankingRequest = ApiClient.getService().getLatestRanking(session.getBearerToken(), "MENSUAL");
+        rankingRequest = selectedPeriodKey == null || selectedPeriodKey.trim().isEmpty()
+                ? ApiClient.getService().getLatestRanking(session.getBearerToken(), "MENSUAL")
+                : ApiClient.getService().getRankingMonth(session.getBearerToken(), "MENSUAL", selectedPeriodKey);
         rankingRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
             @Override
             public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
@@ -379,22 +420,287 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
             evalEmpty.setVisibility(snap.hasPeriodData ? View.GONE : View.VISIBLE);
         }
 
-        // 5. Ranking general
+        // 5. Ranking general + Podio oficial (solo en períodos cerrados) + Reconocimientos
         String formattedMonth = CollaboratorProgressSnapshot.formatPeriodMonthLabel(snap.closedPeriodKey);
         setText(R.id.collab_prog_tv_ranking_period,
                 formattedMonth.isEmpty()
                         ? "Tu puesto en el ranking general"
                         : "Período: " + formattedMonth);
 
+        TextView tvRankState = findViewById(R.id.collab_prog_tv_ranking_state);
+        if (tvRankState != null) {
+            if (closedRanking != null && !snap.closedPeriodKey.isEmpty()) {
+                GradientDrawable pill = new GradientDrawable();
+                pill.setShape(GradientDrawable.RECTANGLE);
+                pill.setCornerRadius(dp(99));
+                if (snap.isClosed) {
+                    pill.setColor(ContextCompat.getColor(this, R.color.sigd_award_mint_bg));
+                    tvRankState.setTextColor(ContextCompat.getColor(this, R.color.sigd_award_mint));
+                    tvRankState.setText("Ranking definitivo · cierre oficial confirmado");
+                } else {
+                    pill.setColor(ContextCompat.getColor(this, R.color.sigd_award_orange_bg));
+                    tvRankState.setTextColor(ContextCompat.getColor(this, R.color.sigd_award_orange));
+                    tvRankState.setText("Ranking provisional · sujeto al cierre mensual");
+                }
+                tvRankState.setBackground(pill);
+                tvRankState.setVisibility(View.VISIBLE);
+            } else {
+                tvRankState.setVisibility(View.GONE);
+            }
+        }
+
+        TextView tvRecSub = findViewById(R.id.collab_prog_recognitions_subtitle);
+        if (tvRecSub != null) {
+            if (snap.isClosed && snap.awardTotalCount > 0) {
+                tvRecSub.setText(snap.awardWinnersCount + (snap.awardWinnersCount == 1 ? " ganador · " : " ganadores · ")
+                        + snap.awardTotalCount + (snap.awardTotalCount == 1 ? " premio reconocido" : " premios reconocidos"));
+            } else {
+                tvRecSub.setText("Consulta los premios obtenidos durante este período");
+            }
+        }
+
         String ownPhoto = session.isLoggedIn() ? session.getWorkerPhoto() : "";
+        boolean showDefinitivePodium = snap.isClosed && !snap.rankingRows.isEmpty();
+        View podiumSection = findViewById(R.id.collab_prog_podium_section);
+        if (showDefinitivePodium) {
+            if (podiumSection != null) podiumSection.setVisibility(View.VISIBLE);
+            renderDefinitivePodium(snap.rankingRows, ownPhoto);
+        } else {
+            if (podiumSection != null) podiumSection.setVisibility(View.GONE);
+        }
+
+        int skipTop = showDefinitivePodium ? Math.min(3, snap.rankingRows.size()) : 0;
+        int remainingCount = Math.max(0, snap.rankingRows.size() - skipTop);
         renderRankingRows(
-                snap.visibleRankingRows(rankingExpanded),
-                snap.rankingRows.size(),
+                snap.visibleRankingRows(rankingExpanded, skipTop),
+                remainingCount,
+                snap.isClosed,
+                showDefinitivePodium,
                 ownPhoto,
                 closedRanking == null && !rankingStatus.isEmpty()
                         ? rankingStatus
                         : "Aún no hay KPI aprobados este mes."
         );
+    }
+
+    private void loadClosedPeriods() {
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn()) return;
+        if (periodsRequest != null) periodsRequest.cancel();
+        periodsRequest = ApiClient.getService().getRankingPeriods(session.getBearerToken());
+        periodsRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
+                if (response.errorBody() != null) response.errorBody().close();
+                if (call.isCanceled() || isFinishing()) return;
+                periodsRequest = null;
+                closedPeriods.clear();
+                ApiResponse<JsonObject> env = response.body();
+                if (response.isSuccessful() && env != null && env.isSuccessful() && env.getData() != null) {
+                    JsonArray arr = env.getData().getAsJsonArray("periodos");
+                    if (arr != null) {
+                        for (JsonElement el : arr) {
+                            if (el.isJsonObject()) closedPeriods.add(el.getAsJsonObject());
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable t) {
+                periodsRequest = null;
+            }
+        });
+    }
+
+    private void showPeriodPickerSheet() {
+        List<SigdSelectionSheet.Option> options = new ArrayList<>();
+        List<String> keysByIndex = new ArrayList<>();
+        int violet = ContextCompat.getColor(this, R.color.sigd_award_violet);
+        int mint = ContextCompat.getColor(this, R.color.sigd_award_mint);
+        int selectedId = 1;
+
+        keysByIndex.add("");
+        options.add(new SigdSelectionSheet.Option(
+                1,
+                "Mes actual (provisional)",
+                "Evaluaciones aprobadas del mes en curso",
+                R.drawable.admin_ic_calendar,
+                violet,
+                0));
+
+        for (JsonObject p : closedPeriods) {
+            String key = SigdAwardFormatter.str(p, "periodo_clave");
+            if (key.isEmpty()) continue;
+            int optId = keysByIndex.size() + 1;
+            keysByIndex.add(key);
+            if (key.equals(selectedPeriodKey)) selectedId = optId;
+            int parts = SigdAwardFormatter.num(p, "participantes");
+            options.add(new SigdSelectionSheet.Option(
+                    optId,
+                    SigdAwardFormatter.formatPeriodLabel(key),
+                    "Cierre oficial · " + parts + (parts == 1 ? " participante" : " participantes"),
+                    R.drawable.collaborator_ic_trophy,
+                    mint,
+                    0));
+        }
+
+        SigdSelectionSheet.show(
+                this,
+                "Período de ranking",
+                "Selecciona el mes actual o un período mensual cerrado oficialmente",
+                options,
+                false,
+                java.util.Collections.singleton(selectedId),
+                selectedIds -> {
+                    if (selectedIds == null || selectedIds.isEmpty()) return;
+                    int picked = selectedIds.iterator().next();
+                    if (picked >= 1 && picked <= keysByIndex.size()) {
+                        String chosenKey = keysByIndex.get(picked - 1);
+                        selectedPeriodKey = chosenKey.isEmpty() ? null : chosenKey;
+                        rankingExpanded = false;
+                        loadClosedRanking();
+                    }
+                });
+    }
+
+    private void renderDefinitivePodium(List<RankingRow> rows, String ownPhoto) {
+        LinearLayout podium = findViewById(R.id.collab_prog_podium);
+        if (podium == null) return;
+        podium.removeAllViews();
+        int count = Math.min(3, rows.size());
+        if (count == 0) return;
+
+        int gold = ContextCompat.getColor(this, R.color.sigd_award_gold);
+        int silver = ContextCompat.getColor(this, R.color.sigd_award_silver);
+        int bronze = ContextCompat.getColor(this, R.color.sigd_award_bronze);
+
+        if (count == 1) {
+            addPodiumCard(podium, rows.get(0), 1, gold, true, true, ownPhoto);
+            return;
+        }
+        if (count == 2) {
+            addPodiumCard(podium, rows.get(0), 1, gold, true, false, ownPhoto);
+            addPodiumCard(podium, rows.get(1), 2, silver, false, true, ownPhoto);
+            return;
+        }
+        addPodiumCard(podium, rows.get(1), 2, silver, false, false, ownPhoto);
+        addPodiumCard(podium, rows.get(0), 1, gold, true, false, ownPhoto);
+        addPodiumCard(podium, rows.get(2), 3, bronze, false, true, ownPhoto);
+        CollaboratorThemeHelper.applyReadableTypeface(podium);
+    }
+
+    private void addPodiumCard(LinearLayout podium, RankingRow row, int rankOrder,
+                               int medalColor, boolean isFirst, boolean isLast, String ownPhoto) {
+        View card = LayoutInflater.from(this).inflate(R.layout.admin_item_ranking_podium, podium, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (!isLast) lp.setMarginEnd(dp(8));
+        lp.topMargin = isFirst ? 0 : dp(14);
+        card.setLayoutParams(lp);
+        card.setMinimumHeight(dp(isFirst ? 182 : 164));
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setShape(GradientDrawable.RECTANGLE);
+        cardBg.setCornerRadius(dp(18));
+        cardBg.setColor(ContextCompat.getColor(this, R.color.sigd_award_card));
+        int strokeCol = ContextCompat.getColor(this, isFirst
+                ? R.color.sigd_award_gold_stroke
+                : (rankOrder == 2 ? R.color.sigd_award_silver_stroke : R.color.sigd_award_bronze_stroke));
+        cardBg.setStroke(dp(isFirst ? 2 : 1), strokeCol);
+        card.setBackground(cardBg);
+
+        ImageView medalIv = card.findViewById(R.id.podium_medal_icon);
+        TextView rankTv = card.findViewById(R.id.podium_rank_label);
+        View avatarFrame = card.findViewById(R.id.podium_avatar_frame);
+        ImageView photoIv = card.findViewById(R.id.podium_photo);
+        TextView avatarTv = card.findViewById(R.id.podium_avatar);
+        TextView nameTv = card.findViewById(R.id.podium_name);
+        TextView percentTv = card.findViewById(R.id.podium_percent);
+        TextView pointsTv = card.findViewById(R.id.podium_points);
+        View awardBadge = card.findViewById(R.id.podium_award_badge);
+        TextView awardBadgeText = card.findViewById(R.id.podium_award_badge_text);
+
+        medalIv.setImageResource(isFirst ? R.drawable.sigd_ic_crown : R.drawable.admin_ic_medal);
+        ImageViewCompat.setImageTintList(medalIv, ColorStateList.valueOf(medalColor));
+        rankTv.setText("#" + (row.position > 0 ? row.position : rankOrder));
+        rankTv.setTextColor(medalColor);
+
+        avatarTv.setText(row.initials);
+        GradientDrawable avatarBg = new GradientDrawable();
+        avatarBg.setShape(GradientDrawable.OVAL);
+        avatarBg.setColor(ContextCompat.getColor(this, R.color.sigd_award_violet));
+        avatarBg.setStroke(dp(2), medalColor);
+        avatarFrame.setBackground(avatarBg);
+
+        String photoToLoad = !row.photoUrl.isEmpty() ? row.photoUrl
+                : (row.currentUser && ownPhoto != null ? ownPhoto : "");
+        if (row.workerId > 0 || !photoToLoad.isEmpty()) {
+            CollaboratorProfilePhotoLoader.load(this, photoIv, avatarTv, photoToLoad, row.workerId);
+        }
+
+        nameTv.setText(row.currentUser ? row.fullName + " (Tú)" : row.fullName);
+        if (row.compliancePercent != null) {
+            percentTv.setText(String.format(Locale.getDefault(), "%.1f%%", row.compliancePercent));
+            percentTv.setVisibility(View.VISIBLE);
+        } else {
+            percentTv.setVisibility(View.GONE);
+        }
+        pointsTv.setText(CollaboratorProgressSnapshot.formatPoints(row.periodPoints) + " pts");
+
+        if (row.hasAward && row.firstAwardId > 0) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setShape(GradientDrawable.RECTANGLE);
+            pill.setCornerRadius(dp(99));
+            pill.setColor(ContextCompat.getColor(this, R.color.sigd_award_gold_bg));
+            pill.setStroke(dp(1), ContextCompat.getColor(this, R.color.sigd_award_gold_stroke));
+            awardBadge.setBackground(pill);
+            awardBadgeText.setText(row.awardCount > 1 ? row.awardCount + " premios" : "Premio");
+            awardBadge.setVisibility(View.VISIBLE);
+            awardBadge.setOnClickListener(v -> openAwardDetail(row.firstAwardId));
+        } else {
+            awardBadge.setVisibility(View.GONE);
+        }
+
+        podium.addView(card);
+    }
+
+    private void openAwardDetail(int recognitionId) {
+        if (awardDetailRequest != null) awardDetailRequest.cancel();
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn()) return;
+        awardDetailRequest = ApiClient.getService().getAwardDetail(session.getBearerToken(), recognitionId);
+        awardDetailRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
+                if (response.errorBody() != null) response.errorBody().close();
+                if (call.isCanceled() || isFinishing()) return;
+                awardDetailRequest = null;
+                ApiResponse<JsonObject> env = response.body();
+                if (response.isSuccessful() && env != null && env.isSuccessful() && env.getData() != null) {
+                    SigdAwardDetailDialog.show(
+                            CollaboratorRankingPointsActivity.this,
+                            env.getData(),
+                            session.getBearerToken(),
+                            false,
+                            null);
+                } else {
+                    Toast.makeText(CollaboratorRankingPointsActivity.this,
+                            response.code() == 403
+                                    ? "Este reconocimiento es privado."
+                                    : "No se pudo consultar el detalle del premio.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable t) {
+                awardDetailRequest = null;
+                if (!isFinishing()) {
+                    Toast.makeText(CollaboratorRankingPointsActivity.this,
+                            "Sin conexión para consultar el premio.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     /**
@@ -464,7 +770,9 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
             ));
         }
         List<RankingRow> visible = (!rankingExpanded && rows.size() > 5) ? rows.subList(0, 5) : rows;
-        renderRankingRows(visible, rows.size(), "", "Sin clasificación disponible.");
+        View podiumSection = findViewById(R.id.collab_prog_podium_section);
+        if (podiumSection != null) podiumSection.setVisibility(View.GONE);
+        renderRankingRows(visible, rows.size(), false, false, "", "Sin clasificación disponible.");
     }
 
     private void renderLevelsRoadmap(List<LevelNode> levels) {
@@ -539,7 +847,8 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
         CollaboratorThemeHelper.applyReadableTypeface(container);
     }
 
-    private void renderRankingRows(List<RankingRow> rows, int totalCount, String ownPhoto, String emptyMessage) {
+    private void renderRankingRows(List<RankingRow> rows, int totalCount, boolean isClosed,
+                                   boolean podiumShown, String ownPhoto, String emptyMessage) {
         LinearLayout list = findViewById(R.id.collab_prog_ranking_list);
         View emptyBox = findViewById(R.id.collab_prog_ranking_empty);
         TextView btnView = findViewById(R.id.collab_prog_btn_view_ranking);
@@ -557,8 +866,12 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
 
         if (rows == null || rows.isEmpty()) {
             list.setVisibility(View.GONE);
-            emptyBox.setVisibility(View.VISIBLE);
-            setText(R.id.collab_prog_tv_ranking_empty_msg, emptyMessage);
+            if (podiumShown) {
+                emptyBox.setVisibility(View.GONE);
+            } else {
+                emptyBox.setVisibility(View.VISIBLE);
+                setText(R.id.collab_prog_tv_ranking_empty_msg, emptyMessage);
+            }
             return;
         }
 
@@ -575,6 +888,8 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
             TextView tvInitials = item.findViewById(R.id.collab_ranking_row_initials);
             TextView tvName = item.findViewById(R.id.collab_ranking_row_name);
             TextView tvMeta = item.findViewById(R.id.collab_ranking_row_meta);
+            View awardChip = item.findViewById(R.id.collab_ranking_row_award_chip);
+            TextView tvAward = item.findViewById(R.id.collab_ranking_row_award_text);
             TextView tvPoints = item.findViewById(R.id.collab_ranking_row_points);
 
             root.setBackgroundResource(row.currentUser
@@ -597,8 +912,10 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
             }
 
             tvInitials.setText(row.initials);
-            if (row.currentUser && ownPhoto != null && !ownPhoto.trim().isEmpty()) {
-                CollaboratorProfilePhotoLoader.load(this, ivPhoto, tvInitials, ownPhoto);
+            String photoToLoad = !row.photoUrl.isEmpty() ? row.photoUrl
+                    : (row.currentUser && ownPhoto != null ? ownPhoto : "");
+            if (row.workerId > 0 || !photoToLoad.trim().isEmpty()) {
+                CollaboratorProfilePhotoLoader.load(this, ivPhoto, tvInitials, photoToLoad, row.workerId);
             } else {
                 ivPhoto.setVisibility(View.GONE);
                 tvInitials.setVisibility(View.VISIBLE);
@@ -608,11 +925,27 @@ public class CollaboratorRankingPointsActivity extends AppCompatActivity {
             if (row.roleOrArea != null && !row.roleOrArea.isEmpty()) {
                 tvMeta.setText(row.roleOrArea);
                 tvMeta.setVisibility(View.VISIBLE);
-            } else if (row.medal != null && !row.medal.isEmpty()) {
+            } else if (row.medal != null && !row.medal.isEmpty() && !"NINGUNA".equalsIgnoreCase(row.medal)) {
                 tvMeta.setText("Medalla " + formatMedal(row.medal));
                 tvMeta.setVisibility(View.VISIBLE);
             } else {
                 tvMeta.setVisibility(View.GONE);
+            }
+
+            if (awardChip != null && tvAward != null) {
+                if (isClosed && row.hasAward && row.firstAwardId > 0) {
+                    GradientDrawable pill = new GradientDrawable();
+                    pill.setShape(GradientDrawable.RECTANGLE);
+                    pill.setCornerRadius(dp(99));
+                    pill.setColor(ContextCompat.getColor(this, R.color.sigd_award_gold_bg));
+                    pill.setStroke(dp(1), ContextCompat.getColor(this, R.color.sigd_award_gold_stroke));
+                    awardChip.setBackground(pill);
+                    tvAward.setText(row.awardCount > 1 ? row.awardCount + " premios" : "Premio obtenido");
+                    awardChip.setVisibility(View.VISIBLE);
+                    awardChip.setOnClickListener(v -> openAwardDetail(row.firstAwardId));
+                } else {
+                    awardChip.setVisibility(View.GONE);
+                }
             }
 
             tvPoints.setText(CollaboratorProgressSnapshot.formatPoints(row.periodPoints) + " pts");

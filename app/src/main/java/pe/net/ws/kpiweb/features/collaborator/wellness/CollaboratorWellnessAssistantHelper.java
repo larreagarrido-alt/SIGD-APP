@@ -47,6 +47,32 @@ public final class CollaboratorWellnessAssistantHelper {
         return Collections.unmodifiableList(list);
     }
 
+    public static List<SuggestedQuestion> followUpQuestions(@Nullable String question) {
+        String norm = normalize(question);
+        List<SuggestedQuestion> list = new ArrayList<>(3);
+        if (norm.contains("carga") || norm.contains("sobrecarga") || norm.contains("estres")) {
+            list.add(new SuggestedQuestion("time", "¿Cómo puedo organizar mis prioridades?"));
+            list.add(new SuggestedQuestion("communication", "¿Cómo puedo comunicar una sobrecarga?"));
+            list.add(new SuggestedQuestion("rest", "¿Qué pausas puedo hacer durante mi jornada?"));
+        } else if (norm.contains("comunic") || norm.contains("equipo") || norm.contains("desacuerdo")) {
+            list.add(new SuggestedQuestion("communication", "¿Cómo puedo expresar mis ideas con claridad?"));
+            list.add(new SuggestedQuestion("communication", "¿Cómo puedo pedir apoyo a mi equipo?"));
+            list.add(new SuggestedQuestion("communication", "¿Cómo manejar un desacuerdo laboral?"));
+        } else if (norm.contains("descans") || norm.contains("pausa") || norm.contains("sueno")) {
+            list.add(new SuggestedQuestion("rest", "¿Cómo puedo organizar mis pausas?"));
+            list.add(new SuggestedQuestion("rest", "¿Cómo desconectarme después del trabajo?"));
+            list.add(new SuggestedQuestion("time", "¿Qué hábitos de descanso puedo mejorar?"));
+        } else if (norm.contains("actividad") || norm.contains("evento") || norm.contains("taller")) {
+            list.add(new SuggestedQuestion("activities", "¿Qué actividades de bienestar tengo disponibles?"));
+            list.add(new SuggestedQuestion("time", "¿Cómo reservar tiempo para participar?"));
+        } else {
+            list.add(new SuggestedQuestion("time", "¿Cómo organizar mejor mi tiempo?"));
+            list.add(new SuggestedQuestion("workload", "¿Qué hago si tengo demasiadas tareas?"));
+            list.add(new SuggestedQuestion("activities", "¿Qué actividades de bienestar tengo disponibles?"));
+        }
+        return Collections.unmodifiableList(list);
+    }
+
     public static boolean isActivitiesAvailabilityQuery(@Nullable String question) {
         String norm = normalize(question);
         return norm.contains("actividad") || norm.contains("evento")
@@ -72,24 +98,24 @@ public final class CollaboratorWellnessAssistantHelper {
                     + "- Realiza micro-pausas breves de respiración entre bloques intensos de trabajo.\n"
                     + "Orientación general con reglas locales; si el malestar persiste, busca apoyo profesional.";
         }
-        if (norm.contains("comunicacion") || norm.contains("equipo") || norm.contains("companero")) {
+        if (norm.contains("comunic") || norm.contains("equipo") || norm.contains("companero")
+                || norm.contains("idea") || norm.contains("desacuerdo")) {
             return "Comunicación clara y saludable:\n"
                     + "- Acuerda expectativas, responsables y fechas por un canal claro desde el inicio.\n"
                     + "- Expresa necesidades o bloqueos describiendo hechos concretos y propuestas de solución.\n"
                     + "- Confirma acuerdos brevemente por escrito para evitar malentendidos.\n"
                     + "Orientación general con reglas locales.";
         }
-        if (norm.contains("descanso") || norm.contains("pausa") || norm.contains("cansancio") || norm.contains("sueno")) {
+        if (norm.contains("descans") || norm.contains("pausa") || norm.contains("cansancio")
+                || norm.contains("sueno") || norm.contains("desconect") || norm.contains("habito")) {
             return "Cuidado de tus descansos:\n"
                     + "- Haz pausas breves cada 60 a 90 minutos para estirar, hidratarte y descansar la vista.\n"
                     + "- Protege tus horarios fuera de jornada desconectando notificaciones laborales cuando corresponda.\n"
                     + "- Mantén rutinas regulares de descanso al cerrar tu día laboral.\n"
                     + "Orientación general con reglas locales.";
         }
-        return "Orientación general de bienestar laboral:\n"
-                + "- Prioriza tus tareas clave, toma pausas breves durante la jornada y comunica a tiempo cuando necesites apoyo.\n"
-                + "- Puedes consultar tus actividades publicadas en la sección Actividades y eventos o revisar tus evaluaciones cuando lo desees.\n"
-                + "Este asistente usa reglas locales de orientación general y no accede a tus respuestas psicológicas privadas.";
+        WellnessConversationEngine engine = new WellnessConversationEngine();
+        return engine.respond(question).text;
     }
 
     public static ActivityDisplayState classifyActivityState(@Nullable ExecutionStatus executionStatus) {

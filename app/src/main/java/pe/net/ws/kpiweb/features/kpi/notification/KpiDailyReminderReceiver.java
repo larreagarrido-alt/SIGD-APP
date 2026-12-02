@@ -42,7 +42,7 @@ public class KpiDailyReminderReceiver extends BroadcastReceiver {
     public static final String ACTION_REMINDER_SATURDAY_8PM = "pe.net.ws.kpiweb.ACTION_REMINDER_SATURDAY_8PM";
 
     private static final String LEGACY_CHANNEL_ID = "kpi_daily_8pm_channel";
-    public static final String CHANNEL_ID = "kpi_daily_8pm_custom_tone_v2";
+    public static final String CHANNEL_ID = "sigd_kpi_reminders_v3";
 
     public static final int NOTIFICATION_ID_2PM = 202614;
     public static final int NOTIFICATION_ID_640PM = 202618;
@@ -60,9 +60,8 @@ public class KpiDailyReminderReceiver extends BroadcastReceiver {
             pe.net.ws.kpiweb.core.session.SessionManager session =
                     new pe.net.ws.kpiweb.core.session.SessionManager(context);
             int worker = session.getWorkerId();
-            if (!session.isLoggedIn() || worker <= 0) {
-                reschedule(context, intent == null ? null : intent.getAction(),
-                        intent == null ? null : intent.getStringExtra(EXTRA_ALARM_TYPE));
+            if (!session.isLoggedIn() || worker <= 0
+                    || (session.getRoleId() != 5 && session.getRoleId() != 6)) {
                 return;
             }
             String token = session.getAccessToken();
@@ -197,6 +196,10 @@ public class KpiDailyReminderReceiver extends BroadcastReceiver {
     /**
      * 1. Notificación de las 2:00 PM (Turno Mañana)
      */
+    public static void showInstantCustomNotification(Context context, String title, String body) {
+        dispatchNotification(context, 7799, title, body, false);
+    }
+
     public static void show2PmMorningNotification(Context context, String roleName) {
         String title = "¡Son las 2:00 PM! Listo para llenar tu KPI de la Mañana";
         String body = "Hola (" + roleName + "), tu Turno Mañana ha concluido. Ingresa a la app para registrar tus actividades.";
@@ -326,17 +329,14 @@ public class KpiDailyReminderReceiver extends BroadcastReceiver {
 
     private static void dispatchNotification(Context context, int notificationId,
                                              String title, String body, boolean isDoubleSound) {
+        pe.net.ws.kpiweb.features.settings.data.SettingsPreferences settings =
+                pe.net.ws.kpiweb.features.settings.data.SettingsPreferences.getInstance(context);
+        if (!settings.isMasterNotifEnabled() || !settings.isKpiNotifEnabled()) return;
         createNotificationChannel(context);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
-                // Si no hay permiso concedido en Android 13+, reproducir sonido directamente
-                if (isDoubleSound) {
-                    KpiSoundHelper.playDoubleReminderTone(context);
-                } else {
-                    KpiSoundHelper.playReminder8PmTone(context);
-                }
                 return;
             }
         }
@@ -403,6 +403,7 @@ public class KpiDailyReminderReceiver extends BroadcastReceiver {
             );
             channel.setDescription("Avisa automáticamente en los horarios clave de registro de KPI (2:00 PM, 6:40 PM y 8:00 PM) con tono personalizado.");
             channel.setSound(customToneUri, audioAttributes);
+            channel.enableVibration(true);
             manager.createNotificationChannel(channel);
         }
     }

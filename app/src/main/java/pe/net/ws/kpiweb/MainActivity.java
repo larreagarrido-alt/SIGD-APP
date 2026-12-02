@@ -9,6 +9,9 @@ import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import pe.net.ws.kpiweb.core.network.ApiClient;
 import pe.net.ws.kpiweb.core.session.SessionManager;
@@ -34,6 +37,12 @@ public class MainActivity extends AppCompatActivity {
         View root=findViewById(R.id.main);
         new WindowInsetsControllerCompat(getWindow(),root).setAppearanceLightStatusBars(false);
         new WindowInsetsControllerCompat(getWindow(),root).setAppearanceLightNavigationBars(false);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            return insets;
+        });
         backdrop=findViewById(R.id.entry_backdrop);
         loadingGroup=findViewById(R.id.entry_loading_group);
         errorGroup=findViewById(R.id.entry_error_group);
@@ -79,7 +88,11 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    @Override protected void onResume(){super.onResume();if(entry!=null)resolveDestination();}
+    @Override protected void onResume(){
+        super.onResume();
+        if(session.isLoggedIn()) pe.net.ws.kpiweb.features.notifications.PushRegistration.ensure(this);
+        if(entry!=null) resolveDestination();
+    }
 
     private void resolveDestination(){
         if(!session.isLoggedIn()){AccountNavigation.login(this,false);return;}

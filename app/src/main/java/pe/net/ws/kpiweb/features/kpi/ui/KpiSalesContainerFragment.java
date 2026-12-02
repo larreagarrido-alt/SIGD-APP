@@ -963,17 +963,17 @@ public class KpiSalesContainerFragment extends Fragment {
 
         // Opciones de tipo de actividad
         String[] types = {"Visita presencial", "Llamada telefónica", "Seguimiento comercial"};
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, types);
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, types);
         spActivityType.setAdapter(typeAdapter);
 
         // Opciones de día
         String[] days = {"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"};
-        ArrayAdapter<String> dayAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, days);
+        ArrayAdapter<String> dayAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, days);
         spDayName.setAdapter(dayAdapter);
 
         // Opciones de resultado comercial
         String[] results = {"Interesado", "Venta Cerrada", "En Seguimiento", "No Interesado", "Reprogramado"};
-        ArrayAdapter<String> resultAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, results);
+        ArrayAdapter<String> resultAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, results);
         spCommercialResult.setAdapter(resultAdapter);
 
         // Configurar selectores de hora

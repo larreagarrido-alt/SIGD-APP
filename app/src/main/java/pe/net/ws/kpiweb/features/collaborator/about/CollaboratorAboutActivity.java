@@ -41,7 +41,7 @@ public class CollaboratorAboutActivity extends AppCompatActivity {
 
         TextView tvSignature = findViewById(R.id.collab_about_tv_credit_signature);
         if (tvSignature != null) {
-            tvSignature.setText(SigdCreditsHelper.CREDIT_SIGNATURE);
+            tvSignature.setVisibility(View.GONE);
         }
 
         TextView tvCopyright = findViewById(R.id.collab_about_tv_copyright);

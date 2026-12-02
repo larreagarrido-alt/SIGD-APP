@@ -30,7 +30,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-black"
-                android:text="SIGD"
+                android:text="website+"
                 android:textColor="#1E1B4B"
                 android:textSize="18sp" />
 
@@ -1275,12 +1275,10 @@
         android:baselineAligned="false"
         android:orientation="horizontal">
 
-        <!-- Lado Izquierdo: Bloque 2 Supervisión (~60% de ancho) -->
+        <!-- Lado Izquierdo: Bloque 2 Supervisión (100% de ancho) -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
-            android:layout_weight="1.45"
             android:orientation="vertical">
 
             <LinearLayout
@@ -1876,13 +1874,14 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Lado Derecho: Rutina de Trabajo (~40% de ancho) -->
+        <!-- Lado Derecho: Rutina de Trabajo (Oculta de forma reversible; vive en Horarios) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="3dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -1983,15 +1982,12 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:baselineAligned="false"
-        android:orientation="horizontal"
-        android:weightSum="2">
+        android:orientation="horizontal">
 
-        <!-- BLOQUE 3: RESUMEN SEMANAL DE PRODUCCIÓN -->
+        <!-- BLOQUE 3: RESUMEN SEMANAL DE PRODUCCIÓN (100% ANCHO) -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <LinearLayout
@@ -2270,7 +2266,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="400%"
+                        android:text="0%"
                         android:textColor="#0F172A"
                         android:textSize="7.5sp"
                         android:textStyle="bold" />
@@ -2299,9 +2295,9 @@
                         android:layout_height="match_parent"
                         android:layout_weight="0.8"
                         android:gravity="center"
-                        android:text="24"
+                        android:text="≥ 24"
                         android:textColor="#FFFFFF"
-                        android:textSize="9.5sp"
+                        android:textSize="8.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -2311,7 +2307,7 @@
                         android:layout_weight="0.9"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="09"
+                        android:text="00"
                         android:textColor="#1E1B4B"
                         android:textSize="8.5sp"
                         android:textStyle="bold" />
@@ -2323,7 +2319,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="37.5%"
+                        android:text="0%"
                         android:textColor="#1E1B4B"
                         android:textSize="8sp"
                         android:textStyle="bold" />
@@ -2331,13 +2327,14 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BLOQUE 4: INDICADORES CLAVE DEL CARGO (KPI) -->
+        <!-- BLOQUE 4: INDICADORES CLAVE DEL CARGO (KPI) (Oculto de forma reversible) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="3dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -2768,7 +2765,7 @@
         android:orientation="horizontal"
         android:weightSum="3">
 
-        <!-- BLOQUE 5: LOGROS -->
+        <!-- BLOQUE 4: LOGROS -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -2787,7 +2784,7 @@
                     android:layout_height="18dp"
                     android:background="@drawable/kpi_sheet_badge_section"
                     android:gravity="center"
-                    android:text="5"
+                    android:text="4"
                     android:textColor="#2E2A72"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -2825,12 +2822,12 @@
                 android:layout_marginTop="2dp"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:padding="3dp"
-                android:text="• Toda una producción (68.15%)\n• 100% sesiones de producto"
+                android:text=""
                 android:textColor="#1E293B"
                 android:textSize="7sp" />
         </LinearLayout>
 
-        <!-- BLOQUE 6: DIFICULTADES -->
+        <!-- BLOQUE 5: DIFICULTADES -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -2849,7 +2846,7 @@
                     android:layout_height="18dp"
                     android:background="@drawable/kpi_sheet_badge_section"
                     android:gravity="center"
-                    android:text="6"
+                    android:text="5"
                     android:textColor="#2E2A72"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -2887,12 +2884,12 @@
                 android:layout_marginTop="2dp"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:padding="3dp"
-                android:text="• Ajustes en videos largos"
+                android:text=""
                 android:textColor="#1E293B"
                 android:textSize="7sp" />
         </LinearLayout>
 
-        <!-- BLOQUE 7: PLAN DE MEJORA -->
+        <!-- BLOQUE 6: PLAN DE MEJORA -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -2911,7 +2908,7 @@
                     android:layout_height="18dp"
                     android:background="@drawable/kpi_sheet_badge_section"
                     android:gravity="center"
-                    android:text="7"
+                    android:text="6"
                     android:textColor="#2E2A72"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -2949,7 +2946,7 @@
                 android:layout_marginTop="2dp"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:padding="3dp"
-                android:text="• Estandarización de plantillas"
+                android:text=""
                 android:textColor="#1E293B"
                 android:textSize="7sp" />
         </LinearLayout>

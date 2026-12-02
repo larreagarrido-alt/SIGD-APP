@@ -126,7 +126,7 @@ public class KpiSalesActivityAdapter extends RecyclerView.Adapter<KpiSalesActivi
 
             // Spinner Tipo
             spSalesType.setOnItemSelectedListener(null);
-            ArrayAdapter<String> adapterTipos = new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, TIPOS_GESTION);
+            ArrayAdapter<String> adapterTipos = new ArrayAdapter<>(context, pe.net.ws.kpiweb.R.layout.sigd_spinner_item, TIPOS_GESTION);
             spSalesType.setAdapter(adapterTipos);
             for (int i = 0; i < TIPOS_GESTION.length; i++) {
                 if (TIPOS_GESTION[i].equalsIgnoreCase(item.getTipoGestion())) {

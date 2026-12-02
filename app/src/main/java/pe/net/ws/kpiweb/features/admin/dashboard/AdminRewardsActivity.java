@@ -20,9 +20,11 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -39,12 +41,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.LinkedHashSet;
 
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -54,21 +58,45 @@ import pe.net.ws.kpiweb.core.network.ApiClient;
 import pe.net.ws.kpiweb.core.network.ApiResponse;
 import pe.net.ws.kpiweb.core.session.SessionManager;
 import pe.net.ws.kpiweb.features.collaborator.rewards.RewardImageLoader;
+import pe.net.ws.kpiweb.features.collaborator.common.CollaboratorProfilePhotoLoader;
+import pe.net.ws.kpiweb.features.common.SigdSelectionSheet;
 import pe.net.ws.kpiweb.features.collaborator.rewards.RewardImageViewer;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Administrative publications, independent of KPI scoring or point redemption.
+ * Administrative publications, winners, deliveries and history inside Centro de gestión -> Premios.
  */
 public final class AdminRewardsActivity extends AppCompatActivity {
+    public static final String EXTRA_INITIAL_TAB = "extra_initial_tab";
+    public static final String EXTRA_PERIOD_KEY = "extra_period_key";
+    public static final String EXTRA_STATUS_FILTER = "extra_status_filter";
+    public static final String TAB_PUBLICATIONS = "PUBLICACIONES";
+    public static final String TAB_WINNERS = "GANADORES";
+    public static final String TAB_HISTORY = "HISTORIAL";
+
     private static final String[] FILTER_STATES = {
             "TODOS", "ACTIVO", "PROGRAMADO", "VENCIDO", "BORRADOR", "DESACTIVADO"
     };
     private static final int MAX_IMAGE_BYTES = 5242880;
 
+    private String activeTab = TAB_PUBLICATIONS;
+    private TextView tabPublications, tabWinners, tabHistory;
+    private View tabPublicationsContainer, tabWinnersContainer;
+    private AdminWinnersTabController winnersController;
+    private AdminWinnersTabController.EvidenceCallback pendingEvidenceCallback;
+
+    private final ActivityResultLauncher<String> chooseDeliveryEvidence = registerForActivityResult(
+            new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null && pendingEvidenceCallback != null) {
+                    pendingEvidenceCallback.onPicked(uri);
+                }
+                pendingEvidenceCallback = null;
+            });
+
     private final List<JsonObject> rewards = new ArrayList<>();
+    private JsonObject recipientCatalog;
     private TextView totalCount, activeCount, scheduledCount, expiredCount, draftCount, listBadge;
     private ProgressBar summaryLoading;
     private ImageView refreshIcon, searchIcon, emptyIcon, emptyIllustration;
@@ -180,8 +208,34 @@ public final class AdminRewardsActivity extends AppCompatActivity {
             if (refreshIcon != null && !isReduceMotionEnabled()) {
                 refreshIcon.animate().rotationBy(360f).setDuration(420L).start();
             }
-            load();
+            if (TAB_PUBLICATIONS.equals(activeTab)) {
+                load();
+            } else if (winnersController != null) {
+                winnersController.load();
+            }
         });
+
+        tabPublications = findViewById(R.id.rewards_tab_publications);
+        tabWinners = findViewById(R.id.rewards_tab_winners);
+        tabHistory = findViewById(R.id.rewards_tab_history);
+        tabPublicationsContainer = findViewById(R.id.rewards_tab_publications_container);
+        tabWinnersContainer = findViewById(R.id.rewards_tab_winners_container);
+        winnersController = new AdminWinnersTabController(this, cb -> {
+            pendingEvidenceCallback = cb;
+            chooseDeliveryEvidence.launch("image/*");
+        });
+        if (getIntent() != null) {
+            winnersController.setInitialFilters(
+                    getIntent().getStringExtra(EXTRA_PERIOD_KEY),
+                    getIntent().getStringExtra(EXTRA_STATUS_FILTER));
+            String reqTab = getIntent().getStringExtra(EXTRA_INITIAL_TAB);
+            if (TAB_WINNERS.equalsIgnoreCase(reqTab)) activeTab = TAB_WINNERS;
+            else if (TAB_HISTORY.equalsIgnoreCase(reqTab)) activeTab = TAB_HISTORY;
+        }
+        tabPublications.setOnClickListener(v -> selectTab(TAB_PUBLICATIONS));
+        tabWinners.setOnClickListener(v -> selectTab(TAB_WINNERS));
+        tabHistory.setOnClickListener(v -> selectTab(TAB_HISTORY));
+        applyTabUi(false);
         View addBtn = findViewById(R.id.rewards_btn_add);
         attachPressFeedback(addBtn);
         addBtn.setOnClickListener(v -> openForm(null));
@@ -206,7 +260,11 @@ public final class AdminRewardsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        load();
+        if (TAB_PUBLICATIONS.equals(activeTab)) {
+            load();
+        } else if (winnersController != null) {
+            winnersController.switchMode(TAB_HISTORY.equals(activeTab));
+        }
     }
 
     @Override
@@ -215,7 +273,37 @@ public final class AdminRewardsActivity extends AppCompatActivity {
             pending.cancel();
             pending = null;
         }
+        if (winnersController != null) {
+            winnersController.cancelPending();
+        }
         super.onStop();
+    }
+
+    private void selectTab(String tab) {
+        if (activeTab.equals(tab)) return;
+        activeTab = tab;
+        applyTabUi(true);
+    }
+
+    private void applyTabUi(boolean triggerLoad) {
+        boolean isPub = TAB_PUBLICATIONS.equals(activeTab);
+        boolean isWin = TAB_WINNERS.equals(activeTab);
+        boolean isHis = TAB_HISTORY.equals(activeTab);
+        styleTab(tabPublications, isPub);
+        styleTab(tabWinners, isWin);
+        styleTab(tabHistory, isHis);
+        if (tabPublicationsContainer != null) tabPublicationsContainer.setVisibility(isPub ? View.VISIBLE : View.GONE);
+        if (tabWinnersContainer != null) tabWinnersContainer.setVisibility(isPub ? View.GONE : View.VISIBLE);
+        if (triggerLoad) {
+            if (isPub) load();
+            else if (winnersController != null) winnersController.switchMode(isHis);
+        }
+    }
+
+    private void styleTab(@Nullable TextView tv, boolean active) {
+        if (tv == null) return;
+        tv.setBackgroundResource(active ? R.drawable.admin_bg_segment_active : 0);
+        tv.setTextColor(active ? Color.WHITE : getColor(R.color.admin_text_secondary));
     }
 
     @Override
@@ -298,6 +386,9 @@ public final class AdminRewardsActivity extends AppCompatActivity {
                     return;
                 }
                 rewards.clear();
+                recipientCatalog = body.getData().has("destinatarios_catalogo")
+                        && body.getData().get("destinatarios_catalogo").isJsonObject()
+                        ? body.getData().getAsJsonObject("destinatarios_catalogo") : null;
                 JsonArray list = body.getData().getAsJsonArray("premios");
                 if (list != null) {
                     for (JsonElement item : list) {
@@ -577,6 +668,231 @@ public final class AdminRewardsActivity extends AppCompatActivity {
         EditText titleInput = view.findViewById(R.id.reward_form_title);
         EditText descInput = view.findViewById(R.id.reward_form_description);
 
+        // --- Modalidad de obtención + Período de premiación ---
+        TextView modalityTypeView = view.findViewById(R.id.reward_form_modality_type);
+        View periodBlock = view.findViewById(R.id.reward_form_period_block);
+        TextView evalPeriodView = view.findViewById(R.id.reward_form_eval_period);
+        View rankingBlock = view.findViewById(R.id.reward_form_ranking_block);
+        TextView rankingPosView = view.findViewById(R.id.reward_form_ranking_positions);
+        EditText customPositionsInput = view.findViewById(R.id.reward_form_custom_positions);
+        TextView rankingScopeView = view.findViewById(R.id.reward_form_ranking_scope);
+        EditText rankingSlotsInput = view.findViewById(R.id.reward_form_ranking_slots);
+
+        View pointsBlock = view.findViewById(R.id.reward_form_points_block);
+        EditText pointsReqInput = view.findViewById(R.id.reward_form_points_required);
+        CheckBox stockUnlimitedCb = view.findViewById(R.id.reward_form_stock_unlimited);
+        EditText stockAmountInput = view.findViewById(R.id.reward_form_stock_amount);
+        EditText workerLimitInput = view.findViewById(R.id.reward_form_worker_limit);
+
+        View goalsBlock = view.findViewById(R.id.reward_form_goals_block);
+        EditText goalMinPctInput = view.findViewById(R.id.reward_form_goal_min_pct);
+        EditText goalMinKpisInput = view.findViewById(R.id.reward_form_goal_min_kpis);
+        EditText goalMinPtsInput = view.findViewById(R.id.reward_form_goal_min_pts);
+        EditText goalSlotsInput = view.findViewById(R.id.reward_form_goal_slots);
+
+        View directNoteView = view.findViewById(R.id.reward_form_direct_note);
+        EditText instructionsInput = view.findViewById(R.id.reward_form_delivery_instructions);
+        CheckBox privateCb = view.findViewById(R.id.reward_form_private_cb);
+
+        String initModality = value(item, "modalidad_obtencion");
+        final String[] modality = {initModality.isEmpty() ? "RANKING_POSICION" : initModality};
+        String defaultMonth = new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(new java.util.Date());
+        String initEvalPeriod = value(item, "periodo_clave");
+        final String[] evalPeriod = {initEvalPeriod.isEmpty() ? defaultMonth : initEvalPeriod};
+        JsonObject existingRule = pe.net.ws.kpiweb.features.common.SigdAwardFormatter.extractRuleObject(item);
+        List<Integer> existingPos = pe.net.ws.kpiweb.features.common.SigdAwardFormatter.parsePositions(existingRule);
+        final String[] posPreset = {resolvePosPreset(existingPos)};
+        if ("CUSTOM".equals(posPreset[0])) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < existingPos.size(); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(existingPos.get(i));
+            }
+            customPositionsInput.setText(sb.toString());
+        }
+        String initScope = pe.net.ws.kpiweb.features.common.SigdAwardFormatter.str(existingRule, "alcance_ranking");
+        final String[] rankingScope = {initScope.isEmpty() ? "GENERAL" : initScope};
+
+        if (item != null) {
+            int pts = number(item, "puntos_requeridos");
+            if (pts > 0) pointsReqInput.setText(String.valueOf(pts));
+            boolean unlimited = !item.has("stock_ilimitado") || item.get("stock_ilimitado").isJsonNull()
+                    || item.get("stock_ilimitado").getAsInt() == 1;
+            stockUnlimitedCb.setChecked(unlimited);
+            stockAmountInput.setVisibility(unlimited ? View.GONE : View.VISIBLE);
+            if (!unlimited) stockAmountInput.setText(String.valueOf(number(item, "stock_disponible")));
+            int wl = number(item, "limite_por_trabajador");
+            if (wl > 0) workerLimitInput.setText(String.valueOf(wl));
+            int cupos = number(item, "cupos_premiacion");
+            if (cupos > 0) {
+                rankingSlotsInput.setText(String.valueOf(cupos));
+                goalSlotsInput.setText(String.valueOf(cupos));
+            }
+            if (existingRule.has("min_porcentaje") && !existingRule.get("min_porcentaje").isJsonNull()) {
+                goalMinPctInput.setText(existingRule.get("min_porcentaje").getAsString());
+            }
+            if (existingRule.has("min_kpis_aprobados") && !existingRule.get("min_kpis_aprobados").isJsonNull()) {
+                goalMinKpisInput.setText(existingRule.get("min_kpis_aprobados").getAsString());
+            }
+            if (existingRule.has("min_puntos_periodo") && !existingRule.get("min_puntos_periodo").isJsonNull()) {
+                goalMinPtsInput.setText(existingRule.get("min_puntos_periodo").getAsString());
+            }
+            instructionsInput.setText(value(item, "indicaciones_entrega"));
+            privateCb.setChecked(number(item, "es_privado") == 1);
+        }
+        stockUnlimitedCb.setOnCheckedChangeListener((b, checked) ->
+                stockAmountInput.setVisibility(checked ? View.GONE : View.VISIBLE));
+
+        TextView targetTypeView = view.findViewById(R.id.reward_form_target_type);
+        TextView targetPickView = view.findViewById(R.id.reward_form_target_pick);
+        String initialTarget = value(item, "destino_tipo");
+        final String[] targetType = {initialTarget.isEmpty() ? "GENERAL" : initialTarget};
+        LinkedHashSet<Integer> selectedRecipients = new LinkedHashSet<>();
+        try {
+            String raw = value(item, "destinatarios_json");
+            if (!raw.isEmpty()) {
+                JsonArray existingIds = JsonParser.parseString(raw).getAsJsonArray();
+                for (JsonElement value : existingIds) selectedRecipients.add(value.getAsInt());
+            }
+        } catch (RuntimeException ignored) { selectedRecipients.clear(); }
+
+        Runnable syncModalityUi = () -> {
+            String m = modality[0];
+            modalityTypeView.setText(pe.net.ws.kpiweb.features.common.SigdAwardFormatter.modalityLabel(m));
+            boolean isRank = "RANKING_POSICION".equals(m);
+            boolean isPts = "CANJE_PUNTOS".equals(m);
+            boolean isGoals = "CUMPLIMIENTO_METAS".equals(m);
+            boolean isDirect = "RECONOCIMIENTO_DIRECTO".equals(m);
+            periodBlock.setVisibility((isRank || isGoals) ? View.VISIBLE : View.GONE);
+            evalPeriodView.setText(pe.net.ws.kpiweb.features.common.SigdAwardFormatter.formatPeriodLabel(evalPeriod[0])
+                    + " (" + evalPeriod[0] + ")");
+            rankingBlock.setVisibility(isRank ? View.VISIBLE : View.GONE);
+            pointsBlock.setVisibility(isPts ? View.VISIBLE : View.GONE);
+            goalsBlock.setVisibility(isGoals ? View.VISIBLE : View.GONE);
+            directNoteView.setVisibility(isDirect ? View.VISIBLE : View.GONE);
+            rankingPosView.setText(posPresetLabel(posPreset[0]));
+            customPositionsInput.setVisibility("CUSTOM".equals(posPreset[0]) ? View.VISIBLE : View.GONE);
+            boolean nonGeneral = !"GENERAL".equals(targetType[0]);
+            rankingScopeView.setVisibility(isRank && nonGeneral ? View.VISIBLE : View.GONE);
+            if (!nonGeneral) rankingScope[0] = "GENERAL";
+            rankingScopeView.setText("GRUPO".equals(rankingScope[0])
+                    ? "Alcance: Ranking del grupo seleccionado"
+                    : "Alcance: Ranking general");
+        };
+        syncModalityUi.run();
+
+        modalityTypeView.setOnClickListener(v -> {
+            String[] codes = {"RANKING_POSICION", "CUMPLIMIENTO_METAS", "RECONOCIMIENTO_DIRECTO"};
+            List<SigdSelectionSheet.Option> opts = new ArrayList<>();
+            opts.add(new SigdSelectionSheet.Option(0, "Por posición en el ranking",
+                    "Asigna ganadores automáticamente al cerrar el mes oficial", R.drawable.collaborator_ic_trophy, 0xFFFFC66E, 0));
+            opts.add(new SigdSelectionSheet.Option(1, "Por cumplimiento de metas",
+                    "Basado en criterios objetivos y aprobados de KPI", R.drawable.collaborator_ic_star, 0xFF4DD6C7, 0));
+            opts.add(new SigdSelectionSheet.Option(2, "Reconocimiento directo",
+                    "Asignación directa por Administración sin afectar ranking", R.drawable.collab_ic_notif_award, 0xFFD8B4FE, 0));
+            int cur = Math.max(0, java.util.Arrays.asList(codes).indexOf(modality[0]));
+            SigdSelectionSheet.show(this, "Modalidad de obtención", "Define cómo se obtiene este premio", opts, false,
+                    java.util.Collections.singleton(cur), chosen -> {
+                        if (chosen.isEmpty()) return;
+                        modality[0] = codes[chosen.iterator().next()];
+                        syncModalityUi.run();
+                    });
+        });
+
+        evalPeriodView.setOnClickListener(v -> {
+            List<SigdSelectionSheet.Option> monthOpts = new ArrayList<>();
+            Calendar c = Calendar.getInstance();
+            c.add(Calendar.MONTH, -6);
+            List<String> keys = new ArrayList<>();
+            int currentIdx = 0;
+            for (int i = 0; i < 18; i++) {
+                String k = String.format(java.util.Locale.US, "%04d-%02d",
+                        c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1);
+                keys.add(k);
+                if (k.equals(evalPeriod[0])) currentIdx = i;
+                monthOpts.add(new SigdSelectionSheet.Option(i,
+                        pe.net.ws.kpiweb.features.common.SigdAwardFormatter.formatPeriodLabel(k),
+                        "Período de evaluación " + k, R.drawable.admin_ic_calendar_days, 0xFFC58CFF, 0));
+                c.add(Calendar.MONTH, 1);
+            }
+            SigdSelectionSheet.show(this, "Período de premiación",
+                    "Mes y año cuyo cierre oficial definirá al ganador", monthOpts, false,
+                    java.util.Collections.singleton(currentIdx), chosen -> {
+                        if (chosen.isEmpty()) return;
+                        evalPeriod[0] = keys.get(chosen.iterator().next());
+                        syncModalityUi.run();
+                    });
+        });
+
+        rankingPosView.setOnClickListener(v -> {
+            String[] presets = {"TOP1", "TOP2", "TOP3", "TOP123", "CUSTOM"};
+            List<SigdSelectionSheet.Option> opts = new ArrayList<>();
+            opts.add(new SigdSelectionSheet.Option(0, "Primer puesto (#1)", "Reconoce al primer lugar", R.drawable.sigd_ic_crown, 0xFFFFC66E, 0));
+            opts.add(new SigdSelectionSheet.Option(1, "Segundo puesto (#2)", "Reconoce al segundo lugar", R.drawable.admin_ic_medal, 0xFFCED5E4, 0));
+            opts.add(new SigdSelectionSheet.Option(2, "Tercer puesto (#3)", "Reconoce al tercer lugar", R.drawable.admin_ic_medal, 0xFFDFA37E, 0));
+            opts.add(new SigdSelectionSheet.Option(3, "Tres primeros puestos (#1, #2, #3)", "Podio completo del período", R.drawable.collaborator_ic_trophy, 0xFFC58CFF, 0));
+            opts.add(new SigdSelectionSheet.Option(4, "Posiciones específicas", "Indica puestos exactos (ej. 1, 2, 4)", R.drawable.admin_ic_sliders, 0xFF55DFBD, 0));
+            int cur = Math.max(0, java.util.Arrays.asList(presets).indexOf(posPreset[0]));
+            SigdSelectionSheet.show(this, "Posiciones premiadas", "Elige qué puestos obtienen este premio", opts, false,
+                    java.util.Collections.singleton(cur), chosen -> {
+                        if (chosen.isEmpty()) return;
+                        posPreset[0] = presets[chosen.iterator().next()];
+                        syncModalityUi.run();
+                    });
+        });
+
+        rankingScopeView.setOnClickListener(v -> {
+            List<SigdSelectionSheet.Option> opts = new ArrayList<>();
+            opts.add(new SigdSelectionSheet.Option(0, "Ranking general", "La posición corresponde al ranking general del período", R.drawable.admin_ic_users_round, 0xFFC58CFF, 0));
+            opts.add(new SigdSelectionSheet.Option(1, "Ranking del grupo seleccionado", "La posición se calcula dentro del área o agencia seleccionada", R.drawable.admin_ic_rewards_layers, 0xFF55DFBD, 0));
+            int cur = "GRUPO".equals(rankingScope[0]) ? 1 : 0;
+            SigdSelectionSheet.show(this, "Alcance del ranking", "Define a qué clasificación corresponden las posiciones", opts, false,
+                    java.util.Collections.singleton(cur), chosen -> {
+                        if (chosen.isEmpty()) return;
+                        rankingScope[0] = chosen.iterator().next() == 1 ? "GRUPO" : "GENERAL";
+                        syncModalityUi.run();
+                    });
+        });
+
+        Runnable updateTargets = () -> {
+            String[] names = {"GENERAL", "CARGOS", "AGENCIAS", "PERSONAS"};
+            String[] labels = {"General · todo el equipo", "Por área · cargos de Asistencias",
+                    "Por agencia", "Personalizado · trabajadores"};
+            int index = java.util.Arrays.asList(names).indexOf(targetType[0]);
+            targetTypeView.setText(labels[Math.max(0, index)]);
+            boolean specific = index > 0;
+            targetPickView.setVisibility(specific ? View.VISIBLE : View.GONE);
+            targetPickView.setText(specific ? "Elegir destinatarios · " + selectedRecipients.size() + " seleccionados" : "");
+            if ("PERSONAS".equals(targetType[0]) && item == null) {
+                privateCb.setChecked(true);
+            }
+            syncModalityUi.run();
+        };
+        updateTargets.run();
+        targetTypeView.setOnClickListener(v -> {
+            String[] types = {"GENERAL", "CARGOS", "AGENCIAS", "PERSONAS"};
+            List<SigdSelectionSheet.Option> choices = new ArrayList<>();
+            choices.add(new SigdSelectionSheet.Option(0, "Todo el equipo",
+                    "Disponible para todos los colaboradores", R.drawable.admin_ic_users_round, 0xFFC58CFF, 0));
+            choices.add(new SigdSelectionSheet.Option(1, "Por área",
+                    "Selecciona áreas o cargos específicos", R.drawable.admin_ic_rewards_layers, 0xFF55DFBD, 0));
+            choices.add(new SigdSelectionSheet.Option(2, "Por agencia",
+                    "Disponible para las sedes seleccionadas", R.drawable.admin_ic_building, 0xFF79C5FF, 0));
+            choices.add(new SigdSelectionSheet.Option(3, "Personalizado",
+                    "Elige trabajadores específicos", R.drawable.admin_ic_user_add, 0xFFFFC66E, 0));
+            int current = Math.max(0, java.util.Arrays.asList(types).indexOf(targetType[0]));
+            SigdSelectionSheet.show(this, "Destinatarios del premio",
+                    "Elige quién podrá recibir esta recompensa", choices, false,
+                    java.util.Collections.singleton(current), confirmed -> {
+                        if (confirmed.isEmpty()) return;
+                        int next = confirmed.iterator().next();
+                        if (!types[next].equals(targetType[0])) selectedRecipients.clear();
+                        targetType[0] = types[next];
+                        updateTargets.run();
+                    });
+        });
+        targetPickView.setOnClickListener(v -> chooseRewardRecipients(targetType[0], selectedRecipients, updateTargets));
+
         View startPicker = view.findViewById(R.id.reward_form_start_picker);
         TextView startDateText = view.findViewById(R.id.reward_form_start_date);
         TextView startTimeText = view.findViewById(R.id.reward_form_start_time);
@@ -681,6 +997,7 @@ public final class AdminRewardsActivity extends AppCompatActivity {
                     || !descInput.getText().toString().trim().equals(initialDesc)
                     || !formStartValue.equals(initialStart)
                     || !formEndValue.equals(initialEnd)
+                    || !targetType[0].equals(initialTarget.isEmpty() ? "GENERAL" : initialTarget)
                     || chosenImage != null;
             if (!dirty) {
                 dialog.dismiss();
@@ -716,6 +1033,11 @@ public final class AdminRewardsActivity extends AppCompatActivity {
             String d = descInput.getText().toString().trim();
             String from = formStartValue.trim();
             String until = formEndValue.trim();
+            if (!"GENERAL".equals(targetType[0]) && selectedRecipients.isEmpty()) {
+                showFormError("Selecciona al menos un destinatario para este premio.");
+                formScroll.smoothScrollTo(0, 0);
+                return;
+            }
 
             if (t.length() < 3) {
                 showFormError("El título debe tener al menos 3 caracteres.");
@@ -765,6 +1087,71 @@ public final class AdminRewardsActivity extends AppCompatActivity {
                 }
             }
 
+            // Build modality-specific configuration payload & validate
+            JsonObject awardConfig = new JsonObject();
+            String mod = modality[0];
+            awardConfig.addProperty("modalidad_obtencion", mod);
+            awardConfig.addProperty("indicaciones_entrega", instructionsInput.getText().toString().trim());
+            awardConfig.addProperty("es_privado", privateCb.isChecked());
+
+            if ("RANKING_POSICION".equals(mod)) {
+                List<Integer> positions = resolveSelectedPositions(posPreset[0], customPositionsInput.getText().toString());
+                if (positions.isEmpty()) {
+                    showFormError("Indica posiciones válidas (números positivos separados por coma).");
+                    formScroll.smoothScrollTo(0, 0);
+                    return;
+                }
+                awardConfig.addProperty("periodo_clave", evalPeriod[0]);
+                JsonObject rule = new JsonObject();
+                JsonArray posArr = new JsonArray();
+                for (Integer p : positions) posArr.add(p);
+                rule.add("posiciones", posArr);
+                rule.addProperty("alcance_ranking", "GENERAL".equals(targetType[0]) ? "GENERAL" : rankingScope[0]);
+                rule.addProperty("descontar_puntos", false);
+                awardConfig.add("regla_premiacion", rule);
+                int slots = parseOptionalPositiveInt(rankingSlotsInput.getText().toString());
+                if (slots > 0) {
+                    awardConfig.addProperty("cupos_premiacion", slots);
+                    awardConfig.addProperty("stock_ilimitado", false);
+                    awardConfig.addProperty("stock_disponible", slots);
+                } else {
+                    awardConfig.addProperty("stock_ilimitado", true);
+                }
+            } else if ("CUMPLIMIENTO_METAS".equals(mod)) {
+                awardConfig.addProperty("periodo_clave", evalPeriod[0]);
+                JsonObject rule = new JsonObject();
+                double minPct = parseOptionalDouble(goalMinPctInput.getText().toString());
+                int minKpis = parseOptionalPositiveInt(goalMinKpisInput.getText().toString());
+                int minPts = parseOptionalPositiveInt(goalMinPtsInput.getText().toString());
+                if (minPct <= 0 && minKpis <= 0 && minPts <= 0) {
+                    showFormError("Define al menos una condición verificable de cumplimiento de metas.");
+                    formScroll.smoothScrollTo(0, 0);
+                    return;
+                }
+                if (minPct > 0) rule.addProperty("min_porcentaje", minPct);
+                if (minKpis > 0) rule.addProperty("min_kpis_aprobados", minKpis);
+                if (minPts > 0) rule.addProperty("min_puntos_periodo", minPts);
+                awardConfig.add("regla_premiacion", rule);
+                int slots = parseOptionalPositiveInt(goalSlotsInput.getText().toString());
+                if (slots > 0) {
+                    awardConfig.addProperty("cupos_premiacion", slots);
+                    awardConfig.addProperty("stock_ilimitado", false);
+                    awardConfig.addProperty("stock_disponible", slots);
+                } else {
+                    awardConfig.addProperty("stock_ilimitado", true);
+                }
+            } else if ("CANJE_PUNTOS".equals(mod)) {
+                int pts = parseOptionalPositiveInt(pointsReqInput.getText().toString());
+                awardConfig.addProperty("puntos_requeridos", pts);
+                boolean unlimited = stockUnlimitedCb.isChecked();
+                awardConfig.addProperty("stock_ilimitado", unlimited);
+                awardConfig.addProperty("stock_disponible", unlimited ? 0 : parseOptionalPositiveInt(stockAmountInput.getText().toString()));
+                int wl = parseOptionalPositiveInt(workerLimitInput.getText().toString());
+                if (wl > 0) awardConfig.addProperty("limite_por_trabajador", wl);
+            } else {
+                awardConfig.addProperty("stock_ilimitado", true);
+            }
+
             formSubmitting = true;
             draftBtn.setEnabled(false);
             draftBtn.setAlpha(0.5f);
@@ -775,7 +1162,7 @@ public final class AdminRewardsActivity extends AppCompatActivity {
             publishIcon.setVisibility(View.GONE);
             publishLabel.setText("PUBLICADO".equals(state) ? "Publicando…" : "Guardando…");
 
-            submitForm(item, t, d, from, until, state, () -> {
+            submitForm(item, t, d, from, until, state, targetType[0], selectedRecipients, awardConfig, () -> {
                 formSubmitting = false;
                 if (dialog.isShowing())
                     dialog.dismiss();
@@ -805,6 +1192,41 @@ public final class AdminRewardsActivity extends AppCompatActivity {
 
     private interface FormSubmitter {
         void run(String targetState);
+    }
+
+    private void chooseRewardRecipients(String targetType, LinkedHashSet<Integer> chosen, Runnable afterChange) {
+        if (recipientCatalog == null) {
+            showFormError("Actualiza Premios para cargar cargos, agencias y trabajadores del servidor.");
+            return;
+        }
+        String field = "CARGOS".equals(targetType) ? "cargos"
+                : "AGENCIAS".equals(targetType) ? "agencias" : "trabajadores";
+        JsonArray options = recipientCatalog.has(field) && recipientCatalog.get(field).isJsonArray()
+                ? recipientCatalog.getAsJsonArray(field) : new JsonArray();
+        if (options.size() == 0) {
+            showFormError("No hay destinatarios activos de ese tipo.");
+            return;
+        }
+        List<SigdSelectionSheet.Option> rows = new ArrayList<>();
+        for (JsonElement element : options) {
+            JsonObject option = element.getAsJsonObject();
+            int id = number(option, "id");
+            String name = value(option, "nombre");
+            String cargo = "PERSONAS".equals(targetType)
+                    ? value(option, "cargo") + " · " + value(option, "agencia") : "";
+            int icon = "CARGOS".equals(targetType) ? R.drawable.admin_ic_rewards_layers
+                    : "AGENCIAS".equals(targetType) ? R.drawable.admin_ic_building : R.drawable.admin_ic_user_add;
+            int accent = "CARGOS".equals(targetType) ? 0xFF55DFBD
+                    : "AGENCIAS".equals(targetType) ? 0xFF79C5FF : 0xFFFFC66E;
+            rows.add(new SigdSelectionSheet.Option(id, name, cargo, icon, accent,
+                    "PERSONAS".equals(targetType) ? id : 0));
+        }
+        SigdSelectionSheet.show(this, "Seleccionar destinatarios",
+                "Busca y elige los destinatarios autorizados", rows, true, chosen, confirmed -> {
+                    chosen.clear();
+                    chosen.addAll(confirmed);
+                    afterChange.run();
+                });
     }
 
     private interface DateTimePicked {
@@ -899,7 +1321,8 @@ public final class AdminRewardsActivity extends AppCompatActivity {
     }
 
     private void submitForm(@Nullable JsonObject item, String title, String description,
-            String from, String until, String targetState,
+            String from, String until, String targetState, String targetType,
+            LinkedHashSet<Integer> selectedRecipients, JsonObject awardConfig,
             Runnable onComplete, ErrorCallback onError) {
         JsonObject body = new JsonObject();
         body.addProperty("titulo", title);
@@ -907,6 +1330,15 @@ public final class AdminRewardsActivity extends AppCompatActivity {
         body.addProperty("inicio_en", from);
         body.addProperty("fin_en", until);
         body.addProperty("estado_publicacion", targetState);
+        body.addProperty("destino_tipo", targetType);
+        JsonArray targetIds = new JsonArray();
+        for (Integer targetId : selectedRecipients) targetIds.add(targetId);
+        body.add("destinatarios", targetIds);
+        if (awardConfig != null) {
+            for (java.util.Map.Entry<String, JsonElement> entry : awardConfig.entrySet()) {
+                body.add(entry.getKey(), entry.getValue());
+            }
+        }
 
         int id = item == null ? 0 : number(item, "id_premio");
         Uri image = chosenImage;
@@ -1059,6 +1491,58 @@ public final class AdminRewardsActivity extends AppCompatActivity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private static String resolvePosPreset(List<Integer> positions) {
+        if (positions == null || positions.isEmpty()) return "TOP1";
+        if (positions.size() == 1 && positions.get(0) == 1) return "TOP1";
+        if (positions.size() == 1 && positions.get(0) == 2) return "TOP2";
+        if (positions.size() == 1 && positions.get(0) == 3) return "TOP3";
+        if (positions.size() == 3 && positions.get(0) == 1 && positions.get(1) == 2 && positions.get(2) == 3) return "TOP123";
+        return "CUSTOM";
+    }
+
+    private static String posPresetLabel(String preset) {
+        if ("TOP2".equals(preset)) return "Segundo puesto (#2)";
+        if ("TOP3".equals(preset)) return "Tercer puesto (#3)";
+        if ("TOP123".equals(preset)) return "Tres primeros puestos (#1, #2, #3)";
+        if ("CUSTOM".equals(preset)) return "Posiciones específicas";
+        return "Primer puesto (#1)";
+    }
+
+    private static List<Integer> resolveSelectedPositions(String preset, String customText) {
+        List<Integer> out = new ArrayList<>();
+        if ("TOP1".equals(preset)) { out.add(1); return out; }
+        if ("TOP2".equals(preset)) { out.add(2); return out; }
+        if ("TOP3".equals(preset)) { out.add(3); return out; }
+        if ("TOP123".equals(preset)) { out.add(1); out.add(2); out.add(3); return out; }
+        if (customText == null) return out;
+        for (String part : customText.split("[,\\s]+")) {
+            try {
+                int n = Integer.parseInt(part.trim());
+                if (n >= 1 && n <= 100 && !out.contains(n)) out.add(n);
+            } catch (NumberFormatException ignored) {}
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private static int parseOptionalPositiveInt(String raw) {
+        try {
+            int v = Integer.parseInt(raw == null ? "" : raw.trim());
+            return Math.max(0, v);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    private static double parseOptionalDouble(String raw) {
+        try {
+            double v = Double.parseDouble(raw == null ? "" : raw.trim());
+            return v > 0 ? v : 0;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
     }
 
     private static String value(JsonObject row, String key) {

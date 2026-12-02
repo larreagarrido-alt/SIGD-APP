@@ -29,7 +29,7 @@ final class KpiFormMeasurement
             'REPORTES'=>'reportesCount', 'ACTIVIDADES'=>['campanasCount','ajustesCount','reportesCount']],
         'VIDEO' => ['VIDEOS'=>'videosGrabadosCount', 'VIDEOS_EDITADOS'=>'videosEditadosCount',
             'AJUSTES'=>'ajustesCorreccionesCount', 'ACTIVIDADES'=>['videosGrabadosCount','videosEditadosCount','ajustesCorreccionesCount']],
-        'GERENCIA' => ['ASUNTOS'=>'priorityCount'],
+        'GERENCIA' => ['ASUNTOS'=>'priorityCount', 'ACTIVIDADES'=>'priorityCount'],
     ];
 
     public static function supports(string $type, string $unit): bool

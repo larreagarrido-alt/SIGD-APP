@@ -1,5 +1,6 @@
 package pe.net.ws.kpiweb.features.collaborator.wellness;
 
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -20,6 +21,9 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -46,18 +50,24 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Asistente de bienestar — Chat de orientación general para el Colaborador.
- * - Reutiliza el logo oficial original de Website (collab_img_website_logo) sin W genérica.
- * - Responde dinámicamente a Modo Claro y Modo Oscuro de SIGD.
- * - Conserva consultas en vivo a actividades publicadas y orientación local transparente.
+ * Asistente de bienestar — Chat conversacional local con aprendizaje en dispositivo para el Colaborador.
+ * - Motor conversacional 100% local (33 temas, memoria de diálogo, ejercicios guiados y protocolo de crisis).
+ * - Aprende localmente en el teléfono el vocabulario y los consejos más útiles por usuario.
+ * - Conserva consultas en vivo a actividades publicadas y soporte Modo Claro / Modo Oscuro.
+ *
+ * @author Jadiel - Equipo de desarrollo SIGD
  */
 public final class CollaboratorWellnessAssistantActivity extends AppCompatActivity {
 
     private Call<ApiResponse<JsonObject>> pendingActivitiesCall;
+    private WellnessConversationEngine engine;
+    private String historyScopeKey;
+    private String displayName = "";
 
     private ScrollView scrollView;
     private LinearLayout messagesContainer;
     private LinearLayout suggestionsContainer;
+    private TextView suggestionsTitle;
     private EditText inputField;
     private View sendBtn;
     private View loadingBubble;
@@ -72,19 +82,33 @@ public final class CollaboratorWellnessAssistantActivity extends AppCompatActivi
         CollaboratorThemeHelper.applySavedTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.collaborator_activity_wellness_assistant);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         CollaboratorThemeHelper.setupSystemBars(this);
 
-        SessionManager session = new SessionManager(this);
-        token = session.getBearerToken();
-        userId = session.getUserId();
+        View rootView = findViewById(R.id.collab_assistant_root);
+        if (rootView != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                if (ime.bottom > 0 && scrollView != null) {
+                    scrollToBottom();
+                }
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(rootView);
+        }
 
         scrollView = findViewById(R.id.collab_assistant_scroll);
         messagesContainer = findViewById(R.id.collab_assistant_messages);
         suggestionsContainer = findViewById(R.id.collab_assistant_suggestions);
+        suggestionsTitle = findViewById(R.id.collab_assistant_suggestions_title);
         inputField = findViewById(R.id.collab_assistant_input);
         sendBtn = findViewById(R.id.collab_assistant_btn_send);
 
         findViewById(R.id.collab_assistant_btn_back).setOnClickListener(v -> finish());
+        View btnMenu = findViewById(R.id.collab_assistant_btn_clear);
+        if (btnMenu != null) btnMenu.setOnClickListener(v -> showChatOptionsDialog());
         sendBtn.setOnClickListener(v -> sendTypedQuestion());
         inputField.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
@@ -94,24 +118,187 @@ public final class CollaboratorWellnessAssistantActivity extends AppCompatActivi
             return false;
         });
 
-        addAssistantMessage(AssistantRole.COLLABORATOR.welcomeMessage, false);
-        renderSuggestedQuestions();
+        bindAuthenticatedAccount();
         CollaboratorThemeHelper.applyReadableTypeface(findViewById(android.R.id.content));
+    }
+
+    private void bindAuthenticatedAccount() {
+        SessionManager session = new SessionManager(this);
+        token = session.getBearerToken();
+        userId = session.getUserId();
+        displayName = session.getFullName();
+        historyScopeKey = WellnessChatHistoryStore.scopeKey(false, userId);
+
+        engine = new WellnessConversationEngine(false);
+        if (historyScopeKey != null) {
+            engine.attachAccountMemory(WellnessChatHistoryStore.loadAccountMemory(this, historyScopeKey));
+        }
+        renderActiveSession();
+    }
+
+    private void renderActiveSession() {
+        messagesContainer.removeAllViews();
+        lastSenderWasAssistant = false;
+
+        WellnessMemoryModel.ChatSession active = engine.getAccountMemory()
+                .getOrCreateActiveSession(System.currentTimeMillis());
+        if (!active.messages.isEmpty()) {
+            for (WellnessMemoryModel.ChatMessage entry : active.messages) {
+                if (entry.fromUser) {
+                    renderUserBubble(entry.text);
+                } else {
+                    renderAssistantBubble(entry.text, entry.urgent, false);
+                }
+            }
+            renderSuggestedQuestions(engine.resumeSuggestions());
+            scrollToBottom();
+        } else {
+            String welcome = engine.welcomeMessage(displayName);
+            active.messages.add(new WellnessMemoryModel.ChatMessage(
+                    false, welcome, false, "", System.currentTimeMillis(), false));
+            persistAccountMemory();
+            renderAssistantBubble(welcome, false, false);
+            renderSuggestedQuestions(WellnessConversationEngine.starterSuggestions());
+        }
+    }
+
+    private void showChatOptionsDialog() {
+        int sessionCount = engine.getAccountMemory().sessions.size();
+        String[] options = {
+                "Nueva conversación",
+                "Conversaciones anteriores (" + sessionCount + ")",
+                "Ver qué recuerda de mí",
+                "Olvidar lo aprendido",
+                "Borrar todo el historial y memoria"
+        };
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Opciones del chat")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        engine.startNewSession();
+                        persistAccountMemory();
+                        renderActiveSession();
+                    } else if (which == 1) {
+                        showSessionsHistoryDialog();
+                    } else if (which == 2) {
+                        new androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("Qué recuerda de ti")
+                                .setMessage(engine.buildMemorySummary())
+                                .setPositiveButton("Entendido", null)
+                                .show();
+                    } else if (which == 3) {
+                        confirmForgetLearnedOnly();
+                    } else if (which == 4) {
+                        confirmDeleteAllHistoryAndMemory();
+                    }
+                })
+                .setNegativeButton("Cerrar", null)
+                .show();
+    }
+
+    private void showSessionsHistoryDialog() {
+        List<WellnessMemoryModel.ChatSession> sessions = engine.getAccountMemory().sessions;
+        if (sessions.isEmpty()) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Conversaciones anteriores")
+                    .setMessage("Aún no tienes conversaciones guardadas en esta cuenta.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault());
+        String[] labels = new String[sessions.size()];
+        String activeId = engine.getAccountMemory().activeSessionId;
+        for (int i = 0; i < sessions.size(); i++) {
+            WellnessMemoryModel.ChatSession s = sessions.get(i);
+            String mark = s.sessionId.equals(activeId) ? " [Actual]" : "";
+            labels[i] = s.displayTitle() + " · " + fmt.format(new java.util.Date(s.updatedAtMs))
+                    + " (" + s.userMessageCount() + " msg)" + mark;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Conversaciones guardadas")
+                .setItems(labels, (d, index) -> showSingleSessionActions(sessions.get(index)))
+                .setNegativeButton("Cerrar", null)
+                .show();
+    }
+
+    private void showSingleSessionActions(WellnessMemoryModel.ChatSession chosen) {
+        String[] actions = {"Continuar esta conversación", "Borrar esta conversación"};
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(chosen.displayTitle())
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) {
+                        engine.openSession(chosen.sessionId);
+                        persistAccountMemory();
+                        renderActiveSession();
+                    } else {
+                        new androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("Borrar conversación")
+                                .setMessage("¿Eliminar únicamente «" + chosen.displayTitle() + "»? Las demás conversaciones y tus preferencias se conservarán.")
+                                .setNegativeButton("Cancelar", null)
+                                .setPositiveButton("Borrar", (d2, w2) -> {
+                                    engine.getAccountMemory().deleteSession(chosen.sessionId);
+                                    persistAccountMemory();
+                                    renderActiveSession();
+                                })
+                                .show();
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void confirmForgetLearnedOnly() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Olvidar lo aprendido")
+                .setMessage("Se borrarán tu nombre preferido, estilo de conversación, exclusiones y datos recordados en esta cuenta. Las conversaciones guardadas permanecerán intactas.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Olvidar", (d, w) -> {
+                    engine.getAccountMemory().clearLearnedOnly();
+                    engine.resetConversationState();
+                    persistAccountMemory();
+                    renderSuggestedQuestions(engine.resumeSuggestions());
+                })
+                .show();
+    }
+
+    private void confirmDeleteAllHistoryAndMemory() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Borrar todo")
+                .setMessage("Se eliminarán todas tus conversaciones guardadas y toda la memoria aprendida de esta cuenta en este teléfono. Esta acción no se puede deshacer.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Borrar todo", (d, w) -> {
+                    WellnessChatHistoryStore.deleteAllForAccount(this, historyScopeKey);
+                    engine.attachAccountMemory(new WellnessMemoryModel.AccountMemory());
+                    renderActiveSession();
+                })
+                .show();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         CollaboratorThemeHelper.setupSystemBars(this);
+        if (!sameAccount()) {
+            SessionManager s = new SessionManager(this);
+            if (!s.isLoggedIn() || s.getUserId() <= 0) {
+                finish();
+                return;
+            }
+            bindAuthenticatedAccount();
+        }
     }
 
-    private void renderSuggestedQuestions() {
+    private void renderSuggestedQuestions(List<SuggestedQuestion> questions) {
         suggestionsContainer.removeAllViews();
+        if (suggestionsTitle != null) {
+            suggestionsTitle.setVisibility(questions == null || questions.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        if (questions == null || questions.isEmpty()) return;
         int textPrimary = ContextCompat.getColor(this, R.color.collab_text_primary);
         int accentIcon = ContextCompat.getColor(this, R.color.collab_purple_primary);
         int chevronTint = ContextCompat.getColor(this, R.color.collab_text_muted);
 
-        List<SuggestedQuestion> questions = CollaboratorWellnessAssistantHelper.collaboratorSuggestedQuestions();
         for (int i = 0; i < questions.size(); i++) {
             SuggestedQuestion item = questions.get(i);
             LinearLayout chip = new LinearLayout(this);
@@ -173,23 +360,54 @@ public final class CollaboratorWellnessAssistantActivity extends AppCompatActivi
 
     private void handleQuestion(String question) {
         if (busy) return;
-        addUserMessage(question);
-        boolean urgent = CollaboratorWellnessAssistantHelper.containsUrgentCue(question);
+        renderUserBubble(question);
 
-        if (CollaboratorWellnessAssistantHelper.isActivitiesAvailabilityQuery(question)) {
-            queryAuthorizedActivities(urgent);
+        WellnessConversationEngine.Reply reply = engine.respond(question);
+        if (reply.clearHistoryRequested) {
+            persistAccountMemory();
+            messagesContainer.removeAllViews();
+            lastSenderWasAssistant = false;
+            renderAssistantBubble(reply.text, false, false);
+            renderSuggestedQuestions(reply.suggestions);
             return;
         }
 
+        if (reply.activitiesQuery) {
+            WellnessMemoryModel.ChatSession active = engine.getAccountMemory()
+                    .getOrCreateActiveSession(System.currentTimeMillis());
+            active.messages.add(new WellnessMemoryModel.ChatMessage(
+                    true, question, false, "activities", System.currentTimeMillis(), false));
+            persistAccountMemory();
+            renderSuggestedQuestions(CollaboratorWellnessAssistantHelper.followUpQuestions(question));
+            queryAuthorizedActivities(reply.urgent);
+            return;
+        }
+
+        persistAccountMemory();
         setBusy(true);
-        showLoadingBubble("Preparando orientación…");
+        showLoadingBubble("Escribiendo respuesta…");
         scrollView.postDelayed(() -> {
             if (isFinishing()) return;
             hideLoadingBubble();
             setBusy(false);
-            String response = CollaboratorWellnessAssistantHelper.localGuidanceForQuestion(question);
-            addAssistantMessage(response, urgent);
+            renderAssistantBubble(reply.text, reply.urgent, reply.showFeedbackActions);
+            renderSuggestedQuestions(reply.suggestions);
         }, 180L);
+    }
+
+    private void handleQuickFeedback(boolean helpful, View feedbackRow) {
+        if (busy) return;
+        if (feedbackRow != null) feedbackRow.setVisibility(View.GONE);
+        WellnessConversationEngine.Reply reply = engine.recordFeedback(helpful);
+        persistAccountMemory();
+        renderAssistantBubble(reply.text, reply.urgent, reply.showFeedbackActions);
+        renderSuggestedQuestions(reply.suggestions);
+    }
+
+    private void persistAccountMemory() {
+        if (engine != null && historyScopeKey != null) {
+            WellnessChatHistoryStore.saveAccountMemory(this, historyScopeKey, engine.getAccountMemory());
+        }
     }
 
     private void queryAuthorizedActivities(boolean urgent) {
@@ -257,13 +475,13 @@ public final class CollaboratorWellnessAssistantActivity extends AppCompatActivi
                 hideLoadingBubble();
                 setBusy(false);
                 if (sameAccount() && !isFinishing()) {
-                    addAssistantMessage("Sin conexión con el servidor para consultar actividades disponibles.", urgent);
+                    addAssistantMessage("No pude consultar tus actividades publicadas porque no hay conexión con el servidor. Igual podemos seguir conversando aquí sin internet.", urgent);
                 }
             }
         });
     }
 
-    private void addUserMessage(String text) {
+    private void renderUserBubble(String text) {
         lastSenderWasAssistant = false;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -293,6 +511,15 @@ public final class CollaboratorWellnessAssistantActivity extends AppCompatActivi
     }
 
     private void addAssistantMessage(String rawText, boolean includeUrgentNotice) {
+        WellnessMemoryModel.ChatSession active = engine.getAccountMemory()
+                .getOrCreateActiveSession(System.currentTimeMillis());
+        active.messages.add(new WellnessMemoryModel.ChatMessage(
+                false, rawText, includeUrgentNotice, "activities", System.currentTimeMillis(), false));
+        persistAccountMemory();
+        renderAssistantBubble(rawText, includeUrgentNotice, false);
+    }
+
+    private void renderAssistantBubble(String rawText, boolean includeUrgentNotice, boolean showFeedback) {
         int cardBg = ContextCompat.getColor(this, R.color.collab_bg_surface);
         int cardStroke = ContextCompat.getColor(this, R.color.collab_border);
         int textPrimary = ContextCompat.getColor(this, R.color.collab_text_primary);
@@ -397,6 +624,27 @@ public final class CollaboratorWellnessAssistantActivity extends AppCompatActivi
             bubble.addView(urgentTv, uLp);
         }
 
+        if (showFeedback) {
+            LinearLayout fbRow = new LinearLayout(this);
+            fbRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams fbLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fbLp.topMargin = dp(10);
+
+            TextView btnUseful = buildFeedbackChip("Me sirvió", ContextCompat.getColor(this, R.color.collab_status_completed));
+            btnUseful.setOnClickListener(v -> handleQuickFeedback(true, fbRow));
+            fbRow.addView(btnUseful);
+
+            TextView btnOther = buildFeedbackChip("Otra idea", headingColor);
+            LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            oLp.setMarginStart(dp(8));
+            btnOther.setOnClickListener(v -> handleQuickFeedback(false, fbRow));
+            fbRow.addView(btnOther, oLp);
+
+            bubble.addView(fbRow, fbLp);
+        }
+
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bLp.setMarginEnd(dp(18));
@@ -479,6 +727,19 @@ public final class CollaboratorWellnessAssistantActivity extends AppCompatActivi
         if (e == null || e.isJsonNull()) return "";
         String val = e.getAsString().trim();
         return "—".equals(val) ? "" : val;
+    }
+
+    private TextView buildFeedbackChip(String label, int textColor) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(textColor);
+        tv.setTextSize(11.5f);
+        tv.setTypeface(CollaboratorThemeHelper.readableTypeface(Typeface.BOLD));
+        tv.setBackgroundResource(R.drawable.admin_bg_wellness_stat_card);
+        tv.setPadding(dp(11), dp(5), dp(11), dp(5));
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        return tv;
     }
 
     private int dp(int v) {

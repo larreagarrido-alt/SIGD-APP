@@ -14,9 +14,7 @@ import pe.net.ws.kpiweb.R;
 
 /**
  * Pantalla principal de Bienestar organizacional (Administrador — SIGD).
- * Separa claramente en dos apartados independientes:
- * 1) Evaluación mensual (participación y tendencias agregadas)
- * 2) Evaluación de Ryff (aplicaciones, vigencia, seguimiento y resultados autorizados)
+ * Separa evaluaciones semanales y mensuales de las campañas Ryff.
  */
 public final class AdminWellnessActivity extends AppCompatActivity {
 
@@ -34,15 +32,29 @@ public final class AdminWellnessActivity extends AppCompatActivity {
 
         View monthlyCard = findViewById(R.id.wellness_hub_card_monthly);
         attachPressFeedback(monthlyCard);
-        monthlyCard.setOnClickListener(v ->
-                startActivity(new Intent(this, AdminMonthlyWellnessActivity.class)));
+        monthlyCard.setOnClickListener(v -> openRegular("MENSUAL"));
+
+        View weeklyCard = findViewById(R.id.wellness_hub_card_weekly);
+        attachPressFeedback(weeklyCard);
+        weeklyCard.setOnClickListener(v -> openRegular("SEMANAL"));
 
         View ryffCard = findViewById(R.id.wellness_hub_card_ryff);
         attachPressFeedback(ryffCard);
         ryffCard.setOnClickListener(v ->
                 startActivity(new Intent(this, AdminRyffActivity.class)));
 
+        View activitiesCard = findViewById(R.id.wellness_hub_card_activities);
+        attachPressFeedback(activitiesCard);
+        activitiesCard.setOnClickListener(v ->
+                startActivity(new Intent(this, AdminMonthlyWellnessActivity.class)));
+
         AdminTypography.apply(this, findViewById(android.R.id.content));
+    }
+
+    private void openRegular(String kind) {
+        Intent intent = new Intent(this, AdminRegularWellnessActivity.class);
+        intent.putExtra(AdminRegularWellnessActivity.EXTRA_KIND, kind);
+        startActivity(intent);
     }
 
     private void applyIconContainer(@Nullable View target, int bgColor, int accentColor) {

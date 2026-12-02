@@ -86,11 +86,18 @@ final class RankingController
             if ($priorKey) $keys[]=$priorKey;
         }
         if (!$keys) Response::success(['periodo_tipo' => $type, 'periodo_clave' => null,
+            'cerrado' => false, 'es_provisional' => true, 'cerrado_en' => null,
             'visibilidad' => $visibility, 'id_trabajador' => $worker, 'ranking' => [],
-            'resumen' => ['participantes' => 0, 'promedio_cumplimiento' => null, 'evaluaciones_completadas' => 0]]);
+            'resumen' => ['participantes' => 0, 'promedio_cumplimiento' => null, 'evaluaciones_completadas' => 0],
+            'resumen_reconocimientos' => ['ganadores_unicos' => 0, 'total_premios' => 0, 'pendientes_entrega' => 0, 'entregados' => 0]]);
+        $closeCheck = $db->prepare('SELECT cerrado_en FROM wp_ranking_cierres WHERE periodo_clave=? LIMIT 1');
+        $closeCheck->execute([$keys[0]]);
+        $closedAt = $closeCheck->fetchColumn();
+        $isClosed = $closedAt !== false;
         $sql = 'SELECT r.id_trabajador,r.puesto,r.puntos_kpi_periodo,r.porcentaje_cumplimiento,
                        r.kpis_asignados,r.kpis_aprobados,r.medalla,
                        CONCAT(t.nombres," ",t.apellidos) AS nombre_completo,
+                       t.foto_perfil,
                        t.tipo,t.id_agencia,a.nombre AS agencia_nombre,t.id_cargo,c.nombre AS cargo_nombre
                 FROM wp_ranking_historico r JOIN trabajadores t ON t.id_trabajador=r.id_trabajador
                 LEFT JOIN cargos c ON c.id_cargo=t.id_cargo
@@ -111,19 +118,67 @@ final class RankingController
             $old->execute($oldParams);
             foreach ($old as $row) $previous[(int) $row['id_trabajador']] = (int) $row['puesto'];
         }
+        $isAdmin = Authorization::allows($session, 'premios.administrar');
+        $awardsByWorker = [];
+        $awardsSummary = ['ganadores_unicos' => 0, 'total_premios' => 0, 'pendientes_entrega' => 0, 'entregados' => 0];
+        if ($isClosed) {
+            try {
+                $awSt = $db->prepare(
+                    'SELECT id_reconocimiento,id_trabajador,modalidad_obtencion,estado_entrega,es_privado,premio_snapshot_json
+                     FROM wp_premios_ganadores
+                     WHERE periodo_clave=? AND estado_entrega<>"ANULADO"
+                     ORDER BY id_reconocimiento ASC'
+                );
+                $awSt->execute([$keys[0]]);
+                $uniqueWinners = [];
+                foreach ($awSt->fetchAll(PDO::FETCH_ASSOC) as $aw) {
+                    $awWorker = (int)$aw['id_trabajador'];
+                    $isPrivate = (int)$aw['es_privado'] === 1;
+                    if (!$isAdmin && $isPrivate && $awWorker !== $worker) {
+                        continue;
+                    }
+                    $snap = json_decode((string)$aw['premio_snapshot_json'], true) ?: [];
+                    $awardsByWorker[$awWorker][] = [
+                        'id_reconocimiento' => (int)$aw['id_reconocimiento'],
+                        'premio_titulo' => (string)($snap['titulo'] ?? 'Reconocimiento'),
+                        'modalidad_obtencion' => (string)$aw['modalidad_obtencion'],
+                        'estado_entrega' => (string)$aw['estado_entrega'],
+                        'es_privado' => $isPrivate,
+                    ];
+                    $uniqueWinners[$awWorker] = true;
+                    $awardsSummary['total_premios']++;
+                    if ($aw['estado_entrega'] === 'ENTREGADO') $awardsSummary['entregados']++;
+                    else $awardsSummary['pendientes_entrega']++;
+                }
+                $awardsSummary['ganadores_unicos'] = count($uniqueWinners);
+            } catch (\Throwable $ignored) {
+                // Keeps ranking readable if V034 migration has not been applied yet.
+            }
+        }
+        $workerCodes = self::workerCodesMap();
         $sum = 0.0;
         $approved = 0;
         foreach ($rows as &$row) {
-            $row['puesto_anterior'] = $previous[(int) $row['id_trabajador']] ?? null;
+            $wid = (int)$row['id_trabajador'];
+            $row['codigo_trabajador'] = $workerCodes[$wid] ?? null;
+            $row['puesto_anterior'] = $previous[$wid] ?? null;
+            $row['foto_url'] = '/websiteplus-api/api/v1/personal/' . $wid . '/foto';
+            $workerAwards = $awardsByWorker[$wid] ?? [];
+            $row['tiene_premio'] = count($workerAwards) > 0;
+            $row['reconocimientos_count'] = count($workerAwards);
+            $row['reconocimientos'] = $workerAwards;
             $sum += (float) $row['porcentaje_cumplimiento'];
             $approved += (int) $row['kpis_aprobados'];
         }
         unset($row);
         Response::success(['periodo_tipo' => $type, 'periodo_clave' => $keys[0],
+            'cerrado' => $isClosed, 'es_provisional' => !$isClosed,
+            'cerrado_en' => $isClosed ? (string)$closedAt : null,
             'visibilidad' => $visibility, 'id_trabajador' => $worker, 'ranking' => $rows,
             'resumen' => ['participantes' => count($rows),
                 'promedio_cumplimiento' => $rows ? round($sum / count($rows), 2) : null,
-                'evaluaciones_completadas' => $approved]]);
+                'evaluaciones_completadas' => $approved],
+            'resumen_reconocimientos' => $awardsSummary]);
     }
 
     /** Approved evaluations form the current month's ranking without carrying over prior points. */
@@ -135,15 +190,17 @@ final class RankingController
         $st=$db->prepare('SELECT e.id_trabajador,
                    ROUND(SUM(e.porcentaje_cumplimiento*e.peso_snapshot)/SUM(e.peso_snapshot),2) AS porcentaje_cumplimiento,
                    SUM(e.puntos_otorgados) AS puntos_kpi_periodo,COUNT(*) AS kpis_aprobados,
-                   CONCAT(t.nombres," ",t.apellidos) AS nombre_completo,t.tipo,t.id_agencia,
-                   t.id_supervisor,a.nombre AS agencia_nombre,t.id_cargo,c.nombre AS cargo_nombre
+                   CONCAT(t.nombres," ",t.apellidos) AS nombre_completo,t.foto_perfil,
+                   t.tipo,t.id_agencia,t.id_supervisor,a.nombre AS agencia_nombre,t.id_cargo,c.nombre AS cargo_nombre
             FROM wp_kpi_evaluaciones e
             JOIN trabajadores t ON t.id_trabajador=e.id_trabajador
             LEFT JOIN cargos c ON c.id_cargo=t.id_cargo
             LEFT JOIN agencias a ON a.id_agencia=t.id_agencia
-            WHERE e.estado="Aprobado" AND e.fecha_calificacion IS NOT NULL
+            WHERE e.estado="Aprobado" AND t.estado="Activo" AND e.fecha_calificacion IS NOT NULL
               AND e.porcentaje_cumplimiento IS NOT NULL AND e.puntos_otorgados IS NOT NULL
               AND e.peso_snapshot>0 AND e.fecha_limite>=? AND e.fecha_limite<?
+              AND t.id_cargo<>1
+              AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id_trabajador=t.id_trabajador AND u.id_rol=1)
               AND EXISTS (SELECT 1 FROM wp_kpi_reporte_evaluaciones l
                   JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
                   WHERE l.id_evaluacion=e.id_evaluacion AND f.id_cargo<>1
@@ -151,10 +208,11 @@ final class RankingController
               AND NOT EXISTS (SELECT 1 FROM wp_kpi_reporte_evaluaciones l
                   JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
                   WHERE l.id_evaluacion=e.id_evaluacion AND l.payload_sha256<>f.payload_sha256)
-            GROUP BY e.id_trabajador,t.nombres,t.apellidos,t.tipo,t.id_agencia,
+            GROUP BY e.id_trabajador,t.nombres,t.apellidos,t.foto_perfil,t.tipo,t.id_agencia,
                      t.id_supervisor,a.nombre,t.id_cargo,c.nombre');
         $st->execute([$start,$end]);
         $all=$st->fetchAll(PDO::FETCH_ASSOC);
+        $workerCodes = self::workerCodesMap();
         usort($all,static fn(array $a,array $b): int =>
             (float)$b['porcentaje_cumplimiento']<=>(float)$a['porcentaje_cumplimiento']
             ?: (int)$b['puntos_kpi_periodo']<=>(int)$a['puntos_kpi_periodo']
@@ -172,20 +230,28 @@ final class RankingController
                 if ($agency<=0) Response::error('Agencia no vinculada',403,'FORBIDDEN');
                 if ((int)$row['id_agencia']!==$agency) continue;
             }
+            $row['codigo_trabajador']=$workerCodes[$id]??null;
             $row['puesto']=$position;
             $row['medalla']=match($position){1=>'ORO',2=>'PLATA',3=>'BRONCE',default=>'NINGUNA'};
             $row['kpis_asignados']=$row['kpis_aprobados'];
             $row['puesto_anterior']=null;
+            $row['foto_url']='/websiteplus-api/api/v1/personal/'.$id.'/foto';
+            // Ranking provisional nunca declara premios definitivos del cierre
+            $row['tiene_premio']=false;
+            $row['reconocimientos_count']=0;
+            $row['reconocimientos']=[];
             unset($row['id_supervisor']);
             $totalPercent+=(float)$row['porcentaje_cumplimiento'];
             $approved+=(int)$row['kpis_aprobados'];
             $visible[]=$row;
         }
         Response::success(['periodo_tipo'=>'MENSUAL','periodo_clave'=>$month,
+            'cerrado'=>false,'es_provisional'=>true,'cerrado_en'=>null,
             'visibilidad'=>$visibility,'id_trabajador'=>$worker,'ranking'=>$visible,
             'resumen'=>['participantes'=>count($visible),
                 'promedio_cumplimiento'=>$visible ? round($totalPercent/count($visible),2) : null,
-                'evaluaciones_completadas'=>$approved]]);
+                'evaluaciones_completadas'=>$approved],
+            'resumen_reconocimientos'=>['ganadores_unicos'=>0,'total_premios'=>0,'pendientes_entrega'=>0,'entregados'=>0]]);
     }
 
     public function detail(Request $request, array $session, int $target): void
@@ -216,5 +282,23 @@ final class RankingController
         }
         Response::success(['id_trabajador' => $target, 'periodo_tipo' => $type,
             'evolucion' => $history, 'evaluaciones' => $evaluations]);
+    }
+
+    /** Reads codigo_trabajador from the attendance database (not exposed in websiteplus view). */
+    private static function workerCodesMap(): array
+    {
+        try {
+            $rows = Database::getAttendanceConnection()
+                ->query('SELECT id_trabajador, codigo_trabajador FROM trabajadores')
+                ->fetchAll(PDO::FETCH_KEY_PAIR);
+            $out = [];
+            foreach ($rows as $wid => $code) {
+                $clean = is_string($code) ? trim($code) : '';
+                if ($clean !== '') $out[(int)$wid] = $clean;
+            }
+            return $out;
+        } catch (\Throwable $ignored) {
+            return [];
+        }
     }
 }

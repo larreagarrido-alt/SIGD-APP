@@ -30,10 +30,12 @@ public final class KpiReportsEditorActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             androidx.core.graphics.Insets bars = insets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            androidx.core.graphics.Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
             return insets;
         });
         setContentView(root);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         ViewCompat.requestApplyInsets(root);
         if (state == null) getSupportFragmentManager().beginTransaction()
                 .replace(R.id.main, new KpiReportsEditorFragment()).commit();

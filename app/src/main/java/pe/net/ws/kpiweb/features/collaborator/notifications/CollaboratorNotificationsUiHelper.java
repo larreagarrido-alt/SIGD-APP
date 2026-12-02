@@ -13,6 +13,8 @@ public final class CollaboratorNotificationsUiHelper {
         CALENDAR_CLOCK,
         ALARM_CLOCK,
         GIFT,
+        TROPHY,
+        PACKAGE_CHECK,
         AWARD,
         HEART_HANDSHAKE,
         MEGAPHONE,
@@ -65,6 +67,10 @@ public final class CollaboratorNotificationsUiHelper {
                     false
             );
         }
+        if ("RECORDATORIOS".equalsIgnoreCase(cat))
+            return new EmptyCopy("Sin recordatorios", "No tienes recordatorios pendientes por ahora.", "Sin pendientes", true);
+        if ("AVISOS_EQUIPO".equalsIgnoreCase(cat))
+            return new EmptyCopy("Sin avisos del equipo", "No hay comunicaciones del equipo por ahora.", "Sin avisos", true);
         return new EmptyCopy(
                 "¡Todo al día!",
                 "No tienes notificaciones por ahora. Cuando haya novedades, aparecerán aquí.",
@@ -84,7 +90,13 @@ public final class CollaboratorNotificationsUiHelper {
             case KPI_VENCIDO:
                 return IconKind.ALARM_CLOCK;
             case PREMIO_DESBLOQUEADO:
+            case PREMIO_ACTUALIZADO:
                 return IconKind.GIFT;
+            case PREMIO_GANADO:
+            case RANKING_DISPONIBLE:
+                return IconKind.TROPHY;
+            case PREMIO_ENTREGADO:
+                return IconKind.PACKAGE_CHECK;
             case ACTIVIDAD_COMPLETADA:
                 return IconKind.AWARD;
             case RECORDATORIO_BIENESTAR:

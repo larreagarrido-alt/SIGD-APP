@@ -367,7 +367,7 @@
                         android:paddingTop="3dp"
                         android:paddingEnd="10dp"
                         android:paddingBottom="3dp"
-                        android:text="2026-jadiel"
+                        android:text="Agencia Creativa · 2026"
                         android:textColor="@color/admin_purple_accent"
                         android:textSize="11.5sp" />
                 </LinearLayout>

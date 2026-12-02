@@ -16,6 +16,7 @@ import okhttp3.MultipartBody;
 public class TestApiService implements ApiService {
     @Override public Call<ApiResponse<JsonObject>> getOwnAttendance(String bearer,String month) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getAdminWellnessOverview(String bearer,String month,long campaignId,int agencyId) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> getAdminWellnessParticipation(String bearer,String kind,String period,int agencyId,int cargoId) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getAdminWellnessCampaigns(String bearer) { return null; }
     @Override public Call<ApiResponse<JsonObject>> createAdminWellnessCampaign(String bearer,JsonObject body) { return null; }
     @Override public Call<ApiResponse<JsonObject>> updateAdminWellnessCampaign(String bearer,long id,JsonObject body) { return null; }
@@ -39,6 +40,7 @@ public class TestApiService implements ApiService {
     @Override public Call<ApiResponse<JsonObject>> reviewOfficialKpiReport(String bearer, int id, JsonObject body) { return null; }
     @Override public Call<ApiResponse<JsonObject>> approveOfficialKpiEvaluation(String bearer, int id, JsonObject body) { return null; }
     @Override public Call<ApiResponse<JsonObject>> approveRankingPolicy(String bearer, JsonObject body) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> getRankingClosePreview(String bearer, String month) { return null; }
     @Override public Call<ApiResponse<JsonObject>> closeRankingMonth(String bearer, JsonObject body) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getAdminRewards(String bearer) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getRewardDetail(String bearer, int id) { return null; }
@@ -46,6 +48,16 @@ public class TestApiService implements ApiService {
     @Override public Call<ApiResponse<JsonObject>> updateReward(String bearer, int id, JsonObject body) { return null; }
     @Override public Call<ApiResponse<JsonObject>> deleteReward(String bearer, int id) { return null; }
     @Override public Call<ApiResponse<JsonObject>> uploadRewardImage(String bearer, int id, MultipartBody.Part image) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> redeemReward(String bearer, JsonObject body) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> getAdminWinners(String bearer, Map<String, String> filters) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> getAdminAwardsHistory(String bearer, Map<String, String> filters) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> createDirectRecognition(String bearer, JsonObject body) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> registerAwardDelivery(String bearer, long recognitionId, JsonObject body) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> uploadDeliveryEvidence(String bearer, long recognitionId, MultipartBody.Part evidencia) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> updateDeliveryInstructions(String bearer, long recognitionId, JsonObject body) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> getOwnAwards(String bearer) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> getAwardDetail(String bearer, long recognitionId) { return null; }
+    @Override public Call<ApiResponse<JsonObject>> markAwardCelebrationViewed(String bearer, long recognitionId, JsonObject body) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getOfficialWellnessTests(String bearer) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getOwnWellnessHistory(String bearer) { return null; }
     @Override public Call<ApiResponse<JsonObject>> getOwnWellnessDetail(String bearer, long evaluationId) { return null; }
@@ -63,6 +75,9 @@ public class TestApiService implements ApiService {
         throw new IllegalStateException("Unexpected fingerprint recovery mutation in auth test");
     }
     @Override public Call<ApiResponse<JsonObject>> getOwnNotifications(String bearer) {
+        throw new IllegalStateException("Unexpected notifications request in auth test");
+    }
+    @Override public Call<ApiResponse<JsonObject>> getOwnNotificationsForDevice(String bearer, String deviceUid) {
         throw new IllegalStateException("Unexpected notifications request in auth test");
     }
     @Override public Call<ApiResponse<JsonObject>> setNotificationRead(String bearer, long id, Map<String, Object> body) {
@@ -174,8 +189,13 @@ public class TestApiService implements ApiService {
     }
 
     @Override
-    public Call<ApiResponse<Object>> logout(String bearer, Map<String, Object> body) {
+    public Call<ApiResponse<Object>> logout(String bearer, String deviceUid, Map<String, Object> body) {
         return TestCall.success(ApiResponse.success(new Object()));
+    }
+
+    @Override
+    public Call<ApiResponse<JsonObject>> registerPushToken(String bearer, String deviceUid, JsonObject body) {
+        return TestCall.success(ApiResponse.success(new JsonObject()));
     }
 
     @Override
@@ -206,6 +226,16 @@ public class TestApiService implements ApiService {
     @Override
     public Call<ApiResponse<KpiServerAssignments>> getMisKpis(String bearerToken, String periodo) {
         return TestCall.success(ApiResponse.success(new KpiServerAssignments()));
+    }
+
+    @Override
+    public Call<ApiResponse<JsonObject>> getMonthlyKpiReport(String bearerToken, String periodoClave, Integer workerId) {
+        return TestCall.success(ApiResponse.success(new JsonObject()));
+    }
+
+    @Override
+    public Call<ApiResponse<JsonObject>> saveMonthlyKpiObservation(String bearerToken, JsonObject body) {
+        return TestCall.success(ApiResponse.success(new JsonObject()));
     }
 
     public final Queue<Call<ApiResponse<pe.net.ws.kpiweb.features.auth.models.FaceChallengeResponse>>> challengeFaceCalls = new LinkedList<>();

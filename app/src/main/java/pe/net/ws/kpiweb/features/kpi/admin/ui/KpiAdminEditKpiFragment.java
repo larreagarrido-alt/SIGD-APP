@@ -130,17 +130,17 @@ public class KpiAdminEditKpiFragment extends Fragment {
             dynamicRoles.add("Todos");
         }
 
-        ArrayAdapter<String> areaAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, dynamicAreas);
+        ArrayAdapter<String> areaAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, dynamicAreas);
         spEditArea.setAdapter(areaAdapter);
 
-        ArrayAdapter<String> roleAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, dynamicRoles);
+        ArrayAdapter<String> roleAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, dynamicRoles);
         spEditRole.setAdapter(roleAdapter);
 
         if (preselectedRole != null) {
             setSpinnerSelection(spEditRole, preselectedRole);
         }
 
-        ArrayAdapter<String> freqAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, FREQUENCIES);
+        ArrayAdapter<String> freqAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, FREQUENCIES);
         spEditFrequency.setAdapter(freqAdapter);
 
         KpiMeasurementType[] types = KpiMeasurementType.values();
@@ -148,7 +148,7 @@ public class KpiAdminEditKpiFragment extends Fragment {
         for (int i = 0; i < types.length; i++) {
             typeNames[i] = types[i].getDisplayName();
         }
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, typeNames);
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(requireContext(), pe.net.ws.kpiweb.R.layout.sigd_spinner_item, typeNames);
         spEditMeasurementType.setAdapter(typeAdapter);
     }
 

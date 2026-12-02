@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Componente compartido de tarjeta principal de perfil (Administrador y Colaborador).
+     Todos los elementos comparten el mismo eje central y se adaptan sin alturas rígidas ni recortes. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/account_profile_hero_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/collab_bg_card_hero"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/account_hero_pad_h"
+    android:paddingTop="@dimen/account_hero_pad_v"
+    android:paddingEnd="@dimen/account_hero_pad_h"
+    android:paddingBottom="@dimen/account_hero_pad_v">
+
+    <!-- 1. Fotografía circular perfectamente centrada con contorno violeta elegante -->
+    <FrameLayout
+        android:layout_width="@dimen/account_hero_avatar_outer"
+        android:layout_height="@dimen/account_hero_avatar_outer"
+        android:layout_gravity="center_horizontal">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/account_bg_avatar_ring"
+            android:padding="@dimen/account_hero_avatar_ring_pad">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/admin_bg_avatar_purple"
+                android:clipToOutline="true">
+
+                <ImageView
+                    android:id="@+id/account_iv_photo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Foto de perfil"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/account_tv_avatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="WS"
+                    android:textAlignment="center"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/account_hero_avatar_text"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- Icono cámara (solo visible si edición local está habilitada) -->
+        <FrameLayout
+            android:id="@+id/account_btn_change_photo"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/admin_bg_bottom_nav_center"
+            android:clickable="true"
+            android:contentDescription="Cambiar fotografía"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/account_ic_camera"
+                app:tint="@android:color/white" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- 2. Nombre completo: siempre centrado (1, 2 o más líneas), sin recortes ni puntos suspensivos -->
+    <TextView
+        android:id="@+id/account_tv_full_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/account_hero_text_margin_h"
+        android:layout_marginTop="14dp"
+        android:layout_marginEnd="@dimen/account_hero_text_margin_h"
+        android:breakStrategy="balanced"
+        android:gravity="center"
+        android:hyphenationFrequency="none"
+        android:lineSpacingExtra="@dimen/account_hero_name_line_spacing"
+        android:text="Usuario WEBSITE"
+        android:textAlignment="center"
+        android:textColor="@color/collab_text_primary"
+        android:textSize="@dimen/account_hero_name_text"
+        android:textStyle="bold" />
+
+    <!-- 3. Cargo laboral centrado en texto secundario -->
+    <TextView
+        android:id="@+id/account_tv_job_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/account_hero_text_margin_h"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="@dimen/account_hero_text_margin_h"
+        android:breakStrategy="balanced"
+        android:gravity="center"
+        android:hyphenationFrequency="none"
+        android:lineSpacingExtra="2dp"
+        android:text="Cargo profesional"
+        android:textAlignment="center"
+        android:textColor="@color/collab_text_secondary"
+        android:textSize="@dimen/account_hero_job_text" />
+
+    <!-- 4. Etiquetas de Rol y Estado: centradas con salto automático a varias líneas si no caben juntas -->
+    <pe.net.ws.kpiweb.features.account.CenteredFlowLayout
+        android:id="@+id/account_badges_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp">
+
+        <TextView
+            android:id="@+id/account_tv_role_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/account_bg_role_pill"
+            android:gravity="center"
+            android:paddingStart="14dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="5dp"
+            android:text="Colaborador"
+            android:textAlignment="center"
+            android:textColor="@color/collab_purple_accent"
+            android:textSize="@dimen/account_hero_badge_text"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/account_tv_status_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/account_bg_status_pill"
+            android:gravity="center"
+            android:paddingStart="13dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="13dp"
+            android:paddingBottom="5dp"
+            android:text="● Activo"
+            android:textAlignment="center"
+            android:textColor="@color/collab_status_completed"
+            android:textSize="@dimen/account_hero_badge_text"
+            android:textStyle="bold" />
+    </pe.net.ws.kpiweb.features.account.CenteredFlowLayout>
+
+    <!-- 5. Texto informativo inferior centrado -->
+    <TextView
+        android:id="@+id/account_tv_data_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/account_hero_text_margin_h"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="@dimen/account_hero_text_margin_h"
+        android:breakStrategy="balanced"
+        android:gravity="center"
+        android:hyphenationFrequency="none"
+        android:lineSpacingExtra="2dp"
+        android:text="Datos de la última sesión"
+        android:textAlignment="center"
+        android:textColor="@color/collab_text_secondary"
+        android:textSize="@dimen/account_hero_info_text"
+        android:visibility="gone" />
+
+    <!-- Botón Principal: Editar Perfil (conserva visibilidad y funcionalidad original) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/account_btn_edit_profile"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:backgroundTint="@color/admin_purple_primary"
+        android:letterSpacing="0.04"
+        android:minHeight="48dp"
+        android:text="Editar perfil"
+        android:textAllCaps="false"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/account_ic_edit"
+        app:iconGravity="textStart"
+        app:iconTint="@android:color/white" />
+</LinearLayout>

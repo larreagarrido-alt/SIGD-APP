@@ -25,6 +25,7 @@ import pe.net.ws.kpiweb.features.collaborator.common.CollaboratorSessionManager;
 import pe.net.ws.kpiweb.features.collaborator.common.CollaboratorThemeHelper;
 import pe.net.ws.kpiweb.features.collaborator.common.CollaboratorProfilePhotoLoader;
 import pe.net.ws.kpiweb.features.collaborator.dashboard.model.CollaboratorProfile;
+import pe.net.ws.kpiweb.features.admin.dashboard.AdminMenuFormatter;
 import pe.net.ws.kpiweb.features.collaborator.kpi.CollaboratorKpiIntegrationActivity;
 import pe.net.ws.kpiweb.features.collaborator.privacy.CollaboratorPrivacyActivity;
 import pe.net.ws.kpiweb.features.collaborator.ranking.CollaboratorRankingPointsActivity;
@@ -84,30 +85,18 @@ public class CollaboratorModulesMenuActivity extends AppCompatActivity {
         TextView tvAvatar = findViewById(R.id.collab_menu_tv_avatar);
         TextView tvName = findViewById(R.id.collab_menu_tv_user_name);
         TextView tvWorkerType = findViewById(R.id.collab_menu_tv_worker_type);
-        TextView tvRole = findViewById(R.id.collab_menu_tv_user_role);
 
         if (tvAvatar != null)
             tvAvatar.setText(profile.getAvatarInitials());
         CollaboratorProfilePhotoLoader.load(this, findViewById(R.id.collab_menu_iv_photo), tvAvatar,
                 new SessionManager(this).getWorkerPhoto());
         if (tvName != null)
-            tvName.setText(profile.getFullName());
+            tvName.setText(AdminMenuFormatter.extractFirstName(profile.getFullName()));
         if (tvWorkerType != null) {
             String workerType = new SessionManager(this).getWorkerTipo();
             tvWorkerType.setText(workerType == null || workerType.trim().isEmpty()
                     ? "Colaborador"
                     : workerType.trim());
-        }
-        if (tvRole != null) {
-            String job = profile.getJobTitle() == null ? "" : profile.getJobTitle().trim();
-            String area = profile.getDepartment() == null ? "" : profile.getDepartment().trim();
-            String detail = job.isEmpty() ? area : area.isEmpty() ? job : job + " • " + area;
-            if (detail.isEmpty()) {
-                tvRole.setVisibility(View.GONE);
-            } else {
-                tvRole.setText(detail);
-                tvRole.setVisibility(View.VISIBLE);
-            }
         }
     }
 

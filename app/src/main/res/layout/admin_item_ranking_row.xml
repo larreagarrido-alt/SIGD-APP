@@ -28,17 +28,32 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <!-- Avatar con iniciales -->
-        <TextView
-            android:id="@+id/ranking_row_avatar"
+        <!-- Avatar con foto real + fallback iniciales -->
+        <FrameLayout
+            android:id="@+id/ranking_row_avatar_frame"
             android:layout_width="38dp"
             android:layout_height="38dp"
             android:layout_marginStart="6dp"
-            android:gravity="center"
-            android:text="AM"
-            android:textColor="@android:color/white"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:clipToOutline="true">
+
+            <ImageView
+                android:id="@+id/ranking_row_photo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/ranking_row_avatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="AM"
+                android:textColor="@android:color/white"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </FrameLayout>
 
         <!-- Nombre y cargo/área -->
         <LinearLayout
@@ -102,6 +117,41 @@
             android:contentDescription="@null"
             android:src="@drawable/admin_ic_chevron_right"
             app:tint="@color/admin_text_secondary" />
+    </LinearLayout>
+
+    <!-- Indicador de premio real registrado en el período cerrado -->
+    <LinearLayout
+        android:id="@+id/ranking_row_award_chip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="38dp"
+        android:layout_marginTop="7dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="9dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="9dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:contentDescription="@null"
+            android:src="@drawable/collab_ic_gift"
+            app:tint="@color/sigd_award_gold" />
+
+        <TextView
+            android:id="@+id/ranking_row_award_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:text="Premio obtenido"
+            android:textColor="@color/sigd_award_gold"
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- Variación opcional + barra fina de cumplimiento -->

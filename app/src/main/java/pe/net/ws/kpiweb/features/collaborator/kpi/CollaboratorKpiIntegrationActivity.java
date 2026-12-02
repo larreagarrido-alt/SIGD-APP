@@ -69,13 +69,33 @@ public class CollaboratorKpiIntegrationActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.collaborator_activity_kpi_integration);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         returnToAdmin = getIntent().getBooleanExtra(EXTRA_RETURN_ADMIN, false);
 
         CollaboratorThemeHelper.setupSystemBars(this);
+        View rootView = findViewById(R.id.collab_kpi_root);
+        if (rootView != null) {
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, insets) -> {
+                androidx.core.graphics.Insets bars = insets.getInsets(
+                        androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                                | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+                androidx.core.graphics.Insets ime = insets.getInsets(
+                        androidx.core.view.WindowInsetsCompat.Type.ime());
+                view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                return androidx.core.view.WindowInsetsCompat.CONSUMED;
+            });
+            androidx.core.view.ViewCompat.requestApplyInsets(rootView);
+        }
 
         View btnBack = findViewById(R.id.collab_kpi_btn_back);
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());
+        }
+
+        View btnMonthly = findViewById(R.id.collab_kpi_btn_monthly);
+        if (btnMonthly != null) {
+            btnMonthly.setOnClickListener(v ->
+                    pe.net.ws.kpiweb.features.kpi.ui.KpiMonthlyReportsActivity.open(this));
         }
 
         View btnReturn = findViewById(R.id.collab_kpi_btn_return_dashboard);

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/collab_assistant_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/collab_bg_main"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <!-- ENCABEZADO ADAPTATIVO CON LOGO ORIGINAL DE WEBSITE -->
@@ -68,6 +68,23 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/collab_assistant_btn_clear"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/collab_bg_pill_purple"
+            android:clickable="true"
+            android:contentDescription="Opciones de conversación e historial"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="Chat"
+            android:textColor="@color/collab_text_primary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
         <!-- Logo original de Website (transparente, proporciones originales, morado en claro / blanco en oscuro) -->
         <ImageView
             android:id="@+id/collab_assistant_header_logo"
@@ -110,12 +127,13 @@
                 android:orientation="vertical" />
 
             <TextView
+                android:id="@+id/collab_assistant_suggestions_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
                 android:letterSpacing="0.07"
-                android:text="PREGUNTAS FRECUENTES"
+                android:text="SUGERENCIAS PARA CONVERSAR"
                 android:textColor="@color/collab_purple_accent"
                 android:textSize="11sp"
                 android:textStyle="bold" />

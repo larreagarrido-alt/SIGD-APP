@@ -96,6 +96,8 @@ public final class AdminManagementCenterActivity extends AppCompatActivity {
                 return R.drawable.admin_ic_sliders_horizontal;
             case KPI_SHEET_EDITOR:
                 return R.drawable.admin_ic_sliders_horizontal;
+            case KPI_MONTHLY_REPORTS:
+                return R.drawable.admin_ic_calendar;
             case SCHEDULE_EDITOR:
                 return R.drawable.sch_ic_schedule;
             case RANKING:
@@ -116,6 +118,10 @@ public final class AdminManagementCenterActivity extends AppCompatActivity {
             case KPI_SHEET_EDITOR:
                 startActivity(new Intent(this,
                         pe.net.ws.kpiweb.features.kpi.ui.KpiReportsEditorActivity.class));
+                break;
+            case KPI_MONTHLY_REPORTS:
+                startActivity(new Intent(this,
+                        pe.net.ws.kpiweb.features.kpi.ui.KpiMonthlyReportsActivity.class));
                 break;
             case SCHEDULE_EDITOR:
                 Intent schedule = new Intent(this,

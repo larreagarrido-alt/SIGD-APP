@@ -44,6 +44,11 @@ public final class KpiServerReportBrowser {
 
     public static void show(Activity activity, int workerId, int reportId,
                             String calculatedPercent, Runnable reviewAction) {
+        show(activity, workerId, reportId, calculatedPercent, "", reviewAction);
+    }
+
+    public static void show(Activity activity, int workerId, int reportId,
+                            String calculatedPercent, String calculationDetail, Runnable reviewAction) {
         SessionManager session = new SessionManager(activity);
         if (!session.isLoggedIn() || workerId <= 0) return;
         int user = session.getUserId();
@@ -52,12 +57,12 @@ public final class KpiServerReportBrowser {
                 .setMessage("Consultando reportes confirmados en el servidor…")
                 .setNegativeButton("Cerrar", null).show();
         load(activity, loading, user, workerId, token, 0, new ArrayList<>(), reportId,
-                calculatedPercent, reviewAction);
+                calculatedPercent, calculationDetail, reviewAction);
     }
 
     private static void load(Activity activity, AlertDialog loading, int user, int worker, String token,
                              long after, List<JsonObject> all, int reportId,
-                             String calculatedPercent, Runnable reviewAction) {
+                             String calculatedPercent, String calculationDetail, Runnable reviewAction) {
         ApiClient.getService().getKpiFormsWorkerPage("Bearer " + token, worker, after, 100)
                 .enqueue(new Callback<ApiResponse<JsonObject>>() {
                     @Override public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
@@ -80,14 +85,14 @@ public final class KpiServerReportBrowser {
                         for (JsonElement element : rows) if (element.isJsonObject()) all.add(element.getAsJsonObject());
                         long next = data.has("next_after_id") ? data.get("next_after_id").getAsLong() : after;
                         boolean more = data.has("has_more") && data.get("has_more").getAsBoolean();
-                        if (more && rows.size() > 0 && next > after) load(activity, loading, user, worker, token, next, all, reportId, calculatedPercent, reviewAction);
+                        if (more && rows.size() > 0 && next > after) load(activity, loading, user, worker, token, next, all, reportId, calculatedPercent, calculationDetail, reviewAction);
                         else if (more) fail(loading, "La consulta quedó incompleta. Reintenta.");
                         else {
                             loading.dismiss();
                             if (reportId > 0) {
                                 for (JsonObject report : all) {
                                     if (report.has("id_detalle") && report.get("id_detalle").getAsInt() == reportId) {
-                                        detail(activity, user, token, report, calculatedPercent, reviewAction);
+                                        detail(activity, user, token, report, calculatedPercent, calculationDetail, reviewAction);
                                         return;
                                     }
                                 }
@@ -139,7 +144,7 @@ public final class KpiServerReportBrowser {
             card.setBackground(background);
             card.setOnClickListener(v -> {
                 if (dialog[0] != null) dialog[0].dismiss();
-                detail(activity, user, token, row, "", null);
+                detail(activity, user, token, row, "", "", null);
             });
         }
         ScrollView scroll = new ScrollView(activity);
@@ -149,13 +154,13 @@ public final class KpiServerReportBrowser {
     }
 
     private static void detail(Activity activity, int user, String token, JsonObject row,
-                               String calculatedPercent, Runnable reviewAction) {
+                               String calculatedPercent, String calculationDetail, Runnable reviewAction) {
         if (!sameSession(activity, user, token)) return;
         JsonObject payload = row.has("payload") && row.get("payload").isJsonObject()
                 ? row.getAsJsonObject("payload") : null;
         if (payload != null && "PROGRAMACION".equals(value(row, "tipo_formulario"))) {
             showZoomReport(activity, "Programación · reporte recibido",
-                    KpiServerProgrammerSheet.create(activity, payload), calculatedPercent, reviewAction);
+                    KpiServerProgrammerSheet.create(activity, payload, calculatedPercent, calculationDetail), calculatedPercent, reviewAction);
             return;
         }
         LinearLayout content = new LinearLayout(activity);
@@ -236,7 +241,12 @@ public final class KpiServerReportBrowser {
         int height = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.70f);
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, height));
         AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(title)
-                .setView(panel).setNegativeButton("Volver", null);
+                .setView(panel).setNegativeButton("Volver", null)
+                .setNeutralButton("PDF A4", (d, which) -> {
+                    String jobName = title.replaceAll("[^\\p{L}0-9]+", "_").replaceAll("^_|_$", "");
+                    pe.net.ws.kpiweb.features.kpi.export.KpiPrintManager.printView(activity, sheet,
+                            jobName.isEmpty() ? "Reporte_KPI_SIGD" : jobName);
+                });
         if (reviewAction != null) builder.setPositiveButton("Calcular y decidir", (d, which) -> reviewAction.run());
         AlertDialog dialog = builder.show();
         Window window = dialog.getWindow();

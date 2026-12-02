@@ -1,0 +1,825 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/llMonthlySheetRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#FFFFFF"
+    android:elevation="3dp"
+    android:orientation="vertical"
+    android:padding="6dp"
+    tools:ignore="HardcodedText,SmallSp,TooManyViews">
+
+    <!-- ========================================================================= -->
+    <!-- CABECERA OFICIAL: REPORTE MENSUAL KPI (ADAPTABLE A CADA CARGO)            -->
+    <!-- ========================================================================= -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- LOGO AGENCIA -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="#2E2A72"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="5dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="website+"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Agencia Creativa"
+                android:textColor="#C7D2FE"
+                android:textSize="7sp" />
+        </LinearLayout>
+
+        <!-- TITULAR CENTRAL ADAPTABLE AL CARGO -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="4dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="REPORTE MENSUAL DE PRODUCCIÓN"
+                android:textColor="#1E1B4B"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMonHeaderRole"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="ADMINISTRADOR"
+                android:textColor="#4C1D95"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMonHeaderMotto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:gravity="center"
+                android:text=">>> PLANIFICA • SUPERVISA • GESTIONA • CONTROLA • REPORTA"
+                android:textColor="#1E1B4B"
+                android:textSize="6.2sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- RECUADRO DE PERIODO MENSUAL -->
+        <LinearLayout
+            android:layout_width="92dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/kpi_sheet_cell_data"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="18dp"
+                android:background="#2E2A72"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Mes:"
+                    android:textColor="#FFFFFF"
+                    android:textSize="7sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMonPeriodCode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="NOV 2026"
+                    android:textColor="#FFFFFF"
+                    android:textSize="7.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvMonDateFrom"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="4dp"
+                android:paddingTop="1dp"
+                android:text="Del:  01 / 11 / 2026"
+                android:textColor="#1E293B"
+                android:textSize="6.8sp" />
+
+            <TextView
+                android:id="@+id/tvMonDateTo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="4dp"
+                android:paddingBottom="2dp"
+                android:text="al:   30 / 11 / 2026"
+                android:textColor="#1E293B"
+                android:textSize="6.8sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- FICHA DE DATOS GENERALES DEL COLABORADOR -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/kpi_sheet_cell_data"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="5dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.15"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvMonCollabName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Colaborador:  —"
+                android:textColor="#0F172A"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMonCollabRole"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Cargo:  ADMINISTRADOR"
+                android:textColor="#334155"
+                android:textSize="7.5sp" />
+
+            <TextView
+                android:id="@+id/tvMonMonthLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Mes evaluado:  Noviembre 2026"
+                android:textColor="#334155"
+                android:textSize="7.5sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.15"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvMonCollabArea"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Área:  ADMINISTRACIÓN GENERAL"
+                android:textColor="#0F172A"
+                android:textSize="7.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMonCollabSupervisor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Responsable de evaluación:  GERENCIA GENERAL"
+                android:textColor="#334155"
+                android:textSize="7.5sp" />
+
+            <TextView
+                android:id="@+id/tvMonWeeksCountInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Cobertura:  4 semanas calendario"
+                android:textColor="#334155"
+                android:textSize="7.5sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+
+    <!-- ESTADO OFICIAL DEL SERVIDOR (REPORTES ENVIADOS VS EVALUACIONES APROBADAS VS PUNTOS) -->
+    <LinearLayout
+        android:id="@+id/llMonOfficialStatusStrip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="#F5F3FF"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="4dp"
+        android:weightSum="4">
+
+        <TextView
+            android:id="@+id/tvMonOfficialSource"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Fuente: Servidor"
+            android:textColor="#4C1D95"
+            android:textSize="6.4sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMonOfficialReportsCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Reportes: 0"
+            android:textColor="#1E293B"
+            android:textSize="6.4sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMonOfficialApprovedCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Aprobados: 0"
+            android:textColor="#15803D"
+            android:textSize="6.4sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMonOfficialPointsCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Puntos: 0 pts"
+            android:textColor="#B45309"
+            android:textSize="6.4sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- ========================================================================= -->
+    <!-- SECCIÓN 1: CONSOLIDADO MENSUAL POR SEMANAS (TOTALES SEMANALES)            -->
+    <!-- ========================================================================= -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:background="@drawable/kpi_sheet_badge_section"
+            android:gravity="center"
+            android:text="1"
+            android:textColor="#2E2A72"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="16dp"
+            android:layout_marginStart="3dp"
+            android:background="#4C1D95"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp"
+            android:text="CONSOLIDADO MENSUAL POR SEMANAS (TOTALES SEMANALES)"
+            android:textColor="#FFFFFF"
+            android:textSize="7.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:orientation="vertical">
+
+        <!-- ENCABEZADO TABLA 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:background="#2E2A72"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:gravity="center" android:text="SEMANA" android:textColor="#FFFFFF" android:textSize="6.5sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" android:gravity="center" android:text="PERIODO (FECHAS)" android:textColor="#FFFFFF" android:textSize="6.5sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:gravity="center" android:text="TOTAL SEMANAL" android:textColor="#FFFFFF" android:textSize="6.5sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:gravity="center" android:text="META SEMANAL" android:textColor="#FFFFFF" android:textSize="6.5sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:gravity="center" android:text="CUMPLIMIENTO" android:textColor="#FFFFFF" android:textSize="6.5sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- SEMANA 1 -->
+        <LinearLayout
+            android:id="@+id/rowMonWeek0"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:id="@+id/tvMonW0Name" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="Semana 1" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW0Range" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="02/11 al 07/11" android:textColor="#334155" android:textSize="7sp" />
+            <TextView android:id="@+id/tvMonW0Real" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="" android:textColor="#0F172A" android:textSize="7.5sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW0Goal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="≥ 22" android:textColor="#4C1D95" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW0Pct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="—" android:textColor="#1E1B4B" android:textSize="7.5sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- SEMANA 2 -->
+        <LinearLayout
+            android:id="@+id/rowMonWeek1"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:id="@+id/tvMonW1Name" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="Semana 2" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW1Range" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="09/11 al 14/11" android:textColor="#334155" android:textSize="7sp" />
+            <TextView android:id="@+id/tvMonW1Real" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="" android:textColor="#0F172A" android:textSize="7.5sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW1Goal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="≥ 22" android:textColor="#4C1D95" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW1Pct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="—" android:textColor="#1E1B4B" android:textSize="7.5sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- SEMANA 3 -->
+        <LinearLayout
+            android:id="@+id/rowMonWeek2"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:id="@+id/tvMonW2Name" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="Semana 3" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW2Range" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="16/11 al 21/11" android:textColor="#334155" android:textSize="7sp" />
+            <TextView android:id="@+id/tvMonW2Real" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="" android:textColor="#0F172A" android:textSize="7.5sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW2Goal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="≥ 22" android:textColor="#4C1D95" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW2Pct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="—" android:textColor="#1E1B4B" android:textSize="7.5sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- SEMANA 4 -->
+        <LinearLayout
+            android:id="@+id/rowMonWeek3"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:id="@+id/tvMonW3Name" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="Semana 4" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW3Range" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="23/11 al 28/11" android:textColor="#334155" android:textSize="7sp" />
+            <TextView android:id="@+id/tvMonW3Real" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="" android:textColor="#0F172A" android:textSize="7.5sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW3Goal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="≥ 22" android:textColor="#4C1D95" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW3Pct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="—" android:textColor="#1E1B4B" android:textSize="7.5sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- SEMANA 5 (SOLO VISIBLE SI EL MES CALENDARIO TIENE 5 SEMANAS) -->
+        <LinearLayout
+            android:id="@+id/rowMonWeek4"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            android:weightSum="100">
+
+            <TextView android:id="@+id/tvMonW4Name" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="Semana 5" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW4Range" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="" android:textColor="#334155" android:textSize="7sp" />
+            <TextView android:id="@+id/tvMonW4Real" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="" android:textColor="#0F172A" android:textSize="7.5sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW4Goal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="≥ 22" android:textColor="#4C1D95" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonW4Pct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="—" android:textColor="#1E1B4B" android:textSize="7.5sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- FILA TOTAL MENSUAL -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:background="#EDE9FE"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="TOTAL MES" android:textColor="#2E2A72" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonTotalMonthLabel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="Noviembre 2026" android:textColor="#2E2A72" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonTotalReal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0" android:textColor="#1E1B4B" android:textSize="8sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonTotalGoal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="≥ 88" android:textColor="#4C1D95" android:textSize="7.5sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonTotalPct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0%" android:textColor="#4C1D95" android:textSize="8sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ========================================================================= -->
+    <!-- SECCIÓN 2: RESUMEN DE PRODUCTIVIDAD GENERAL (100% ANCHO)                  -->
+    <!-- ========================================================================= -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:background="@drawable/kpi_sheet_badge_section"
+            android:gravity="center"
+            android:text="2"
+            android:textColor="#2E2A72"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="16dp"
+            android:layout_marginStart="3dp"
+            android:background="#4C1D95"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp"
+            android:text="RESUMEN DE PRODUCTIVIDAD GENERAL DEL MES"
+            android:textColor="#FFFFFF"
+            android:textSize="7.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:background="#2E2A72"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="46" android:gravity="center_vertical" android:paddingHorizontal="5dp" android:text="INDICADOR DE PRODUCTIVIDAD" android:textColor="#FFFFFF" android:textSize="6.3sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:gravity="center" android:text="LOGRADO" android:textColor="#FFFFFF" android:textSize="6.3sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:gravity="center" android:text="META MENSUAL" android:textColor="#FFFFFF" android:textSize="6.3sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:gravity="center" android:text="CUMPLIMIENTO" android:textColor="#FFFFFF" android:textSize="6.3sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- FILA 1: PRODUCCIÓN TOTAL ACUMULADA -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:id="@+id/tvMonSumUnitLabel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="46" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="5dp" android:text="Producción acumulada del mes" android:textColor="#0F172A" android:textSize="6.8sp" />
+            <TextView android:id="@+id/tvMonSumProdReal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0" android:textColor="#0F172A" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumProdGoal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="≥ 88" android:textColor="#4C1D95" android:textSize="6.8sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumProdPct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0%" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- FILA 2: SEMANAS CON REGISTRO -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="46" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="5dp" android:text="Semanas registradas en el mes" android:textColor="#0F172A" android:textSize="6.8sp" />
+            <TextView android:id="@+id/tvMonSumEvalReal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0 / 4" android:textColor="#0F172A" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumEvalGoal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="4 sem." android:textColor="#4C1D95" android:textSize="6.8sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumEvalPct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0%" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- FILA 3: SEMANAS EN META (>= 85%) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="46" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="5dp" android:text="Semanas que alcanzaron meta (≥ 80%)" android:textColor="#0F172A" android:textSize="6.8sp" />
+            <TextView android:id="@+id/tvMonSumMetReal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0 / 4" android:textColor="#0F172A" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumMetGoal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="4 sem." android:textColor="#4C1D95" android:textSize="6.8sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumMetPct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0%" android:textColor="#1E1B4B" android:textSize="7sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- FILA 4: PROMEDIO GENERAL MENSUAL -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:background="#EDE9FE"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="46" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="5dp" android:text="PROMEDIO GENERAL DE PRODUCTIVIDAD MENSUAL" android:textColor="#2E2A72" android:textSize="6.8sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumAvgReal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0%" android:textColor="#4C1D95" android:textSize="7.5sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="100%" android:textColor="#4C1D95" android:textSize="7sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvMonSumAvgPct" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="0%" android:textColor="#4C1D95" android:textSize="7.5sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ========================================================================= -->
+    <!-- SECCIÓN 3: NIVEL DE DESEMPEÑO MENSUAL                                     -->
+    <!-- ========================================================================= -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:background="@drawable/kpi_sheet_badge_section"
+            android:gravity="center"
+            android:text="3"
+            android:textColor="#2E2A72"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="16dp"
+            android:layout_marginStart="3dp"
+            android:background="#4C1D95"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp"
+            android:text="NIVEL DE DESEMPEÑO MENSUAL"
+            android:textColor="#FFFFFF"
+            android:textSize="7.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:background="#2E2A72"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24" android:gravity="center" android:text="NIVEL" android:textColor="#FFFFFF" android:textSize="6sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" android:gravity="center" android:text="CUMPLIMIENTO" android:textColor="#FFFFFF" android:textSize="6sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="56" android:gravity="center" android:text="INTERPRETACIÓN MENSUAL" android:textColor="#FFFFFF" android:textSize="6sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowMonLevelExcelente"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="★ EXCELENTE" android:textColor="#15803D" android:textSize="6.2sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="90% – 100%" android:textColor="#334155" android:textSize="6.2sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="56" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="Supera y sostiene las metas mensuales con consistencia." android:textColor="#334155" android:textSize="6sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowMonLevelMuyBueno"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="★ MUY BUENO" android:textColor="#2563EB" android:textSize="6.2sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="80% – 89%" android:textColor="#334155" android:textSize="6.2sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="56" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="Alto rendimiento y cumplimiento sólido durante el mes." android:textColor="#334155" android:textSize="6sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowMonLevelBueno"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="★ BUENO" android:textColor="#D97706" android:textSize="6.2sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="60% – 79%" android:textColor="#334155" android:textSize="6.2sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="56" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="Cumplimiento aceptable con oportunidades de mejora." android:textColor="#334155" android:textSize="6sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowMonLevelRegular"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="★ REGULAR" android:textColor="#EA580C" android:textSize="6.2sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="40% – 59%" android:textColor="#334155" android:textSize="6.2sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="56" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="Por debajo de la meta mensual; requiere seguimiento." android:textColor="#334155" android:textSize="6sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowMonLevelDeficiente"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="★ DEFICIENTE" android:textColor="#DC2626" android:textSize="6.2sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center" android:text="&lt; 40%" android:textColor="#334155" android:textSize="6.2sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="56" android:background="@drawable/kpi_sheet_cell_data" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:text="No alcanza las metas mensuales del cargo." android:textColor="#334155" android:textSize="6sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ========================================================================= -->
+    <!-- SECCIÓN 4: OBSERVACIONES GENERALES DEL MES                                -->
+    <!-- ========================================================================= -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:background="@drawable/kpi_sheet_badge_section"
+            android:gravity="center"
+            android:text="4"
+            android:textColor="#2E2A72"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="16dp"
+            android:layout_marginStart="3dp"
+            android:background="#4C1D95"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp"
+            android:text="OBSERVACIONES GENERALES DEL MES"
+            android:textColor="#FFFFFF"
+            android:textSize="7.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/boxMonObservations"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:background="@drawable/kpi_sheet_cell_data"
+        android:clickable="true"
+        android:focusable="true"
+        android:minHeight="34dp"
+        android:orientation="vertical"
+        android:padding="5dp">
+
+        <TextView
+            android:id="@+id/tvMonGeneralObservations"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Toque para agregar observaciones generales del mes..."
+            android:lineSpacingExtra="2dp"
+            android:text=""
+            android:textColor="#1E1B4B"
+            android:textColorHint="#94A3B8"
+            android:textSize="7sp" />
+    </LinearLayout>
+
+    <!-- FIRMAS OFICIALES -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:weightSum="2">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvMonSignCollabName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text=""
+                android:textColor="#1E1B4B"
+                android:textSize="6.8sp"
+                android:textStyle="italic" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="4dp"
+                android:background="#64748B" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Firma del Colaborador"
+                android:textColor="#475569"
+                android:textSize="6.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvMonSignSupervisorName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text=""
+                android:textColor="#1E1B4B"
+                android:textSize="6.8sp"
+                android:textStyle="italic" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="4dp"
+                android:background="#64748B" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="V.° B.° Responsable / Supervisión (BD)"
+                android:textColor="#475569"
+                android:textSize="6.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ========================================================================= -->
+    <!-- PIE DE PÁGINA CORPORATIVO SIGD                                            -->
+    <!-- ========================================================================= -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="26dp"
+        android:layout_marginTop="8dp"
+        android:background="#2E2A72"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-black"
+            android:text="w+  SIGD"
+            android:textColor="#FFFFFF"
+            android:textSize="9.5sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="SISTEMA INTEGRAL\nDE GESTIÓN DEL DESEMPEÑO"
+            android:textColor="#C7D2FE"
+            android:textSize="5sp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="TU TALENTO HACE CRECER RESULTADOS"
+            android:textColor="#FFFFFF"
+            android:textSize="8sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:text=">>>>"
+            android:textColor="#C7D2FE"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

@@ -126,6 +126,18 @@
 
     <!-- Descripción resumida -->
     <TextView
+        android:id="@+id/reward_item_modality_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="@color/sigd_award_lavender"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/reward_item_description"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

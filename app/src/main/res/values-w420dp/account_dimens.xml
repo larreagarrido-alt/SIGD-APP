@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Responsive dimensions for Mi cuenta profile hero — large phones & tablets (>= 420dp width) -->
+<resources>
+    <dimen name="account_hero_pad_h">24dp</dimen>
+    <dimen name="account_hero_pad_v">22dp</dimen>
+    <dimen name="account_hero_avatar_outer">98dp</dimen>
+    <dimen name="account_hero_avatar_ring_pad">6dp</dimen>
+    <dimen name="account_hero_avatar_text">32sp</dimen>
+    <dimen name="account_hero_name_text">22sp</dimen>
+    <dimen name="account_hero_name_line_spacing">4dp</dimen>
+    <dimen name="account_hero_text_margin_h">12dp</dimen>
+    <dimen name="account_hero_job_text">14sp</dimen>
+    <dimen name="account_hero_badge_text">12.5sp</dimen>
+    <dimen name="account_hero_info_text">12sp</dimen>
+</resources>

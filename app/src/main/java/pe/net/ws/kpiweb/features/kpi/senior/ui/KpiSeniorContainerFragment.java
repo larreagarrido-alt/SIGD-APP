@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -47,8 +48,10 @@ import pe.net.ws.kpiweb.features.kpi.ui.KpiRoleSelectorFragment;
  */
 public class KpiSeniorContainerFragment extends Fragment {
 
+    private static final String ARG_CUSTOM_ROLE_NAME = "arg_custom_role_name";
     private static final String[] SHORT_LABELS = {"LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"};
 
+    private String activeCargoName = "Diseñador Gráfico Senior";
     private KpiSeniorStorageManager storageManager;
     private int selectedDayIndex = 0;
     private KpiSeniorDayRecord activeDay;
@@ -73,10 +76,24 @@ public class KpiSeniorContainerFragment extends Fragment {
         return new KpiSeniorContainerFragment();
     }
 
+    public static KpiSeniorContainerFragment newInstanceForRole(String customRoleName) {
+        KpiSeniorContainerFragment fragment = new KpiSeniorContainerFragment();
+        Bundle args = new Bundle();
+        args.putString(ARG_CUSTOM_ROLE_NAME, customRoleName);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        KpiDefaultSessionManager.getInstance().setActiveRoleAndMode("Diseñador Gráfico Senior", false);
+        if (getArguments() != null) {
+            String customRole = getArguments().getString(ARG_CUSTOM_ROLE_NAME);
+            if (customRole != null && !customRole.trim().isEmpty()) {
+                activeCargoName = customRole.trim();
+            }
+        }
+        KpiDefaultSessionManager.getInstance().setActiveRoleAndMode(activeCargoName, false);
         storageManager = KpiSeniorStorageManager.getInstance(requireContext());
 
         LinearLayout root = new LinearLayout(requireContext());
@@ -95,6 +112,10 @@ public class KpiSeniorContainerFragment extends Fragment {
         content.addView(formScroll);
         root.addView(content);
 
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .syncTemplateToRoleForms(requireContext(), activeCargoName);
+        pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.getInstance(requireContext())
+                .applyTemplateToFormView(requireContext(), activeCargoName, root);
         loadDayByIndex(storageManager.getTodayDayIndex());
         return root;
     }
@@ -132,21 +153,19 @@ public class KpiSeniorContainerFragment extends Fragment {
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView btnBack = new TextView(requireContext());
-        btnBack.setText("←");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(20f);
-        btnBack.setTypeface(Typeface.DEFAULT_BOLD);
-        btnBack.setGravity(Gravity.CENTER);
-        btnBack.setMinimumWidth(dp(44));
-        btnBack.setMinimumHeight(dp(44));
+        ImageView btnBack = new ImageView(requireContext());
+        btnBack.setImageResource(R.drawable.kpi_ic_arrow_back_bold);
+        btnBack.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        btnBack.setPadding(dp(9), dp(9), dp(9), dp(9));
+        btnBack.setBackgroundResource(R.drawable.kpi_bg_translucent_pill);
+        btnBack.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
         btnBack.setOnClickListener(v -> navigateBack());
         if (!(requireActivity() instanceof pe.net.ws.kpiweb.features.collaborator.kpi.CollaboratorKpiIntegrationActivity)) topRow.addView(btnBack);
 
         LinearLayout col = new LinearLayout(requireContext());
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        colLp.leftMargin = dp(8);
+        colLp.leftMargin = dp(10);
         col.setLayoutParams(colLp);
 
         TextView tvSub = new TextView(requireContext());
@@ -154,15 +173,17 @@ public class KpiSeniorContainerFragment extends Fragment {
         boolean isPrac = pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager.getInstance().isPracticanteMode();
         String prefix = isPrac ? "PRACTICANTE: " : "COLABORADOR: ";
         tvSub.setText((authName != null && !authName.isEmpty() && !authName.equals("Colaborador WebSite+"))
-                ? prefix + authName.toUpperCase(java.util.Locale.getDefault()) + " · SENIOR"
-                : "COLABORADOR · DISEÑADOR GRÁFICO SENIOR");
+                ? prefix + authName.toUpperCase(java.util.Locale.getDefault()) + " · " + activeCargoName.toUpperCase(java.util.Locale.getDefault())
+                : "JEFATURA · " + activeCargoName.toUpperCase(java.util.Locale.getDefault()));
         tvSub.setTextColor(Color.WHITE);
         tvSub.setTextSize(11f);
         tvSub.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(tvSub);
 
         TextView tvTitle = new TextView(requireContext());
-        tvTitle.setText("Producción Propia + Supervisión de Equipo");
+        tvTitle.setText("Diseñador Gráfico Senior".equalsIgnoreCase(activeCargoName)
+                ? "Producción Propia + Supervisión de Equipo"
+                : activeCargoName);
         tvTitle.setTextColor(Color.WHITE);
         tvTitle.setTextSize(17f);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -172,12 +193,14 @@ public class KpiSeniorContainerFragment extends Fragment {
 
         TextView btnGoToReport = new TextView(requireContext());
         btnGoToReport.setText("Reporte");
+        btnGoToReport.setCompoundDrawablesWithIntrinsicBounds(R.drawable.kpi_ic_report_bar, 0, 0, 0);
+        btnGoToReport.setCompoundDrawablePadding(dp(6));
         btnGoToReport.setTextSize(12f);
         btnGoToReport.setTypeface(Typeface.DEFAULT_BOLD);
         btnGoToReport.setTextColor(Color.WHITE);
-        btnGoToReport.setGravity(Gravity.CENTER);
+        btnGoToReport.setGravity(Gravity.CENTER_VERTICAL);
         btnGoToReport.setBackgroundResource(R.drawable.kpi_bg_translucent_pill);
-        btnGoToReport.setPadding(dp(12), dp(8), dp(12), dp(8));
+        btnGoToReport.setPadding(dp(12), dp(8), dp(14), dp(8));
         btnGoToReport.setOnClickListener(v -> openReportsHub());
         topRow.addView(btnGoToReport);
 
@@ -188,10 +211,9 @@ public class KpiSeniorContainerFragment extends Fragment {
     private void openReportsHub() {
         if (getActivity() != null) {
             String collabName = pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager.getInstance().getAuthenticatedUserName();
-            String cargoName = pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager.getInstance().getAuthenticatedRole();
-            if (cargoName == null || cargoName.trim().isEmpty()) {
-                cargoName = "Diseñador Gráfico Senior";
-            }
+            String cargoName = activeCargoName != null && !activeCargoName.trim().isEmpty()
+                    ? activeCargoName
+                    : "Diseñador Gráfico Senior";
             getActivity().getSupportFragmentManager().beginTransaction()
                     .replace(R.id.main, pe.net.ws.kpiweb.features.kpi.ui.KpiReportsHubFragment.newInstanceExclusive(cargoName, collabName))
                     .addToBackStack(null)
@@ -290,13 +312,20 @@ public class KpiSeniorContainerFragment extends Fragment {
         block2FieldsContainer.addView(createTitle("BLOQUE 2 · SUPERVISIÓN DE EQUIPO DE DISEÑO"));
 
         tvSupSeniorVal = addNumericRow(block2FieldsContainer, "Diseñadores supervisados", "Colaboradores revisados", 2, val -> {
-            if (activeDay != null) activeDay.setSupervisedSeniorCount(val);
+            if (activeDay != null) {
+                activeDay.setSupervisedSeniorCount(val);
+            }
         });
         tvSupJuniorVal = addNumericRow(block2FieldsContainer, "Practicantes Junior supervisados", "Practicantes guiados", 2, val -> {
-            if (activeDay != null) activeDay.setSupervisedJuniorCount(val);
+            if (activeDay != null) {
+                activeDay.setSupervisedJuniorCount(val);
+            }
         });
-        tvTeamPctVal = addNumericRow(block2FieldsContainer, "% Cumplimiento del Equipo (0-100)", "Porcentaje global del equipo hoy", 85, val -> {
-            if (activeDay != null) activeDay.setTeamCompliancePercentage(Math.min(100, val));
+        tvTeamPctVal = addNumericRow(block2FieldsContainer, "Calificación del Equipo (Escala 1 al 10)", "1 = 10% · 10 = 100% (se convierte automáticamente a %)", 9, val -> {
+            if (activeDay != null) {
+                int score1to10 = Math.max(1, Math.min(10, val));
+                activeDay.setTeamCompliancePercentage(score1to10 * 10);
+            }
         });
 
         tvSupObs = addTextBox(block2FieldsContainer, "Observaciones sobre el avance del equipo...", "Observaciones de Supervisión", text -> {
@@ -427,6 +456,16 @@ public class KpiSeniorContainerFragment extends Fragment {
         return box;
     }
 
+    private void recalcTeamComplianceAuto() {
+        if (activeDay == null) return;
+        int totalSup = activeDay.getSupervisedSeniorCount() + activeDay.getSupervisedJuniorCount();
+        int autoPct = Math.min(100, Math.round((totalSup * 100f) / 4f));
+        activeDay.setTeamCompliancePercentage(autoPct);
+        if (tvTeamPctVal != null) {
+            tvTeamPctVal.setText("Cumplimiento del equipo (calculado automáticamente): " + autoPct + "%");
+        }
+    }
+
     private void loadDayByIndex(int index) {
         KpiSeniorWeekReport week = storageManager.getCurrentWeek();
         if (week == null || week.getDays().isEmpty()) return;
@@ -455,7 +494,10 @@ public class KpiSeniorContainerFragment extends Fragment {
             }
         }
 
-        tvActiveDayTitle.setText(activeDay.getDayName() + " · " + activeDay.getDate() + " (" + week.getWeekId() + ")");
+        String metaSuffix = !activeDay.getDailyGoalLabel().isEmpty()
+                ? " · Meta: " + activeDay.getDailyGoalLabel()
+                : " · Meta: ≥ " + activeDay.getDailyGoal();
+        tvActiveDayTitle.setText(activeDay.getDayName() + " · " + activeDay.getDate() + metaSuffix);
 
         tvDesignsVal.setText(String.valueOf(activeDay.getDesignsCount()));
         tvVideosVal.setText(String.valueOf(activeDay.getVideosCount()));
@@ -465,9 +507,16 @@ public class KpiSeniorContainerFragment extends Fragment {
 
         tvSupSeniorVal.setText(String.valueOf(activeDay.getSupervisedSeniorCount()));
         tvSupJuniorVal.setText(String.valueOf(activeDay.getSupervisedJuniorCount()));
-        tvTeamPctVal.setText(String.valueOf(activeDay.getTeamCompliancePercentage()));
+        int score1to10 = (activeDay.isRegistered() || activeDay.isLocked() || activeDay.getTeamCompliancePercentage() > 0)
+                ? Math.max(1, Math.min(10, Math.round(activeDay.getTeamCompliancePercentage() / 10f))) : 0;
+        tvTeamPctVal.setText(String.valueOf(score1to10));
         tvSupObs.setText(activeDay.getSupervisionObservations());
         tvSupActions.setText(activeDay.getSupervisionActions());
+
+        // Observaciones diarias opcionales disponibles de Lunes a Sábado
+        tvProdDesc.setVisibility(View.VISIBLE);
+        tvSupObs.setVisibility(View.VISIBLE);
+        tvSupActions.setVisibility(View.VISIBLE);
 
         // Opacidad y modo solo lectura si el día ya fue enviado
         float contentAlpha = locked ? 0.45f : 1.0f;

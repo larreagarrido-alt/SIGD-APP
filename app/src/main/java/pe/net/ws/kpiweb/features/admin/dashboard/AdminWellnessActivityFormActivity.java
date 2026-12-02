@@ -47,6 +47,7 @@ import pe.net.ws.kpiweb.features.admin.dashboard.AdminWellnessActivityHelper.Val
 import pe.net.ws.kpiweb.features.admin.dashboard.AdminWellnessActivityHelper.VisibilityScope;
 import pe.net.ws.kpiweb.features.admin.personal.data.PersonalRemoteMapper;
 import pe.net.ws.kpiweb.features.admin.personal.model.EmployeeItem;
+import pe.net.ws.kpiweb.features.common.SigdSelectionSheet;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -222,18 +223,23 @@ public final class AdminWellnessActivityFormActivity extends AppCompatActivity {
 
     private void chooseCategory() {
         List<MonthlyCategory> categories = AdminWellnessActivityHelper.monthlyCategories();
-        String[] labels = new String[categories.size()];
+        List<SigdSelectionSheet.Option> options = new ArrayList<>();
+        int current = -1;
         for (int i = 0; i < categories.size(); i++) {
-            labels[i] = categories.get(i).label;
+            if (categories.get(i).code.equals(selectedCategoryCode)) current = i;
+            options.add(new SigdSelectionSheet.Option(i, categories.get(i).label, "",
+                    R.drawable.admin_ic_rewards_layers, 0xFF55DFBD, 0));
         }
-        new AlertDialog.Builder(this)
-                .setTitle("Dimensión o área relacionada")
-                .setItems(labels, (d, which) -> {
+        Set<Integer> selected = new LinkedHashSet<>();
+        if (current >= 0) selected.add(current);
+        SigdSelectionSheet.show(this, "Dimensión o área relacionada", "Elige una categoría para la actividad",
+                options, false, selected, confirmed -> {
+                    if (confirmed.isEmpty()) return;
+                    int which = confirmed.iterator().next();
                     selectedCategoryCode = categories.get(which).code;
                     tvCategory.setText(categories.get(which).label);
                     hideError();
-                })
-                .show();
+                });
     }
 
     private void chooseResponsible() {
@@ -242,65 +248,24 @@ public final class AdminWellnessActivityFormActivity extends AppCompatActivity {
             loadDirectory(0);
             return;
         }
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(16), dp(10), dp(16), dp(10));
-
-        EditText search = new EditText(this);
-        search.setHint("Buscar responsable por nombre o cargo…");
-        container.addView(search);
-
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list);
-        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(280));
-        sLp.topMargin = dp(8);
-        container.addView(scroll, sLp);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Seleccionar responsable")
-                .setView(container)
-                .setNegativeButton("Cancelar", null)
-                .create();
-
-        Runnable render = () -> {
-            list.removeAllViews();
-            String q = search.getText().toString().trim();
-            for (EmployeeItem emp : directory) {
-                if (!AdminWellnessHelper.matchesCollaboratorQuery(emp.getName(), emp.getRole(), emp.getDepartment(), q)) {
-                    continue;
-                }
-                TextView row = new TextView(this);
-                row.setText(emp.getName() + "\n" + emp.getRole() + " · " + emp.getDepartment());
-                row.setPadding(dp(10), dp(10), dp(10), dp(10));
-                row.setTextSize(13f);
-                row.setOnClickListener(v -> {
+        List<SigdSelectionSheet.Option> options = new ArrayList<>();
+        Set<Integer> selected = new LinkedHashSet<>();
+        for (int i = 0; i < directory.size(); i++) {
+            EmployeeItem emp = directory.get(i);
+            if (emp.getName().equals(selectedResponsible)) selected.add(i);
+            options.add(new SigdSelectionSheet.Option(i, emp.getName(),
+                    emp.getRole() + " · " + emp.getDepartment(), R.drawable.admin_ic_user_add,
+                    0xFF79C5FF, numericWorkerId(emp.getId())));
+        }
+        SigdSelectionSheet.show(this, "Seleccionar responsable", "Busca en el directorio del equipo",
+                options, false, selected, confirmed -> {
+                    if (confirmed.isEmpty()) return;
+                    EmployeeItem emp = directory.get(confirmed.iterator().next());
                     selectedResponsible = emp.getName();
                     tvResponsible.setText(selectedResponsible);
                     tvResponsible.setTextColor(getColor(R.color.admin_text_primary));
                     hideError();
-                    dialog.dismiss();
                 });
-                list.addView(row);
-            }
-            if (list.getChildCount() == 0) {
-                TextView empty = new TextView(this);
-                empty.setText(directory.isEmpty()
-                        ? "No hay personal disponible desde el servidor."
-                        : "Sin coincidencias en el directorio.");
-                empty.setPadding(dp(10), dp(12), dp(10), dp(12));
-                list.addView(empty);
-            }
-        };
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { render.run(); }
-            @Override public void afterTextChanged(Editable s) {}
-        });
-        render.run();
-        dialog.show();
     }
 
     private void pickDate() {
@@ -313,7 +278,7 @@ public final class AdminWellnessActivityFormActivity extends AppCompatActivity {
             } catch (Exception ignored) {
             }
         }
-        new DatePickerDialog(this, (view, y, m, d) -> {
+        new DatePickerDialog(this, R.style.Theme_KPIWeb_DatePicker, (view, y, m, d) -> {
             selectedDate = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
             tvDate.setText(AdminWellnessActivityHelper.formatDateDisplay(selectedDate));
             tvDate.setTextColor(getColor(R.color.admin_text_primary));
@@ -334,7 +299,7 @@ public final class AdminWellnessActivityFormActivity extends AppCompatActivity {
             } catch (Exception ignored) {
             }
         }
-        new TimePickerDialog(this, (view, h, m) -> {
+        new TimePickerDialog(this, R.style.Theme_KPIWeb_DatePicker, (view, h, m) -> {
             String formatted = String.format(Locale.US, "%02d:%02d", h, m);
             if (isStart) {
                 selectedStartTime = formatted;
@@ -403,72 +368,45 @@ public final class AdminWellnessActivityFormActivity extends AppCompatActivity {
     }
 
     private void openAgenciesCampaignsPicker() {
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(10), dp(16), dp(10));
-        scroll.addView(box);
-
-        TextView h1 = new TextView(this);
-        h1.setText("Agencias reales");
-        h1.setTypeface(null, Typeface.BOLD);
-        box.addView(h1);
-
-        if (availableAgencies.size() == 0) {
-            TextView empty = new TextView(this);
-            empty.setText("No se recibieron agencias desde el servidor.");
-            box.addView(empty);
-        } else {
-            for (JsonElement el : availableAgencies) {
-                if (!el.isJsonObject()) continue;
-                JsonObject row = el.getAsJsonObject();
-                int id = (int) longValue(row, "id_agencia");
-                String name = cleanString(row, "nombre");
-                CheckBox cb = new CheckBox(this);
-                cb.setText(name);
-                cb.setChecked(selectedAgencyIds.contains(id));
-                cb.setOnCheckedChangeListener((b, checked) -> {
-                    if (checked) selectedAgencyIds.add(id);
-                    else selectedAgencyIds.remove(id);
-                });
-                box.addView(cb);
-            }
+        List<SigdSelectionSheet.Option> options = new ArrayList<>();
+        Set<Integer> selected = new LinkedHashSet<>();
+        List<Integer> agencyIds = new ArrayList<>();
+        List<Long> campaignIds = new ArrayList<>();
+        for (JsonElement el : availableAgencies) {
+            if (!el.isJsonObject()) continue;
+            JsonObject row = el.getAsJsonObject();
+            int id = (int) longValue(row, "id_agencia");
+            int index = options.size();
+            agencyIds.add(id);
+            options.add(new SigdSelectionSheet.Option(index, cleanString(row, "nombre"),
+                    "Agencia", R.drawable.admin_ic_building, 0xFF79C5FF, 0));
+            if (selectedAgencyIds.contains(id)) selected.add(index);
         }
-
-        TextView h2 = new TextView(this);
-        h2.setText("Campañas registradas");
-        h2.setTypeface(null, Typeface.BOLD);
-        LinearLayout.LayoutParams h2Lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        h2Lp.topMargin = dp(12);
-        box.addView(h2, h2Lp);
-
-        if (availableCampaigns.size() == 0) {
-            TextView empty = new TextView(this);
-            empty.setText("No hay campañas registradas.");
-            box.addView(empty);
-        } else {
-            for (JsonElement el : availableCampaigns) {
-                if (!el.isJsonObject()) continue;
-                JsonObject row = el.getAsJsonObject();
-                long id = longValue(row, "id_campana");
-                String title = cleanString(row, "titulo");
-                CheckBox cb = new CheckBox(this);
-                cb.setText(title);
-                cb.setChecked(selectedCampaignIds.contains(id));
-                cb.setOnCheckedChangeListener((b, checked) -> {
-                    if (checked) selectedCampaignIds.add(id);
-                    else selectedCampaignIds.remove(id);
-                });
-                box.addView(cb);
-            }
+        int agencyCount = options.size();
+        for (JsonElement el : availableCampaigns) {
+            if (!el.isJsonObject()) continue;
+            JsonObject row = el.getAsJsonObject();
+            long id = longValue(row, "id_campana");
+            int index = options.size();
+            campaignIds.add(id);
+            options.add(new SigdSelectionSheet.Option(index, cleanString(row, "titulo"),
+                    "Campaña", R.drawable.admin_ic_rewards_layers, 0xFF55DFBD, 0));
+            if (selectedCampaignIds.contains(id)) selected.add(index);
         }
-
-        new AlertDialog.Builder(this)
-                .setTitle("Agencias y campañas destinatarias")
-                .setView(scroll)
-                .setPositiveButton("Aplicar", (d, w) -> updateAudienceSummaryUi())
-                .show();
+        if (options.isEmpty()) {
+            Toast.makeText(this, "No hay agencias ni campañas disponibles.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        SigdSelectionSheet.show(this, "Agencias y campañas destinatarias",
+                "Elige los destinos de la actividad", options, true, selected, confirmed -> {
+                    selectedAgencyIds.clear();
+                    selectedCampaignIds.clear();
+                    for (int index : confirmed) {
+                        if (index < agencyCount) selectedAgencyIds.add(agencyIds.get(index));
+                        else selectedCampaignIds.add(campaignIds.get(index - agencyCount));
+                    }
+                    updateAudienceSummaryUi();
+                });
     }
 
     private void openCollaboratorsPicker() {
@@ -477,52 +415,29 @@ public final class AdminWellnessActivityFormActivity extends AppCompatActivity {
             loadDirectory(0);
             return;
         }
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(16), dp(10), dp(16), dp(10));
-
-        EditText search = new EditText(this);
-        search.setHint("Buscar colaborador…");
-        container.addView(search);
-
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list);
-        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(280));
-        sLp.topMargin = dp(8);
-        container.addView(scroll, sLp);
-
-        Runnable render = () -> {
-            list.removeAllViews();
-            String q = search.getText().toString().trim();
-            for (EmployeeItem emp : directory) {
-                if (!AdminWellnessHelper.matchesCollaboratorQuery(emp.getName(), emp.getRole(), emp.getDepartment(), q)) {
-                    continue;
-                }
-                CheckBox cb = new CheckBox(this);
-                cb.setText(emp.getName() + " (" + emp.getDepartment() + ")");
-                cb.setChecked(selectedCollaboratorIds.contains(emp.getId()));
-                cb.setOnCheckedChangeListener((b, checked) -> {
-                    if (checked) selectedCollaboratorIds.add(emp.getId());
-                    else selectedCollaboratorIds.remove(emp.getId());
+        List<SigdSelectionSheet.Option> options = new ArrayList<>();
+        Set<Integer> selected = new LinkedHashSet<>();
+        for (int i = 0; i < directory.size(); i++) {
+            EmployeeItem emp = directory.get(i);
+            if (selectedCollaboratorIds.contains(emp.getId())) selected.add(i);
+            options.add(new SigdSelectionSheet.Option(i, emp.getName(),
+                    emp.getRole() + " · " + emp.getDepartment(), R.drawable.admin_ic_user_add,
+                    0xFFFFC66E, numericWorkerId(emp.getId())));
+        }
+        if (options.isEmpty()) {
+            Toast.makeText(this, "No hay trabajadores disponibles.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        SigdSelectionSheet.show(this, "Colaboradores destinatarios", "Elige trabajadores del directorio",
+                options, true, selected, confirmed -> {
+                    selectedCollaboratorIds.clear();
+                    for (int index : confirmed) selectedCollaboratorIds.add(directory.get(index).getId());
+                    updateAudienceSummaryUi();
                 });
-                list.addView(cb);
-            }
-        };
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { render.run(); }
-            @Override public void afterTextChanged(Editable s) {}
-        });
-        render.run();
+    }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Colaboradores destinatarios")
-                .setView(container)
-                .setPositiveButton("Confirmar", (d, w) -> updateAudienceSummaryUi())
-                .show();
+    private static int numericWorkerId(String id) {
+        try { return Integer.parseInt(id); } catch (NumberFormatException ignored) { return 0; }
     }
 
     private void renderExecutionStatusSelector() {

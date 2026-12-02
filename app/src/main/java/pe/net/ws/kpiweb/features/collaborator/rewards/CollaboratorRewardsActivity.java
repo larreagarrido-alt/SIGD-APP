@@ -1,6 +1,9 @@
 package pe.net.ws.kpiweb.features.collaborator.rewards;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,16 +20,21 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Space;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import pe.net.ws.kpiweb.R;
 import pe.net.ws.kpiweb.core.network.ApiClient;
@@ -47,27 +55,36 @@ import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsCatalog
 import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsCatalogHelper.SortMode;
 import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsRankingDataSource.CollaboratorScoreSnapshot;
 import pe.net.ws.kpiweb.features.collaborator.rewards.CollaboratorRewardsRankingDataSource.RecognitionCardItem;
+import pe.net.ws.kpiweb.features.common.SigdAwardDetailDialog;
+import pe.net.ws.kpiweb.features.common.SigdAwardFormatter;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Pantalla "Premios y Beneficios" del Colaborador — Rediseño SIGD Dark Premium.
- *
- * Muestra exclusivamente los premios reales publicados por el servidor para trabajadores
- * autenticados (sin inventar registros, costos en puntos ni canjes simulados), con estados
- * diferenciados de carga, vacío, búsqueda, filtros reales y error.
+ * Pantalla "Premios y Beneficios" del Colaborador — con 2 pestañas: Disponibles y Mis premios.
  */
 public class CollaboratorRewardsActivity extends AppCompatActivity {
+
+    public static final String EXTRA_INITIAL_TAB = "extra_initial_tab";
+    public static final String EXTRA_AWARD_ID = "extra_award_id";
+    public static final String TAB_DISPONIBLES = "DISPONIBLES";
+    public static final String TAB_MIS_PREMIOS = "MIS_PREMIOS";
 
     private static final long ANIM_DURATION_MS = 180L;
 
     private CollaboratorProfile activeProfile;
     private Call<ApiResponse<JsonObject>> catalogRequest;
     private Call<ApiResponse<JsonObject>> pointsRequest;
+    private Call<ApiResponse<JsonObject>> ownAwardsRequest;
+    private Call<ApiResponse<JsonObject>> redeemRequest;
+    private Call<ApiResponse<JsonObject>> singleAwardRequest;
 
     private final List<RewardItem> publishedRewards = new ArrayList<>();
+    private final List<JsonObject> myAwards = new ArrayList<>();
     private String searchQuery = "";
+    private String activeTab = TAB_DISPONIBLES;
+    private int pendingDeepLinkAwardId = 0;
 
     private boolean catalogLoaded = false;
     private boolean catalogLoading = false;
@@ -75,6 +92,26 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
     private boolean catalogErrorRetryable = false;
     private long catalogLoadedElapsed = 0L;
     private int confirmedPointsBalance = -1;
+
+    private boolean myAwardsLoaded = false;
+    private boolean myAwardsLoading = false;
+    private String myAwardsError = null;
+    private int myAwardsTotalCount = 0;
+    private int myAwardsDeliveredCount = 0;
+
+    private TextView tabBtnDisponibles;
+    private TextView tabBtnMisPremios;
+    private View tabDisponiblesContainer;
+    private View tabMisPremiosContainer;
+
+    private TextView tvMyAwardsStatTotal;
+    private TextView tvMyAwardsStatDelivered;
+    private View myAwardsLoadingView;
+    private View myAwardsEmptyView;
+    private TextView tvMyAwardsEmptyTitle;
+    private TextView tvMyAwardsEmptySub;
+    private TextView btnMyAwardsRetry;
+    private LinearLayout myAwardsListContainer;
 
     private EditText etSearch;
     private View btnClearSearch;
@@ -111,8 +148,20 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
 
         activeProfile = CollaboratorSessionManager.getInstance(this).getActiveProfile();
 
+        if (getIntent() != null) {
+            String initTab = getIntent().getStringExtra(EXTRA_INITIAL_TAB);
+            if (TAB_MIS_PREMIOS.equalsIgnoreCase(initTab)) {
+                activeTab = TAB_MIS_PREMIOS;
+            }
+            pendingDeepLinkAwardId = getIntent().getIntExtra(EXTRA_AWARD_ID, 0);
+            if (pendingDeepLinkAwardId > 0) {
+                activeTab = TAB_MIS_PREMIOS;
+            }
+        }
+
         bindViews();
         setupInteractions();
+        applyActiveTabUI();
         CollaboratorBottomNavHelper.setup(this, CollaboratorBottomNavHelper.NavTab.MENU);
         CollaboratorThemeHelper.applyReadableTypeface(findViewById(android.R.id.content));
     }
@@ -141,6 +190,9 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
         catalogTimer.removeCallbacks(refreshCatalog);
         if (catalogRequest != null) catalogRequest.cancel();
         if (pointsRequest != null) pointsRequest.cancel();
+        if (ownAwardsRequest != null) ownAwardsRequest.cancel();
+        if (redeemRequest != null) redeemRequest.cancel();
+        if (singleAwardRequest != null) singleAwardRequest.cancel();
         super.onDestroy();
     }
 
@@ -149,6 +201,20 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
     }
 
     private void bindViews() {
+        tabBtnDisponibles = findViewById(R.id.collab_rewards_tab_btn_disponibles);
+        tabBtnMisPremios = findViewById(R.id.collab_rewards_tab_btn_mis_premios);
+        tabDisponiblesContainer = findViewById(R.id.collab_rewards_tab_disponibles);
+        tabMisPremiosContainer = findViewById(R.id.collab_rewards_tab_mis_premios);
+
+        tvMyAwardsStatTotal = findViewById(R.id.collab_my_awards_stat_total);
+        tvMyAwardsStatDelivered = findViewById(R.id.collab_my_awards_stat_delivered);
+        myAwardsLoadingView = findViewById(R.id.collab_my_awards_loading);
+        myAwardsEmptyView = findViewById(R.id.collab_my_awards_empty);
+        tvMyAwardsEmptyTitle = findViewById(R.id.collab_my_awards_empty_title);
+        tvMyAwardsEmptySub = findViewById(R.id.collab_my_awards_empty_subtitle);
+        btnMyAwardsRetry = findViewById(R.id.collab_my_awards_retry);
+        myAwardsListContainer = findViewById(R.id.collab_my_awards_list);
+
         etSearch = findViewById(R.id.collab_rewards_et_search);
         btnClearSearch = findViewById(R.id.collab_rewards_btn_clear_search);
 
@@ -195,6 +261,45 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
                 if (etSearch != null) etSearch.setText("");
             });
         }
+
+        if (tabBtnDisponibles != null) {
+            tabBtnDisponibles.setOnClickListener(v -> selectTab(TAB_DISPONIBLES));
+        }
+        if (tabBtnMisPremios != null) {
+            tabBtnMisPremios.setOnClickListener(v -> selectTab(TAB_MIS_PREMIOS));
+        }
+        if (btnMyAwardsRetry != null) {
+            btnMyAwardsRetry.setOnClickListener(v -> loadOwnAwards(true));
+        }
+    }
+
+    private void selectTab(String tab) {
+        if (activeTab.equals(tab)) return;
+        activeTab = tab;
+        applyActiveTabUI();
+        if (TAB_MIS_PREMIOS.equals(activeTab) && !myAwardsLoaded && !myAwardsLoading) {
+            loadOwnAwards(true);
+        }
+    }
+
+    private void applyActiveTabUI() {
+        boolean isMis = TAB_MIS_PREMIOS.equals(activeTab);
+        if (tabBtnDisponibles != null) {
+            tabBtnDisponibles.setBackgroundResource(!isMis ? R.drawable.collab_bg_chip_selected : 0);
+            tabBtnDisponibles.setTextColor(!isMis ? Color.WHITE
+                    : ContextCompat.getColor(this, R.color.collab_prog_text_secondary));
+        }
+        if (tabBtnMisPremios != null) {
+            tabBtnMisPremios.setBackgroundResource(isMis ? R.drawable.collab_bg_chip_selected : 0);
+            tabBtnMisPremios.setTextColor(isMis ? Color.WHITE
+                    : ContextCompat.getColor(this, R.color.collab_prog_text_secondary));
+        }
+        if (tabDisponiblesContainer != null) {
+            tabDisponiblesContainer.setVisibility(isMis ? View.GONE : View.VISIBLE);
+        }
+        if (tabMisPremiosContainer != null) {
+            tabMisPremiosContainer.setVisibility(isMis ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void refreshUI() {
@@ -207,6 +312,12 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
                 updateHeroPointsBadge(confirmedPointsBalance);
             }
             loadRealRewards(!catalogLoaded);
+            loadOwnAwards(!myAwardsLoaded);
+            if (pendingDeepLinkAwardId > 0) {
+                int targetId = pendingDeepLinkAwardId;
+                pendingDeepLinkAwardId = 0;
+                openOwnAwardById(targetId);
+            }
             return;
         }
         renderDemoFallback(activeProfile.getId());
@@ -508,16 +619,16 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
                     : item.description);
         }
         if (tvMeta != null) {
-            if (!item.category.isEmpty()) {
-                tvMeta.setText(item.category);
+            String condition = SigdAwardFormatter.formatPrizeConditionSummary(item.rawJson);
+            String meta = !condition.isEmpty() ? condition : item.category;
+            if (!meta.isEmpty()) {
+                tvMeta.setText(meta);
                 tvMeta.setVisibility(View.VISIBLE);
             } else {
                 tvMeta.setVisibility(View.GONE);
             }
         }
 
-        // El catálogo de publicaciones de SIGD (PremiosPublicacionesController) no expone canje directo
-        // ni descuenta puntos; por transparencia mostramos "Ver detalle" conectado a GET /premios/{id}.
         if (tvActionLabel != null) {
             tvActionLabel.setText("Ver detalle");
         }
@@ -566,15 +677,35 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
                         if (!live.description.isEmpty()) {
                             detail.append(live.description);
                         }
-                        if (!live.endDate.isEmpty()) {
+                        String cond = SigdAwardFormatter.formatPrizeConditionSummary(live.rawJson);
+                        if (!cond.isEmpty()) {
                             if (detail.length() > 0) detail.append("\n\n");
-                            detail.append("Vigencia: disponible hasta ").append(live.endDate);
+                            detail.append("Modalidad: ").append(cond);
+                        }
+                        if (!live.periodKey.isEmpty()) {
+                            detail.append("\nPeríodo evaluado: ")
+                                    .append(SigdAwardFormatter.formatPeriodLabel(live.periodKey));
+                        }
+                        if (!live.endDate.isEmpty()) {
+                            detail.append("\nPublicación vigente hasta: ")
+                                    .append(SigdAwardFormatter.formatDate(live.endDate));
+                        }
+                        if (!live.stockUnlimited) {
+                            detail.append("\nDisponibilidad: ").append(live.stockAvailable).append(" unidad(es)");
                         }
                         if (live.hasPointsCost()) {
-                            if (detail.length() > 0) detail.append("\n");
-                            detail.append("Puntaje de referencia: ")
+                            detail.append("\nCosto en puntos: ")
                                     .append(CollaboratorRewardsCatalogHelper.formatPointsBadge(live.pointsRequired));
+                            if (confirmedPointsBalance >= 0) {
+                                detail.append(" (Tu saldo: ")
+                                        .append(CollaboratorRewardsCatalogHelper.formatPointsBadge(confirmedPointsBalance))
+                                        .append(")");
+                            }
                         }
+                        if (!live.deliveryInstructions.isEmpty()) {
+                            detail.append("\n\nIndicaciones de entrega:\n").append(live.deliveryInstructions);
+                        }
+
                         CollaboratorBannerHelper.showPremiumModal(
                                 CollaboratorRewardsActivity.this,
                                 "Premio y Reconocimiento",
@@ -600,6 +731,267 @@ public class CollaboratorRewardsActivity extends AppCompatActivity {
                         );
                     }
                 });
+    }
+
+    private void confirmAndRedeem(RewardItem item) {
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn() || item == null || item.id <= 0) return;
+        String msg = "Se descontarán " + CollaboratorRewardsCatalogHelper.formatPointsBadge(item.pointsRequired)
+                + " de tu saldo confirmado (" + CollaboratorRewardsCatalogHelper.formatPointsBadge(Math.max(0, confirmedPointsBalance))
+                + ") para registrar tu premio «" + item.title + "».";
+        CollaboratorBannerHelper.showPremiumModal(
+                this,
+                "Confirmar canje",
+                "¿Canjear este premio?",
+                msg,
+                "Confirmar canje",
+                () -> executeRedeem(item),
+                "Cancelar"
+        );
+    }
+
+    private void executeRedeem(RewardItem item) {
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn()) return;
+        if (redeemRequest != null) redeemRequest.cancel();
+        JsonObject body = new JsonObject();
+        body.addProperty("id_premio", item.id);
+        body.addProperty("solicitud_id", UUID.randomUUID().toString());
+        Toast.makeText(this, "Procesando canje…", Toast.LENGTH_SHORT).show();
+        redeemRequest = ApiClient.getService().redeemReward(session.getBearerToken(), body);
+        redeemRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
+                if (response.errorBody() != null) response.errorBody().close();
+                if (call.isCanceled() || isFinishing()) return;
+                redeemRequest = null;
+                ApiResponse<JsonObject> env = response.body();
+                if (response.isSuccessful() && env != null && env.isSuccessful() && env.getData() != null) {
+                    JsonObject data = env.getData();
+                    if (data.has("saldo_restante") && !data.get("saldo_restante").isJsonNull()) {
+                        int remaining = getInt(data, "saldo_restante", confirmedPointsBalance);
+                        confirmedPointsBalance = remaining;
+                        session.savePointsBalance(remaining);
+                        updateHeroPointsBadge(remaining);
+                    }
+                    loadRealRewards(false);
+                    loadOwnAwards(false);
+                    CollaboratorBannerHelper.showPremiumModal(
+                            CollaboratorRewardsActivity.this,
+                            "¡Canje registrado!",
+                            item.title,
+                            "Tu reconocimiento quedó registrado como pendiente de entrega en Mis premios.",
+                            "Ir a Mis premios",
+                            () -> selectTab(TAB_MIS_PREMIOS),
+                            "Cerrar"
+                    );
+                } else {
+                    String err = env != null && env.getMessage() != null && !env.getMessage().isEmpty()
+                            ? env.getMessage()
+                            : "No se pudo completar el canje (HTTP " + response.code() + ").";
+                    Toast.makeText(CollaboratorRewardsActivity.this, err, Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable t) {
+                if (!call.isCanceled() && !isFinishing()) {
+                    redeemRequest = null;
+                    Toast.makeText(CollaboratorRewardsActivity.this,
+                            "Sin conexión para completar el canje.", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    private void loadOwnAwards(boolean showLoading) {
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn() || session.getWorkerId() <= 0) return;
+        if (ownAwardsRequest != null) ownAwardsRequest.cancel();
+        final int workerId = session.getWorkerId();
+        final String token = session.getAccessToken();
+        if (showLoading) {
+            myAwardsLoading = true;
+            myAwardsError = null;
+            renderMyAwards();
+        }
+        ownAwardsRequest = ApiClient.getService().getOwnAwards(session.getBearerToken());
+        ownAwardsRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
+                if (response.errorBody() != null) response.errorBody().close();
+                if (!currentRequest(call, token, workerId)) return;
+                ownAwardsRequest = null;
+                myAwardsLoading = false;
+                ApiResponse<JsonObject> env = response.body();
+                if (!response.isSuccessful() || env == null || !env.isSuccessful() || env.getData() == null) {
+                    myAwardsError = response.code() == 403
+                            ? "Tu cuenta no tiene acceso a esta sección."
+                            : "No se pudieron consultar tus reconocimientos en este momento.";
+                    renderMyAwards();
+                    return;
+                }
+                JsonObject data = env.getData();
+                myAwards.clear();
+                JsonArray arr = data.has("premios") && data.get("premios").isJsonArray()
+                        ? data.getAsJsonArray("premios") : new JsonArray();
+                for (JsonElement el : arr) {
+                    if (el.isJsonObject()) myAwards.add(el.getAsJsonObject());
+                }
+                JsonObject res = data.has("resumen") && data.get("resumen").isJsonObject()
+                        ? data.getAsJsonObject("resumen") : null;
+                myAwardsTotalCount = res != null ? getInt(res, "premios_obtenidos", myAwards.size()) : myAwards.size();
+                myAwardsDeliveredCount = res != null ? getInt(res, "premios_entregados", 0) : 0;
+                myAwardsLoaded = true;
+                myAwardsError = null;
+                renderMyAwards();
+
+                // Auto-trigger one-time celebration modal if unviewed awards exist
+                JsonArray pendingCel = data.has("pendientes_felicitacion") && data.get("pendientes_felicitacion").isJsonArray()
+                        ? data.getAsJsonArray("pendientes_felicitacion") : null;
+                if (pendingCel != null && pendingCel.size() > 0) {
+                    SigdCelebrationModal.showIfNeeded(
+                            CollaboratorRewardsActivity.this,
+                            pendingCel,
+                            session.getFullName(),
+                            session.getWorkerPhoto(),
+                            session.getBearerToken(),
+                            () -> selectTab(TAB_MIS_PREMIOS));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable t) {
+                if (!currentRequest(call, token, workerId)) return;
+                ownAwardsRequest = null;
+                myAwardsLoading = false;
+                myAwardsError = "Sin conexión para consultar tus reconocimientos.";
+                renderMyAwards();
+            }
+        });
+    }
+
+    private void renderMyAwards() {
+        if (tvMyAwardsStatTotal != null) tvMyAwardsStatTotal.setText(String.valueOf(myAwardsTotalCount));
+        if (tvMyAwardsStatDelivered != null) tvMyAwardsStatDelivered.setText(String.valueOf(myAwardsDeliveredCount));
+
+        if (myAwardsLoading) {
+            if (myAwardsLoadingView != null) myAwardsLoadingView.setVisibility(View.VISIBLE);
+            if (myAwardsEmptyView != null) myAwardsEmptyView.setVisibility(View.GONE);
+            if (myAwardsListContainer != null) myAwardsListContainer.setVisibility(View.GONE);
+            return;
+        }
+        if (myAwardsLoadingView != null) myAwardsLoadingView.setVisibility(View.GONE);
+
+        if (myAwardsError != null) {
+            if (myAwardsListContainer != null) myAwardsListContainer.setVisibility(View.GONE);
+            if (myAwardsEmptyView != null) myAwardsEmptyView.setVisibility(View.VISIBLE);
+            if (tvMyAwardsEmptyTitle != null) tvMyAwardsEmptyTitle.setText("No se pudieron cargar tus premios");
+            if (tvMyAwardsEmptySub != null) tvMyAwardsEmptySub.setText(myAwardsError);
+            if (btnMyAwardsRetry != null) btnMyAwardsRetry.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        if (myAwards.isEmpty()) {
+            if (myAwardsListContainer != null) myAwardsListContainer.setVisibility(View.GONE);
+            if (myAwardsEmptyView != null) myAwardsEmptyView.setVisibility(View.VISIBLE);
+            if (tvMyAwardsEmptyTitle != null) {
+                tvMyAwardsEmptyTitle.setText(SigdAwardFormatter.EMPTY_COLLAB_MY_AWARDS_TITLE);
+            }
+            if (tvMyAwardsEmptySub != null) {
+                tvMyAwardsEmptySub.setText(SigdAwardFormatter.EMPTY_COLLAB_MY_AWARDS_SUBTITLE);
+            }
+            if (btnMyAwardsRetry != null) btnMyAwardsRetry.setVisibility(View.GONE);
+            return;
+        }
+
+        if (myAwardsEmptyView != null) myAwardsEmptyView.setVisibility(View.GONE);
+        if (myAwardsListContainer == null) return;
+        myAwardsListContainer.setVisibility(View.VISIBLE);
+        myAwardsListContainer.removeAllViews();
+
+        LayoutInflater inflater = LayoutInflater.from(this);
+        String bearer = new SessionManager(this).getBearerToken();
+        int orange = ContextCompat.getColor(this, R.color.sigd_award_orange);
+        int orangeBg = ContextCompat.getColor(this, R.color.sigd_award_orange_bg);
+        int mint = ContextCompat.getColor(this, R.color.sigd_award_mint);
+        int mintBg = ContextCompat.getColor(this, R.color.sigd_award_mint_bg);
+
+        for (JsonObject award : myAwards) {
+            View card = inflater.inflate(R.layout.collaborator_item_my_award_card, myAwardsListContainer, false);
+            ImageView ivFallback = card.findViewById(R.id.my_award_iv_fallback);
+            ImageView ivPhoto = card.findViewById(R.id.my_award_iv_photo);
+            TextView tvTitle = card.findViewById(R.id.my_award_tv_title);
+            TextView tvModality = card.findViewById(R.id.my_award_tv_modality);
+            TextView tvReason = card.findViewById(R.id.my_award_tv_reason);
+            TextView tvDate = card.findViewById(R.id.my_award_tv_date);
+            View statusPill = card.findViewById(R.id.my_award_status_pill);
+            ImageView statusIcon = card.findViewById(R.id.my_award_status_icon);
+            TextView statusText = card.findViewById(R.id.my_award_status_text);
+
+            String imgUrl = SigdAwardFormatter.str(award, "premio_imagen_url");
+            if (!imgUrl.isEmpty()) {
+                RewardImageLoader.load(this, ivPhoto, ivFallback, imgUrl, bearer);
+            }
+
+            tvTitle.setText(SigdAwardFormatter.str(award, "premio_titulo"));
+            String mod = SigdAwardFormatter.modalityLabel(SigdAwardFormatter.str(award, "modalidad_obtencion"));
+            String period = SigdAwardFormatter.str(award, "periodo_etiqueta");
+            if (period.isEmpty()) period = SigdAwardFormatter.formatPeriodLabel(SigdAwardFormatter.str(award, "periodo_clave"));
+            tvModality.setText(period.isEmpty() ? mod : mod + " · " + period);
+
+            String reason = SigdAwardFormatter.str(award, "motivo");
+            tvReason.setText(reason.isEmpty() ? "Reconocimiento oficial registrado" : reason);
+
+            String assignedAt = SigdAwardFormatter.formatDate(SigdAwardFormatter.str(award, "asignado_en"));
+            tvDate.setText(assignedAt.isEmpty() ? "" : "Obtenido el " + assignedAt);
+
+            String status = SigdAwardFormatter.str(award, "estado_entrega");
+            boolean delivered = "ENTREGADO".equalsIgnoreCase(status);
+            GradientDrawable pillBg = new GradientDrawable();
+            pillBg.setShape(GradientDrawable.RECTANGLE);
+            pillBg.setCornerRadius(dp(99));
+            pillBg.setColor(delivered ? mintBg : orangeBg);
+            statusPill.setBackground(pillBg);
+            statusIcon.setImageResource(delivered ? R.drawable.sigd_ic_package_check : R.drawable.sigd_ic_clock_3);
+            ImageViewCompat.setImageTintList(statusIcon, ColorStateList.valueOf(delivered ? mint : orange));
+            statusText.setText(SigdAwardFormatter.deliveryStatusLabel(status));
+            statusText.setTextColor(delivered ? mint : orange);
+
+            attachPressFeedback(card);
+            card.setOnClickListener(v -> SigdAwardDetailDialog.show(this, award, bearer, false, null));
+            myAwardsListContainer.addView(card);
+        }
+        CollaboratorThemeHelper.applyReadableTypeface(myAwardsListContainer);
+    }
+
+    private void openOwnAwardById(int recognitionId) {
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn() || recognitionId <= 0) return;
+        if (singleAwardRequest != null) singleAwardRequest.cancel();
+        singleAwardRequest = ApiClient.getService().getAwardDetail(session.getBearerToken(), recognitionId);
+        singleAwardRequest.enqueue(new Callback<ApiResponse<JsonObject>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<JsonObject>> call, Response<ApiResponse<JsonObject>> response) {
+                if (response.errorBody() != null) response.errorBody().close();
+                if (call.isCanceled() || isFinishing()) return;
+                singleAwardRequest = null;
+                ApiResponse<JsonObject> env = response.body();
+                if (response.isSuccessful() && env != null && env.isSuccessful() && env.getData() != null) {
+                    SigdAwardDetailDialog.show(
+                            CollaboratorRewardsActivity.this,
+                            env.getData(),
+                            session.getBearerToken(),
+                            false,
+                            null);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<JsonObject>> call, Throwable t) {
+                singleAwardRequest = null;
+            }
+        });
     }
 
     /**

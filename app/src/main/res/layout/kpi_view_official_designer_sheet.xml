@@ -30,7 +30,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-black"
-                android:text="SIGD"
+                android:text="website+"
                 android:textColor="#1E1B4B"
                 android:textSize="18sp" />
 
@@ -391,6 +391,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDgAct_0"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="25"
@@ -404,14 +405,16 @@
                 android:textSize="6sp" />
 
             <TextView
+                android:id="@+id/tvDgMeta_0"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="16"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="02 vid + 02 dis"
-                android:textColor="#334155"
-                android:textSize="6sp" />
+                android:text="2V + 2D"
+                android:textColor="#1E1B4B"
+                android:textSize="6sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDgDis_0"
@@ -493,6 +496,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDgAct_1"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="25"
@@ -506,14 +510,16 @@
                 android:textSize="6sp" />
 
             <TextView
+                android:id="@+id/tvDgMeta_1"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="16"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="06 diseños"
-                android:textColor="#334155"
-                android:textSize="6sp" />
+                android:text="≥ 6"
+                android:textColor="#1E1B4B"
+                android:textSize="6sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDgDis_1"
@@ -595,6 +601,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDgAct_2"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="25"
@@ -608,14 +615,16 @@
                 android:textSize="6sp" />
 
             <TextView
+                android:id="@+id/tvDgMeta_2"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="16"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="02 vid + 02 dis"
-                android:textColor="#334155"
-                android:textSize="6sp" />
+                android:text="2V + 2D"
+                android:textColor="#1E1B4B"
+                android:textSize="6sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDgDis_2"
@@ -697,6 +706,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDgAct_3"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="25"
@@ -710,14 +720,16 @@
                 android:textSize="6sp" />
 
             <TextView
+                android:id="@+id/tvDgMeta_3"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="16"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="06 diseños"
-                android:textColor="#334155"
-                android:textSize="6sp" />
+                android:text="≥ 6"
+                android:textColor="#1E1B4B"
+                android:textSize="6sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDgDis_3"
@@ -799,6 +811,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDgAct_4"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="25"
@@ -812,14 +825,16 @@
                 android:textSize="6sp" />
 
             <TextView
+                android:id="@+id/tvDgMeta_4"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="16"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="02 vid + 02 dis"
-                android:textColor="#334155"
-                android:textSize="6sp" />
+                android:text="2V + 2D"
+                android:textColor="#1E1B4B"
+                android:textSize="6sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDgDis_4"
@@ -901,6 +916,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDgAct_5"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="25"
@@ -914,14 +930,16 @@
                 android:textSize="6sp" />
 
             <TextView
+                android:id="@+id/tvDgMeta_5"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="16"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="01 sesión fotog."
-                android:textColor="#334155"
-                android:textSize="6sp" />
+                android:text="≥ 1"
+                android:textColor="#1E1B4B"
+                android:textSize="6sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDgDis_5"
@@ -1003,14 +1021,15 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDgTotalGoal"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="32"
                 android:background="@drawable/kpi_sheet_cell_data"
                 android:gravity="center"
-                android:text="18 dis / 06 vid / 01 ses (25 act)"
-                android:textColor="#334155"
-                android:textSize="5.5sp"
+                android:text="≥ 25"
+                android:textColor="#1E1B4B"
+                android:textSize="6.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -1121,12 +1140,10 @@
         android:orientation="horizontal"
         android:weightSum="100">
 
-        <!-- LADO IZQUIERDO: BLOQUE 2 RESUMEN -->
+        <!-- LADO IZQUIERDO: BLOQUE 2 RESUMEN (100% ANCHO) -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="3dp"
-            android:layout_weight="48"
             android:orientation="vertical">
 
             <LinearLayout
@@ -1397,9 +1414,9 @@
                         android:layout_weight="22"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="25 act."
+                        android:text="3 indicadores"
                         android:textColor="#1E1B4B"
-                        android:textSize="7sp"
+                        android:textSize="6.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -1409,7 +1426,7 @@
                         android:layout_weight="20"
                         android:background="@drawable/kpi_sheet_cell_data"
                         android:gravity="center"
-                        android:text="20"
+                        android:text="—"
                         android:textColor="#1E1B4B"
                         android:textSize="8sp"
                         android:textStyle="bold" />
@@ -1421,7 +1438,7 @@
                         android:layout_weight="20"
                         android:background="@drawable/kpi_sheet_cell_yellow"
                         android:gravity="center"
-                        android:text="80%"
+                        android:text="0%"
                         android:textColor="#854D0E"
                         android:textSize="7.5sp"
                         android:textStyle="bold" />
@@ -1429,13 +1446,14 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- LADO DERECHO: BLOQUE 3 ACCIONES QUE REALIZA -->
+        <!-- LADO DERECHO: BLOQUE 3 ACCIONES QUE REALIZA (Oculto de forma reversible) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="3dp"
             android:layout_weight="52"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -1549,7 +1567,7 @@
     </LinearLayout>
 
     <!-- ========================================================================= -->
-    <!-- BLOQUE 4: EVALUACIÓN KPI - PRODUCTIVIDAD                                  -->
+    <!-- BLOQUE 3: EVALUACIÓN KPI - PRODUCTIVIDAD                                  -->
     <!-- ========================================================================= -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -1563,7 +1581,7 @@
             android:layout_height="16dp"
             android:background="@drawable/kpi_sheet_badge_section"
             android:gravity="center"
-            android:text="4"
+            android:text="3"
             android:textColor="#2E2A72"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -1905,7 +1923,7 @@
     </LinearLayout>
 
     <!-- ========================================================================= -->
-    <!-- BLOQUE 5: OBSERVACIONES GENERALES                                         -->
+    <!-- BLOQUE 4: OBSERVACIONES GENERALES                                         -->
     <!-- ========================================================================= -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -1919,7 +1937,7 @@
             android:layout_height="16dp"
             android:background="@drawable/kpi_sheet_badge_section"
             android:gravity="center"
-            android:text="5"
+            android:text="4"
             android:textColor="#2E2A72"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -1951,7 +1969,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:lineSpacingExtra="3dp"
-            android:text="NO CUMPLE CON LAS METAS DIARIAS ASIGNADOS. CUMPLIR Y RESPETAR LAS METAS DIARIAS ASIGNADAS."
+            android:text=""
             android:textColor="#1E1B4B"
             android:textSize="8.5sp" />
     </LinearLayout>

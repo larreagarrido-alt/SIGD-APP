@@ -19,10 +19,8 @@ public final class KpiScoreGoalConfig {
         switch (KpiOfficialTemplateEngine.normalizeCargoKey(cargo)) {
             case "ASESOR_DE_VENTAS": return new String[]{"Llamadas semanales", "Visitas semanales", "Cotizaciones semanales", "Seguimientos semanales", "Prospectos semanales", "Clientes semanales"};
             case "DISENADOR_GRAFICO":
-            case "DISENADOR_GRAFICO_SENIOR":
-            case "VIDEOGRAFO": return new String[]{"Actividades semanales"};
+            case "DISENADOR_GRAFICO_SENIOR": return new String[]{"Actividades semanales"};
             case "DISENADOR_GRAFICO_JUNIOR": return new String[]{"Posts en diseño gráfico", "Videos en audiovisual", "Posts en modalidad mixta", "Videos en modalidad mixta"};
-            case "GERENTE_GENERAL": return new String[]{"Días de seguimiento por semana completa"};
             default: return new String[]{"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"};
         }
     }
@@ -34,14 +32,14 @@ public final class KpiScoreGoalConfig {
             case "CONTADOR": return new int[]{45,17,24,12,8,12};
             case "COMMUNITY_MANAGER": return new int[]{11,14,13,12,9,6};
             case "FOTOGRAFO": return new int[]{3,3,3,3,3,2};
-            case "TRAFFICKER_DIGITAL": return new int[]{1,1,1,1,1,1};
-            case "VIDEOGRAFO": return new int[]{10};
+            case "TRAFFICKER_DIGITAL": return new int[]{2,2,2,2,2,1};
+            case "VIDEOGRAFO": return new int[]{1,2,2,2,2,1};
             case "DISENADOR_GRAFICO": return new int[]{25};
             case "DISENADOR_GRAFICO_SENIOR": return new int[]{24};
             case "ASESOR_DE_VENTAS": return new int[]{100,60,30,50,15,3};
             case "PROGRAMADOR_JUNIOR": return new int[]{1,2,2,1,1,2};
             case "DISENADOR_GRAFICO_JUNIOR": return new int[]{4,2,2,1};
-            case "GERENTE_GENERAL": return new int[]{6};
+            case "GERENTE_GENERAL": return new int[]{3,2,4,2,3,1};
             default: return new int[0];
         }
     }

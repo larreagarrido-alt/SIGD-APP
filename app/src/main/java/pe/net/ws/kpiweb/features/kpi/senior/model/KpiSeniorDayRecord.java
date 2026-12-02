@@ -33,7 +33,11 @@ public class KpiSeniorDayRecord implements Serializable {
     // Estados
     private boolean isLocked = false;
     private boolean isRegistered = false;
-    private int dailyGoal = 4; // Meta sugerida del día para calcular porcentaje diario
+    private int dailyGoal = 4; // Meta total de referencia del día
+    private int designsGoal = 0;
+    private int videosGoal = 0;
+    private int photosGoal = 0;
+    private String dailyGoalLabel = "";
 
     public KpiSeniorDayRecord() {
     }
@@ -172,6 +176,38 @@ public class KpiSeniorDayRecord implements Serializable {
         this.dailyGoal = dailyGoal;
     }
 
+    public int getDesignsGoal() {
+        return designsGoal;
+    }
+
+    public void setDesignsGoal(int designsGoal) {
+        this.designsGoal = Math.max(0, designsGoal);
+    }
+
+    public int getVideosGoal() {
+        return videosGoal;
+    }
+
+    public void setVideosGoal(int videosGoal) {
+        this.videosGoal = Math.max(0, videosGoal);
+    }
+
+    public int getPhotosGoal() {
+        return photosGoal;
+    }
+
+    public void setPhotosGoal(int photosGoal) {
+        this.photosGoal = Math.max(0, photosGoal);
+    }
+
+    public String getDailyGoalLabel() {
+        return dailyGoalLabel != null ? dailyGoalLabel : "";
+    }
+
+    public void setDailyGoalLabel(String dailyGoalLabel) {
+        this.dailyGoalLabel = dailyGoalLabel != null ? dailyGoalLabel : "";
+    }
+
     /**
      * Calcula la producción total del día sumando los 4 tipos de actividades.
      */
@@ -180,12 +216,31 @@ public class KpiSeniorDayRecord implements Serializable {
     }
 
     /**
-     * Retorna el porcentaje de cumplimiento del día según su meta diaria.
+     * Retorna el porcentaje de cumplimiento del día (tope 100%).
+     * Si el día tiene metas individuales (ej. 4V + 2D o 2D + 1F), evalúa cada meta
+     * por separado con tope 100% y promedia ambas para que un indicador no tape al otro.
      */
     public int getDailyCompliancePercentage() {
-        if (dailyGoal <= 0) return 0;
+        int activeGoals = 0;
+        float pctSum = 0f;
+        if (designsGoal > 0) {
+            activeGoals++;
+            pctSum += Math.min(100f, (designsCount * 100f) / designsGoal);
+        }
+        if (videosGoal > 0) {
+            activeGoals++;
+            pctSum += Math.min(100f, (videosCount * 100f) / videosGoal);
+        }
+        if (photosGoal > 0) {
+            activeGoals++;
+            pctSum += Math.min(100f, (photoSessionsCount * 100f) / photosGoal);
+        }
+        if (activeGoals > 0) {
+            return Math.min(100, Math.max(0, Math.round(pctSum / activeGoals)));
+        }
+        if (dailyGoal <= 0) return getTotalProduction() > 0 ? 100 : 0;
         int pct = Math.round((getTotalProduction() * 100f) / dailyGoal);
-        return Math.min(100, pct);
+        return Math.min(100, Math.max(0, pct));
     }
 
     public JSONObject toJson() {
@@ -207,6 +262,10 @@ public class KpiSeniorDayRecord implements Serializable {
             json.put("isLocked", isLocked);
             json.put("isRegistered", isRegistered);
             json.put("dailyGoal", dailyGoal);
+            json.put("designsGoal", designsGoal);
+            json.put("videosGoal", videosGoal);
+            json.put("photosGoal", photosGoal);
+            json.put("dailyGoalLabel", dailyGoalLabel);
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -232,6 +291,10 @@ public class KpiSeniorDayRecord implements Serializable {
         record.isLocked = json.optBoolean("isLocked", false);
         record.isRegistered = json.optBoolean("isRegistered", false);
         record.dailyGoal = json.optInt("dailyGoal", 4);
+        record.designsGoal = json.optInt("designsGoal", 0);
+        record.videosGoal = json.optInt("videosGoal", 0);
+        record.photosGoal = json.optInt("photosGoal", 0);
+        record.dailyGoalLabel = json.optString("dailyGoalLabel", "");
         return record;
     }
 }

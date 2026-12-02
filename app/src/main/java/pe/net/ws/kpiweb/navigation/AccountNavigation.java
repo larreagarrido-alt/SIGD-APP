@@ -52,10 +52,12 @@ public final class AccountNavigation {
         finishSignOut(activity,new SessionManager(activity),false,false);
     }
     private static void finishSignOut(AppCompatActivity activity,SessionManager session,boolean forget,boolean clearAll){
-        ApiClient.getService().logout(session.getBearerToken(),Collections.emptyMap()).enqueue(new Callback<ApiResponse<Object>>(){
+        ApiClient.getService().logout(session.getBearerToken(),new AndroidDeviceStore(activity).uid(),Collections.emptyMap()).enqueue(new Callback<ApiResponse<Object>>(){
             public void onResponse(Call<ApiResponse<Object>> c,Response<ApiResponse<Object>> r){}
             public void onFailure(Call<ApiResponse<Object>> c,Throwable failure){}
         });
+        pe.net.ws.kpiweb.features.collaborator.common.CollaboratorProfilePhotoLoader.clearPrivateCache(activity);
+        pe.net.ws.kpiweb.features.notifications.PushRegistration.clear();
         if(clearAll)session.clear();else session.clearActiveSession();
         login(activity,forget);
     }

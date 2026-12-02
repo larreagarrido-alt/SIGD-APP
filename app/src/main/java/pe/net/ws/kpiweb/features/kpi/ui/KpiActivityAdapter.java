@@ -173,7 +173,7 @@ public class KpiActivityAdapter extends RecyclerView.Adapter<KpiActivityAdapter.
             });
 
             // Spinner Tipo
-            ArrayAdapter<String> adapterTipos = new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, TIPOS);
+            ArrayAdapter<String> adapterTipos = new ArrayAdapter<>(context, pe.net.ws.kpiweb.R.layout.sigd_spinner_item, TIPOS);
             spType.setOnItemSelectedListener(null);
             spType.setAdapter(adapterTipos);
             for (int i = 0; i < TIPOS.length; i++) {
