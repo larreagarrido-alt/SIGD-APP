@@ -2,7 +2,7 @@
 
 Aplicación Android para registrar actividades, consultar reportes KPI y acompañar el bienestar del equipo. Comparte las cuentas, cargos y estados laborales del sistema web de Asistencias mediante una API PHP. El administrador revisa los reportes recibidos y decide si son válidos para el ranking.
 
-> **Estado:** el proyecto compila y pasó pruebas locales con datos sintéticos. La [revisión funcional](docs/REVISION_PRE_GITHUB_2026-11-22.md) documenta pendientes antes de considerarlo listo en producción. Subir el código a GitHub no publica la API en cPanel ni instala el APK.
+> **Estado al 2 de diciembre de 2026:** el código compila y pasó pruebas locales. La API, el APK y el trabajo cron ya se publicaron para una prueba controlada. La [revisión actual](docs/AUDITORIA_ACTUAL_2026-12-02.md) distingue lo comprobado de las verificaciones pendientes antes de instalarlo en todo el equipo. GitHub no publica automáticamente la API ni instala el APK.
 
 ## Qué resuelve
 
@@ -85,13 +85,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File backend/tests/run_employees.
   -PhpExe C:/xampp/php/php.exe -MariaDbBin C:/xampp/mysql/bin
 ```
 
-La última revisión local obtuvo compilación y pruebas Android correctas, más **828 comprobaciones de integración** correctas. La suite no accedió a producción. Consulta [requisitos y cobertura](docs/EMPLEADOS_PRUEBAS.md) antes de ejecutarla.
+Las pruebas locales usan datos sintéticos y no sustituyen la comprobación en teléfonos y cuentas de producción. Consulta [requisitos y cobertura](docs/EMPLEADOS_PRUEBAS.md) y la [auditoría actual](docs/AUDITORIA_ACTUAL_2026-12-02.md).
 
 ## Publicación y seguridad
 
 GitHub almacena el **código fuente**. Publicar una versión funcional también requiere migraciones pendientes, PHP actualizados en cPanel, configuración privada del servidor y un APK de esa misma versión. Haz primero un respaldo actual y comprueba al final acceso, envío, revisión y ranking con cuentas autorizadas.
 
 - [Revisión funcional y pendientes](docs/REVISION_PRE_GITHUB_2026-11-22.md)
+- [Auditoría actual de publicación](docs/AUDITORIA_ACTUAL_2026-12-02.md)
 - [Guía de publicación en cPanel](docs/GUIA_PUBLICACION_INTEGRAL_KPI_2026-11-14.md)
 - [Integración con Asistencias](docs/INTEGRACION_ASISTENCIAS_CICLO_LABORAL_2026-11-22.md)
 - [Limpieza controlada de pruebas](docs/PLAN_LIMPIEZA_FINAL_2026-11-22.md)
@@ -101,9 +102,9 @@ No subas `backend/config/config.php`, respaldos SQL reales, fotos de trabajadore
 
 ## Límites conocidos
 
-- Ryff contiene solo una demostración de tres preguntas; no hay un cuestionario validado para puntuar personas.
-- El archivado del ranking anterior se activa al consultar el ranking, no exactamente a medianoche.
-- Las altas nuevas requieren una clave inicial única y un cambio obligatorio en la web de Asistencias; esta corrección debe publicarse también allí.
-- La limpieza de los datos de prueba identificados por el equipo sigue pendiente.
+- El cuestionario Ryff requiere una versión validada antes de usarlo como evaluación psicológica. El motor conversacional local no equivale a una IA generativa abierta.
+- El cierre mensual se intenta automáticamente desde el cron para los meses terminados; se pospone si quedan reportes sin revisar, evaluaciones pendientes o conflictos de premios.
+- Los avisos remotos requieren que cada teléfono registre su token Firebase y permita las notificaciones. La aceptación por Firebase no demuestra por sí sola sonido o vibración.
+- El APK disponible está firmado para desarrollo. Para una distribución release hace falta definir la firma y la transición de instalaciones existentes.
 
-Consulta la [revisión previa a GitHub](docs/REVISION_PRE_GITHUB_2026-11-22.md) para el alcance y la evidencia de cada punto.
+Consulta la [auditoría actual](docs/AUDITORIA_ACTUAL_2026-12-02.md) para el estado comprobado y lo que falta verificar.
