@@ -1241,11 +1241,9 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
         currentReport.recalcularResumen();
         int[] metasOficiales = pe.net.ws.kpiweb.features.kpi.data.KpiScoreGoalConfig.read(
                 requireContext(), "PROGRAMADOR_JUNIOR");
-        int meta = selectedDayIndex >= 0 && selectedDayIndex < metasOficiales.length
-                ? metasOficiales[selectedDayIndex] : 0;
         pe.net.ws.kpiweb.features.kpi.model.KpiProgrammerDailyScore.Result score =
                 pe.net.ws.kpiweb.features.kpi.model.KpiProgrammerDailyScore.calculate(
-                        selectedDayIndex, meta, currentReport.getActividades());
+                        selectedDayIndex, metasOficiales, currentReport.getActividades());
         int porcentaje = score.percent();
         boolean hasTasks = currentReport.getTareasAsignadas() > 0;
         currentReport.setCumplimientoMeta(porcentaje);
@@ -1253,7 +1251,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
                 : porcentaje >= 80 ? "MUY BUENO" : porcentaje >= 60 ? "BUENO"
                 : porcentaje >= 40 ? "REGULAR" : hasTasks ? "DEFICIENTE" : "PENDIENTE");
         currentReport.setPuntaje(porcentaje >= 90 ? 20 : porcentaje >= 80 ? 17
-                : porcentaje >= 60 ? 14 : porcentaje >= 40 ? 12 : hasTasks ? 10 : 0);
+                : porcentaje >= 60 ? 14 : porcentaje >= 40 ? 12 : porcentaje > 0 ? 10 : 0);
         pbLiveProgress.setProgress(porcentaje);
 
         if (currentReport.isEsSalidaCampo() && programmingLockedByCampo) {
@@ -1267,8 +1265,10 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
         } else {
             tvLivePercent.setText(porcentaje + " %");
             tvLiveSummary.setText(score.matching + " de " + score.goal
-                    + " tareas válidas entregadas para la meta de " + FULL_DAYS[selectedDayIndex]
-                    + (score.other > 0 ? " · " + score.other + " sin categoría válida" : ""));
+                    + " tareas válidas entregadas; se evalúan sus metas por categoría en " + FULL_DAYS[selectedDayIndex]
+                    + (score.other > 0 ? " · " + score.other + " sin categoría válida" : "")
+                    + (score.undocumented > 0 ? " · " + score.undocumented
+                    + " sin proyecto, descripción u horario verificable" : ""));
         }
 
         llSummaryRows.removeAllViews();
@@ -1285,7 +1285,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
         if (!programmingLockedByCampo) {
             agregarFilaResumen("Tareas registradas", String.valueOf(currentReport.getTareasAsignadas()));
             agregarFilaResumen("Tareas entregadas", String.valueOf(Math.max(0, currentReport.getTareasCompletadas())));
-            agregarFilaResumen("Meta de " + FULL_DAYS[selectedDayIndex], score.matching + " / " + score.goal + " tareas válidas");
+            agregarFilaResumen("Meta de " + FULL_DAYS[selectedDayIndex], score.matching + " / " + score.goal + " tareas documentadas");
             agregarFilaResumen("Tareas pendientes", String.valueOf(currentReport.getTareasPendientes()));
             agregarFilaResumen("Funcionalidades desarrolladas", String.valueOf(currentReport.getFuncionalidadesDesarrolladas()));
             agregarFilaResumen("Incidencias corregidas", String.valueOf(currentReport.getIncidenciasCorregidas()));

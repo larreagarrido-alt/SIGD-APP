@@ -20,7 +20,9 @@ Se compararon los valores predeterminados de `KpiScoreGoalConfig` (Android), `Kp
 
 ## Corrección del Programador Junior
 
-El porcentaje diario es `min(100, tareas válidas entregadas / meta numérica del día × 100)`. Desarrollo, corrección, mejora, maquetación, integración/API y mantenimiento son categorías válidas. Una tarea pendiente y el número de bugs reportados no aumentan el resultado. Por ejemplo, el miércoles la meta es 2; una corrección y una integración entregadas dan 100 %. La ficha y el servidor usan la misma regla. El administrador verifica la validez antes de acreditar puntos.
+El cálculo exige simultáneamente la cantidad del día y el avance de las categorías trabajadas. Para cada categoría se usa la meta oficial respectiva, con tope de 100 % por categoría. El resultado es el menor de: porcentaje de cantidad diaria, promedio de porcentajes por categoría activa y porcentaje de unidades por categoría sin excedentes. Desarrollo, corrección, mejora, maquetación, integración/API y mantenimiento son las categorías válidas. La tarea entregada cuenta solo si tiene proyecto, descripción de al menos 12 caracteres y horario de inicio y fin coherente. Un pendiente y el número de bugs reportados no aumentan el resultado.
+
+Ejemplo del miércoles: meta diaria 2; una corrección (meta de categoría 2) y una integración (meta de categoría 1) documentadas dan 75 %, no 100 %. Dos integraciones no reemplazan la corrección ni las mejoras: el exceso sobre la meta de la categoría queda limitado. Un formulario vacío da 0 % y 0 puntos. La ficha y el servidor usan la misma regla; los puntos solo se acreditan tras la aprobación del administrador. La aplicación no puede verificar por sí sola que una descripción sea verdadera: la revisión humana debe contrastar el trabajo y observar una ficha sin respaldo real.
 
 ## Contradicciones del documento recibido
 

@@ -11,6 +11,10 @@ use WebSitePlus\Kpi\KpiOfficialGoals as Goals;
 function checkScore(bool $ok, string $case): void {
     if (!$ok) throw new RuntimeException($case);
 }
+function documentedTask(string $type, string $status='Entregado'): array {
+    return ['tipo'=>$type,'estado'=>$status,'proyecto'=>'SIGD',
+        'descripcion'=>'Implementación revisada del módulo','horaInicio'=>'08:00','horaFin'=>'09:00'];
+}
 // Use a full Mon-Sat post-launch week (2026-12-07 to 2026-12-12) so launchCoverage does not mask Mon-Fri
 $days=[];
 for ($i=0;$i<6;$i++) $days[]=['fecha'=>date('Y-m-d',strtotime('2026-12-07 +'.$i.' days')),
@@ -18,27 +22,32 @@ for ($i=0;$i<6;$i++) $days[]=['fecha'=>date('Y-m-d',strtotime('2026-12-07 +'.$i.
 $week=['dias'=>$days,'turnos_programados'=>6,'turnos_exigibles'=>6];
 $daily=['dias'=>[$days[0]],'turnos_programados'=>1,'turnos_exigibles'=>1];
 $program=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
-    ['tipo'=>'Desarrollo','estado'=>'Entregado'],['tipo'=>'Corrección','estado'=>'Entregado']]];
-checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily)===100.0,
-    'Programmer Monday caps two valid delivered tasks at the daily goal');
-checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily,[2,2,2,1,1,2])===100.0,
-    'A published numeric goal changes programmer scoring');
+    documentedTask('Desarrollo'),documentedTask('Corrección')]];
+checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily)===75.0,
+    'Programmer category goals prevent unrelated work from automatically producing 100 percent');
+checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily,[2,2,2,1,1,2])===50.0,
+    'A published numeric goal preserves the category limits');
 $otherOnly=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
-    ['tipo'=>'Corrección','estado'=>'Entregado']]];
-checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===100.0
+    documentedTask('Corrección')]];
+checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===50.0
     && Score::programmerBreakdown($otherOnly,'2026-12-07',$daily,[1,1,1,1,1,1])['entregadas_tipo']===1,
     'A valid task from another category counts toward the daily numeric goal');
 $wednesday=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
-    ['tipo'=>'Corrección','estado'=>'Entregado','bugs'=>6],
-    ['tipo'=>'Integración / API','estado'=>'Entregado'],
-    ['tipo'=>'Desarrollo','estado'=>'Pendiente'],
-    ['tipo'=>'Otro','estado'=>'Entregado']]];
+    documentedTask('Corrección')+['bugs'=>6],
+    documentedTask('Integración / API'),
+    documentedTask('Desarrollo','Pendiente'),
+    documentedTask('Otro')]];
 checkScore(Score::percentage('PROGRAMACION',$wednesday,'2026-12-09',
-    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1])===100.0
+    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1])===75.0
     && Score::programmerBreakdown($wednesday,'2026-12-09',
         ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1],
         [1,2,2,1,1,2])['entregadas_otras']===1,
     'Wednesday correction and API count as two of two tasks; bugs do not add extra points');
+$emptyClaim=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
+    ['tipo'=>'Mejora','estado'=>'Entregado']]];
+checkScore(Score::percentage('PROGRAMACION',$emptyClaim,'2026-12-09',
+    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1])===0.0,
+    'A declared delivery without project, description and hours does not score');
 $junior=['date'=>'2026-12-07','shift'=>'Mañana','biometricVerified'=>true,
     'goal'=>'PRODUCCION_AUDIOVISUAL','activities'=>[
         ['type'=>'VIDEO','status'=>'ENTREGADO'],['type'=>'VIDEO','status'=>'PENDIENTE']]];

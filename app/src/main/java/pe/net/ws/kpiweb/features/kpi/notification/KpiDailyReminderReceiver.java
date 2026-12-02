@@ -123,9 +123,11 @@ public class KpiDailyReminderReceiver extends BroadcastReceiver {
 
         KpiDesignerMemoryRepository.init(context);
         KpiJuniorMemoryRepository.init(context);
-        String activeRole = KpiDefaultSessionManager.getInstance().getAuthenticatedRole();
+        // A broadcast can start a new process: the in-memory KPI session still has its
+        // designer default then. Read the persisted, authenticated worker instead.
+        String activeRole = new pe.net.ws.kpiweb.core.session.SessionManager(context).getCargoName();
         if (activeRole == null || activeRole.trim().isEmpty()) {
-            activeRole = "equipo";
+            activeRole = "tu cargo";
         }
 
         String action = intent != null ? intent.getAction() : null;

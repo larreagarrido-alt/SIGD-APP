@@ -12,6 +12,7 @@ final class KpiPointsPolicy
             throw new \InvalidArgumentException('Invalid KPI percentage');
         }
         return match (true) {
+            $percentage <= 0 => 0,
             $percentage >= 90 => 20,
             $percentage >= 80 => 17,
             $percentage >= 60 => 14,

@@ -488,7 +488,8 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                             JsonObject detail=data.getAsJsonObject("detalle_calculo");
                             explanation="\n\nPara este día se contaron "
                                     + string(detail,"entregadas_tipo") + " de "
-                                    + string(detail,"meta_tareas") + " tareas válidas entregadas para la meta del día.";
+                                    + string(detail,"meta_tareas") + " tareas documentadas para la meta del día."
+                                    + programmerCategoryDetail(detail);
                         }
                         AlertDialog dialog = new AlertDialog.Builder(this)
                                 .setTitle("Evaluación #" + id + " preparada")
@@ -516,9 +517,12 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                 if (report.has("detalle_calculo") && report.get("detalle_calculo").isJsonObject()) {
                     JsonObject breakdown = report.getAsJsonObject("detalle_calculo");
                     detail = string(breakdown, "entregadas_tipo") + " de "
-                            + string(breakdown, "meta_tareas") + " tareas válidas entregadas";
+                            + string(breakdown, "meta_tareas") + " tareas documentadas"
+                            + programmerCategoryDetail(breakdown);
                     int other = number(breakdown, "entregadas_otras");
                     if (other > 0) detail += "; " + other + " sin categoría válida";
+                    int undocumented = number(breakdown, "entregadas_sin_sustento");
+                    if (undocumented > 0) detail += "; " + undocumented + " sin proyecto, descripción u horario verificable";
                 }
                 final String calculationDetail = detail;
                 if (worker > 0) pe.net.ws.kpiweb.features.kpi.ui.KpiServerReportBrowser
@@ -841,6 +845,19 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private static String programmerCategoryDetail(JsonObject detail) {
+        if (!detail.has("detalle_categorias") || !detail.get("detalle_categorias").isJsonArray()) return "";
+        StringBuilder value = new StringBuilder(" Categorías:");
+        for (com.google.gson.JsonElement element : detail.getAsJsonArray("detalle_categorias")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject category = element.getAsJsonObject();
+            value.append(" ").append(string(category, "categoria"))
+                    .append(" ").append(string(category, "entregadas"))
+                    .append("/").append(string(category, "meta")).append(";");
+        }
+        return value.toString();
     }
 
     private static String string(JsonObject row, String key) {

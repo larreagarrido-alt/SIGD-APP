@@ -268,7 +268,7 @@ final class KpiOfficialScore
     {
         $breakdown = self::programmerBreakdown($payload, $day, $coverage, $goals);
         if ($breakdown === null) return null;
-        return round(min(100.0, $breakdown['entregadas_tipo'] / max(0.01, $breakdown['meta_tareas']) * 100.0), 2);
+        return $breakdown['porcentaje'];
     }
 
     /** Makes a zero from a wrong task category distinguishable from an empty report. */
@@ -282,19 +282,53 @@ final class KpiOfficialScore
         $eligible = (int)($coverage['turnos_exigibles'] ?? 0);
         if ($type === null || $goal <= 0 || $scheduled <= 0 || $eligible <= 0
             || !isset($payload['actividades']) || !is_array($payload['actividades'])) return null;
-        $done = 0; $other = 0;
+        $done = 0; $other = 0; $undocumented = 0; $counts = array_fill(0, 6, 0);
         foreach ($payload['actividades'] as $item) {
             if (!is_array($item) || mb_strtolower(trim((string)($item['estado'] ?? ''))) !== 'entregado') continue;
             $kind = mb_strtolower(trim((string)($item['tipo'] ?? '')));
-            if (in_array($kind, ['desarrollo', 'corrección', 'correccion', 'mejora',
-                    'maquetación', 'maquetacion', 'integración / api', 'integracion / api',
-                    'mantenimiento web'], true)
-                || str_starts_with($kind, 'maquetaci') || str_starts_with($kind, 'integraci')
-                || str_starts_with($kind, 'api /') || str_starts_with($kind, 'mantenim')) $done++;
-            else $other++;
+            $category=match(true) {
+                $kind==='desarrollo' => 0,
+                in_array($kind,['corrección','correccion'],true) => 1,
+                $kind==='mejora' => 2,
+                str_starts_with($kind,'maquetaci') => 3,
+                str_starts_with($kind,'integraci') || str_starts_with($kind,'api /') => 4,
+                str_starts_with($kind,'mantenim') => 5,
+                default => -1,
+            };
+            if ($category < 0) $other++;
+            elseif (!self::programmerDocumented($item)) $undocumented++;
+            else { $done++; $counts[$category]++; }
         }
+        $categorySum=0.0; $activeCategories=0; $cappedUnits=0; $details=[];
+        foreach ($counts as $category => $count) {
+            if ($count===0) continue;
+            $categoryGoal=(int)($goals[$category] ?? 0);
+            if ($categoryGoal<=0) continue;
+            $categorySum+=min(100.0,$count*100.0/$categoryGoal);
+            $cappedUnits+=min($count,$categoryGoal);
+            $activeCategories++;
+            $details[]=['categoria'=>self::PROGRAM_KINDS[$category+1],
+                'entregadas'=>$count,'meta'=>$categoryGoal];
+        }
+        $effectiveGoal=$goal*$eligible/$scheduled;
+        $percentage=$activeCategories===0 ? 0.0 : round(min(100.0,
+            $categorySum/$activeCategories,
+            min($done,$cappedUnits)*100.0/max(0.01,$effectiveGoal)),2);
         return ['tipo_esperado' => 'actividades del día', 'entregadas_tipo' => $done, 'entregadas_otras' => $other,
-            'meta_tareas' => $goal * $eligible / $scheduled];
+            'entregadas_sin_sustento'=>$undocumented,
+            'meta_tareas' => $effectiveGoal,'detalle_categorias'=>$details,'porcentaje'=>$percentage];
+    }
+
+    private static function programmerDocumented(array $item): bool
+    {
+        $project=trim((string)($item['proyecto'] ?? ''));
+        $description=trim((string)($item['descripcion'] ?? ''));
+        $start=trim((string)($item['horaInicio'] ?? ''));
+        $end=trim((string)($item['horaFin'] ?? ''));
+        if (mb_strlen($project)<3 || mb_strlen($description)<12
+            || !preg_match('/^([01]\\d|2[0-3]):[0-5]\\d$/D',$start)
+            || !preg_match('/^([01]\\d|2[0-3]):[0-5]\\d$/D',$end)) return false;
+        return $end>$start;
     }
 
     private static function launchCoverage(array $coverage, string $reportDate): array

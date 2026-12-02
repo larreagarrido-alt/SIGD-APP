@@ -175,7 +175,7 @@ public final class KpiReminderScheduler {
 
     public static void triggerInstant2PmReminder(Context context) {
         if (context == null) return;
-        String activeRole = KpiDefaultSessionManager.getInstance().getAuthenticatedRole();
+        String activeRole = new pe.net.ws.kpiweb.core.session.SessionManager(context).getCargoName();
         KpiDailyReminderReceiver.show2PmMorningNotification(context, activeRole);
         checkFallbackAudio(context);
         Toast.makeText(context, "Notificación 2:00 PM (Turno Mañana) enviada con sonido", Toast.LENGTH_LONG).show();
@@ -183,7 +183,7 @@ public final class KpiReminderScheduler {
 
     public static void triggerInstant640PmReminder(Context context) {
         if (context == null) return;
-        String activeRole = KpiDefaultSessionManager.getInstance().getAuthenticatedRole();
+        String activeRole = new pe.net.ws.kpiweb.core.session.SessionManager(context).getCargoName();
         KpiDailyReminderReceiver.show640PmAfternoonNotification(context, activeRole);
         checkFallbackAudio(context);
         Toast.makeText(context, "Notificación 6:40 PM (Turno Tarde) enviada con sonido", Toast.LENGTH_LONG).show();
@@ -191,7 +191,7 @@ public final class KpiReminderScheduler {
 
     public static void triggerInstantSaturday8PmDoubleReminder(Context context) {
         if (context == null) return;
-        String activeRole = KpiDefaultSessionManager.getInstance().getAuthenticatedRole();
+        String activeRole = new pe.net.ws.kpiweb.core.session.SessionManager(context).getCargoName();
         int pending = KpiDailyReminderReceiver.countPendingKpiShifts(context, activeRole);
         KpiDailyReminderReceiver.showSaturdayClosingNotification(context, activeRole, Math.max(3, pending), true);
         Toast.makeText(context, "Notificación Sábado 8:00 PM con DOBLE TIMBRE enviada", Toast.LENGTH_LONG).show();
@@ -199,7 +199,7 @@ public final class KpiReminderScheduler {
 
     public static void triggerInstantReminderCheck(Context context) {
         if (context == null) return;
-        String activeRole = KpiDefaultSessionManager.getInstance().getAuthenticatedRole();
+        String activeRole = new pe.net.ws.kpiweb.core.session.SessionManager(context).getCargoName();
         int pending = KpiDailyReminderReceiver.countPendingKpiShifts(context, activeRole);
         boolean isDouble = pending > 2;
         boolean isWeekSubmitted = KpiDesignerMemoryRepository.getInstance(context)

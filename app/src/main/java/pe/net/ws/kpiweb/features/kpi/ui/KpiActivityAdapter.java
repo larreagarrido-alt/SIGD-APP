@@ -49,7 +49,7 @@ public class KpiActivityAdapter extends RecyclerView.Adapter<KpiActivityAdapter.
     private boolean readOnly = false;
 
     private static final String[] TIPOS = {
-            "Desarrollo", "Corrección", "Maquetación",
+            "Desarrollo", "Corrección", "Mejora", "Maquetación",
             "Integración / API", "Mantenimiento Web"
     };
 

@@ -99,9 +99,9 @@ assertCase($juniorMixedPct === 50.0,
 
 // 7. Programmer over-goal capped at 100% (not 150%)
 $progOver = ['fecha' => '2026-12-07', 'turno' => 'Mañana', 'actividades' => [
-    ['tipo' => 'Desarrollo', 'estado' => 'Entregado'],
-    ['tipo' => 'Desarrollo', 'estado' => 'Entregado'],
-    ['tipo' => 'Desarrollo', 'estado' => 'Entregado'],
+    ['tipo' => 'Desarrollo', 'estado' => 'Entregado', 'proyecto' => 'SIGD', 'descripcion' => 'Implementación revisada del módulo', 'horaInicio' => '08:00', 'horaFin' => '09:00'],
+    ['tipo' => 'Desarrollo', 'estado' => 'Entregado', 'proyecto' => 'SIGD', 'descripcion' => 'Implementación revisada del módulo', 'horaInicio' => '09:00', 'horaFin' => '10:00'],
+    ['tipo' => 'Desarrollo', 'estado' => 'Entregado', 'proyecto' => 'SIGD', 'descripcion' => 'Implementación revisada del módulo', 'horaInicio' => '10:00', 'horaFin' => '11:00'],
 ]];
 $progOverPct = Score::percentage('PROGRAMACION', $progOver, '2026-12-07', $singleDay);
 assertCase($progOverPct === 100.0, 'PROGRAMACION over-goal (3/1) caps at 100.0%, never 150%', (string)$progOverPct);
@@ -161,7 +161,7 @@ assertCase(Points::forPercentage(60.0) === 14, 'Points 60% => 14');
 assertCase(Points::forPercentage(59.99) === 12, 'Points 59.99% => 12');
 assertCase(Points::forPercentage(40.0) === 12, 'Points 40% => 12');
 assertCase(Points::forPercentage(39.99) === 10, 'Points 39.99% => 10');
-assertCase(Points::forPercentage(0.0) === 10, 'Points 0% => 10');
+assertCase(Points::forPercentage(0.0) === 0, 'Points 0% => 0');
 
 // 12. Monthly calendar weeks: 4-week month (2026-11) vs 5-week month (2026-10)
 $novWeeks = KpiMonthlyController::buildCalendarWeeks('2026-11');

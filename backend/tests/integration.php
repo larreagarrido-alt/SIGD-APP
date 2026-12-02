@@ -812,7 +812,7 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
        'profile photo endpoint has no public fallback or synthetic personal image');
  check(api('/kpi/evaluaciones/1/calificar',['estado'=>'Aprobado','puntos_otorgados'=>99999],$adminToken)['code']===200,'authorized server-side grading');
  check((int)$db->query('SELECT SUM(puntos) FROM wp_puntos_ledger WHERE id_trabajador=1')->fetchColumn()===20,'client score ignored; approved tier controls points');
- foreach ([0=>10,39=>10,40=>12,59=>12,60=>14,79=>14,80=>17,89=>17,90=>20,150=>20] as $percentage=>$points)
+ foreach ([0=>0,39=>10,40=>12,59=>12,60=>14,79=>14,80=>17,89=>17,90=>20,150=>20] as $percentage=>$points)
      check(\WebSitePlus\Kpi\KpiPointsPolicy::forPercentage((float)$percentage)===$points,
            'approved KPI points at '.$percentage.' percent');
  check(api('/kpi/evaluaciones/1/calificar',['estado'=>'Aprobado'],$adminToken)['code']>=400 && (int)$db->query('SELECT COUNT(*) FROM wp_puntos_ledger WHERE id_trabajador=1')->fetchColumn()===1,'repeated grading does not duplicate credits');
