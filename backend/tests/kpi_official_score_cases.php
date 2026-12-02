@@ -91,6 +91,15 @@ $weeklyCases=[
     'TRAFFICKER'=>[[2,2,2,2,2,1],['campanasCount','ajustesCount','reportesCount']],
     'VIDEO'=>[[1,2,2,2,2,1],['videosGrabadosCount','videosEditadosCount','ajustesCorreccionesCount']],
 ];
+$photoDay=['dias'=>[$days[0]],'turnos_programados'=>1,'turnos_exigibles'=>1];
+checkScore(Score::percentage('FOTOGRAFIA',['days'=>[['date'=>'2026-12-07','registered'=>true,
+    'sesionesCount'=>1,'fotosCapturadasCount'=>42,'fotosEditadasCount'=>30]]],
+    '2026-12-07',$photoDay)===100.0,
+    'One session, capture block and edit block meet the three activity goal');
+checkScore(Score::percentage('FOTOGRAFIA',['days'=>[['date'=>'2026-12-07','registered'=>true,
+    'sesionesCount'=>0,'fotosCapturadasCount'=>42,'fotosEditadasCount'=>0]]],
+    '2026-12-07',$photoDay)===33.33,
+    'Forty-two captured photos alone count as one activity block, not 42 activities');
 foreach ($weeklyCases as $type=>[$goals,$fields]) {
     $rows=[];
     foreach ($goals as $i=>$goal) {

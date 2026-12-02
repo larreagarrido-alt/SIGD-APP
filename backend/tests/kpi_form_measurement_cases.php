@@ -25,6 +25,10 @@ checkMeasure(Measure::value('VIDEO',['days'=>[['date'=>'2026-11-23','registered'
     'videosGrabadosCount'=>2,'videosEditadosCount'=>1,'ajustesCorreccionesCount'=>0,
     'dailyExpectedTotal'=>1]]],'ACTIVIDADES','2026-11-23','SEMANAL')===3.0,
     'video activity count ignores editable phone goal');
+checkMeasure(Measure::value('FOTOGRAFIA',['days'=>[['date'=>'2026-11-23','registered'=>true,
+    'sesionesCount'=>1,'fotosCapturadasCount'=>42,'fotosEditadasCount'=>30]]],
+    'ACTIVIDADES','2026-11-23','SEMANAL')===3.0,
+    'photo activity count uses session plus capture/edit blocks, not raw photo totals');
 checkMeasure(Measure::value('VENTAS',['fullDateFormatted'=>'Lunes, 23 de noviembre de 2026','saved'=>true,
     'llamadas'=>2,'visitas'=>0,'cotizaciones'=>0,'seguimiento'=>0,'prospectos'=>0,'clientes'=>0],
     'LLAMADAS','2026-11-23','DIARIO')===2.0,'sales date and count');

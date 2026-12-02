@@ -420,12 +420,16 @@ final class KpiOfficialScore
 
     private static function rowActivitiesSum(string $type, array $row): float
     {
+        if ($type === 'FOTOGRAFIA') {
+            return max(0, (int)($row['sesionesCount'] ?? 0))
+                + (!empty($row['fotosCapturadasCount']) ? 1 : 0)
+                + (!empty($row['fotosEditadasCount']) ? 1 : 0);
+        }
         $fields = match ($type) {
             'ADMINISTRACION'   => ['gestionesCount', 'seguimientosCount', 'reunionesCount'],
             'ASISTENCIA_ADMIN' => ['gestionesCount', 'documentosCount', 'coordinacionesCount'],
             'CONTABILIDAD'     => ['registrosCount', 'conciliacionesCount', 'comprobantesCount'],
             'COMMUNITY'        => ['publicacionesCount', 'interaccionesCount', 'otrasActividadesCount'],
-            'FOTOGRAFIA'       => ['sesionesCount', 'fotosCapturadasCount', 'fotosEditadasCount'],
             'TRAFFICKER'       => ['campanasCount', 'ajustesCount', 'reportesCount'],
             'VIDEO'            => ['videosGrabadosCount', 'videosEditadosCount', 'ajustesCorreccionesCount'],
             'GERENCIA'         => ['priorityCount'],

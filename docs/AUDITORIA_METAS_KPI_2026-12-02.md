@@ -9,7 +9,7 @@ Se compararon los valores predeterminados de `KpiScoreGoalConfig` (Android), `Kp
 | Asistente Administrativo | 23, 11, 11, 9, 14, 4 | Lunes a sábado; total 72 |
 | Contador | 45, 17, 24, 12, 8, 12 | Lunes a sábado; total 118 |
 | Community Manager | 11, 14, 13, 12, 9, 6 | Lunes a sábado; total 65 |
-| Fotógrafo | 3, 3, 3, 3, 3, 2 | Lunes a sábado; total 17 |
+| Fotógrafo | 3, 3, 3, 3, 3, 2 | Lunes a sábado; total 17. Una sesión, un bloque de captura y uno de edición cuentan como 3 actividades; la cantidad de fotos se conserva para revisión |
 | Trafficker Digital | 2, 2, 2, 2, 2, 1 | Lunes a sábado; total 11 |
 | Videógrafo | 1, 2, 2, 2, 2, 1 | Lunes a sábado; total 10 |
 | Diseñador Gráfico | 25 | Meta semanal; cada día evalúa por separado las piezas exigidas |

@@ -46,7 +46,8 @@ final class KpiFormMeasurement
 
     public static function value(string $type, array $payload, string $unit, string $day, string $period): ?float
     {
-        $fields=self::FIELDS[$type][strtoupper(trim($unit))]??null;
+        $unit=strtoupper(trim($unit));
+        $fields=self::FIELDS[$type][$unit]??null;
         if ($fields===null) return null;
         $fields=(array)$fields;
         $units=KpiFormCompletion::units($type,$payload);
@@ -60,12 +61,19 @@ final class KpiFormMeasurement
             $completed=false;
             foreach ($units as $key=>$_) if (str_starts_with($key,$date.':')) { $completed=true; break; }
             if (!$completed) continue;
+            $rowTotal=0.0;
             foreach ($fields as $field) {
                 $number=$row[$field]??null;
                 if (!is_int($number) && !is_float($number)) return null;
                 if (!is_finite((float)$number) || $number<0 || $number>99999999) return null;
-                $total+=(float)$number;
+                $rowTotal+=(float)$number;
             }
+            if ($type==='FOTOGRAFIA' && $unit==='ACTIVIDADES') {
+                $rowTotal=(float)$row['sesionesCount']
+                    + ($row['fotosCapturadasCount']>0 ? 1 : 0)
+                    + ($row['fotosEditadasCount']>0 ? 1 : 0);
+            }
+            $total+=$rowTotal;
             $matched=true;
         }
         return $matched && $total<=99999999 ? $total : null;
