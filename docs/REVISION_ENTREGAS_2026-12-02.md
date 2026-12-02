@@ -31,9 +31,10 @@ La reparación requiere un respaldo actualizado de la base antes de ejecutarla. 
 
 Después de la reparación, el APK v22 instalado en el Motorola mostró **2 turnos exigibles, 1 entregado y 1 pendiente**. «Mi ranking» dejó de mostrar «No disponible» y pasó a «Sin evaluaciones aprobadas». Esto confirma que el acceso ya responde; la posición solo aparecerá después de una evaluación real aprobada. La captura se tomó con la sesión conservada después de reiniciar el proceso de la app.
 
-1. Publicar la revisión final de `KpiFormsController.php`, que rechaza futuras fichas de Programación sin fecha o turno. La versión anterior de ese archivo ya estaba publicada; el PHP final aún requiere reemplazo.
-2. Repetir un ciclo real con el administrador: recibir ficha, ver fecha y turno, aprobar u observar, confirmar que solo una aprobación suma puntos y que el ranking muestra ese movimiento. La batería aislada no sustituye esa observación en producción.
-3. Comprobar aviso FCM con SIGD cerrada en un segundo teléfono. Antes de este despliegue solo se había observado un dispositivo con token. Cada teléfono debe abrir sesión y conceder notificaciones.
-4. El catálogo de premios de producción quedó vacío tras retirar cuatro premios de prueba. Publicar premios y reglas reales antes de prometer premios por posición mensual.
+La revisión final de `KpiFormsController.php`, que rechaza futuras fichas de Programación sin fecha o turno, ya fue reemplazada en cPanel según la confirmación del operador. No requiere otra migración SQL.
+
+1. Repetir un ciclo real con el administrador: recibir ficha, ver fecha y turno, aprobar u observar, confirmar que solo una aprobación suma puntos y que el ranking muestra ese movimiento. La batería aislada no sustituye esa observación en producción.
+2. Comprobar aviso FCM con SIGD cerrada en un segundo teléfono. Antes de este despliegue solo se había observado un dispositivo con token. Cada teléfono debe abrir sesión y conceder notificaciones.
+3. El catálogo de premios de producción quedó vacío tras retirar cuatro premios de prueba. Publicar premios y reglas reales antes de prometer premios por posición mensual.
 
 El porcentaje del KPI se calcula con metas oficiales, pero las actividades declaradas por una persona requieren revisión de evidencias por el administrador. El software no puede probar por sí solo que una tarea descrita fue realizada.
