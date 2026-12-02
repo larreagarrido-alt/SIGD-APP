@@ -1106,7 +1106,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
                 "ACT-" + System.currentTimeMillis() + "-" + index,
                 formatted,
                 "",
-                "Desarrollo",
+                pe.net.ws.kpiweb.features.kpi.model.KpiProgrammerDailyScore.requiredType(selectedDayIndex),
                 "",
                 "--:--",
                 "--:--",
@@ -1266,9 +1266,9 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
             tvLiveSummary.setText("Salida a campo registrada · pendiente de validación");
         } else {
             tvLivePercent.setText(porcentaje + " %");
-            tvLiveSummary.setText(score.matching + " de " + score.goal + " tareas de "
-                    + score.requiredType + " entregadas" + (score.other > 0
-                    ? " · " + score.other + " de otro tipo (no suman)" : ""));
+            tvLiveSummary.setText(score.matching + " de " + score.goal
+                    + " tareas válidas entregadas para la meta de " + FULL_DAYS[selectedDayIndex]
+                    + (score.other > 0 ? " · " + score.other + " sin categoría válida" : ""));
         }
 
         llSummaryRows.removeAllViews();
@@ -1285,6 +1285,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
         if (!programmingLockedByCampo) {
             agregarFilaResumen("Tareas registradas", String.valueOf(currentReport.getTareasAsignadas()));
             agregarFilaResumen("Tareas entregadas", String.valueOf(Math.max(0, currentReport.getTareasCompletadas())));
+            agregarFilaResumen("Meta de " + FULL_DAYS[selectedDayIndex], score.matching + " / " + score.goal + " tareas válidas");
             agregarFilaResumen("Tareas pendientes", String.valueOf(currentReport.getTareasPendientes()));
             agregarFilaResumen("Funcionalidades desarrolladas", String.valueOf(currentReport.getFuncionalidadesDesarrolladas()));
             agregarFilaResumen("Incidencias corregidas", String.valueOf(currentReport.getIncidenciasCorregidas()));

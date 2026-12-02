@@ -488,8 +488,7 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                             JsonObject detail=data.getAsJsonObject("detalle_calculo");
                             explanation="\n\nPara este día se contaron "
                                     + string(detail,"entregadas_tipo") + " de "
-                                    + string(detail,"meta_tareas") + " tareas entregadas de tipo "
-                                    + string(detail,"tipo_esperado") + ". Las tareas de otros tipos no suman a esta meta diaria.";
+                                    + string(detail,"meta_tareas") + " tareas válidas entregadas para la meta del día.";
                         }
                         AlertDialog dialog = new AlertDialog.Builder(this)
                                 .setTitle("Evaluación #" + id + " preparada")
@@ -517,10 +516,9 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                 if (report.has("detalle_calculo") && report.get("detalle_calculo").isJsonObject()) {
                     JsonObject breakdown = report.getAsJsonObject("detalle_calculo");
                     detail = string(breakdown, "entregadas_tipo") + " de "
-                            + string(breakdown, "meta_tareas") + " tareas de tipo "
-                            + string(breakdown, "tipo_esperado") + " entregadas";
+                            + string(breakdown, "meta_tareas") + " tareas válidas entregadas";
                     int other = number(breakdown, "entregadas_otras");
-                    if (other > 0) detail += "; " + other + " de otro tipo no suman a esta meta";
+                    if (other > 0) detail += "; " + other + " sin categoría válida";
                 }
                 final String calculationDetail = detail;
                 if (worker > 0) pe.net.ws.kpiweb.features.kpi.ui.KpiServerReportBrowser

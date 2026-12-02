@@ -4,12 +4,16 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 
-/** Local explanation of the same day/category rule used by the official server scorer. */
+/** Preview of the official daily numeric goal for delivered programming tasks. */
 public final class KpiProgrammerDailyScore {
     private static final String[] TYPES = {"Desarrollo", "Corrección", "Mejora",
             "Maquetación", "Integración / API", "Mantenimiento Web"};
 
     private KpiProgrammerDailyScore() { }
+
+    public static String requiredType(int dayIndex) {
+        return dayIndex >= 0 && dayIndex < TYPES.length ? TYPES[dayIndex] : "Desarrollo";
+    }
 
     public static Result calculate(int dayIndex, int goal, List<KpiActivityItem> activities) {
         if (dayIndex < 0 || dayIndex >= TYPES.length || goal <= 0)
@@ -17,19 +21,17 @@ public final class KpiProgrammerDailyScore {
         int matching = 0, other = 0;
         if (activities != null) for (KpiActivityItem item : activities) {
             if (item == null || !item.isEntregado()) continue;
-            if (matches(dayIndex, item.getTipo())) matching++;
+            if (isProductionType(item.getTipo())) matching++;
             else other++;
         }
-        return new Result(TYPES[dayIndex], goal, matching, other);
+        return new Result("actividades del día", goal, matching, other);
     }
 
-    private static boolean matches(int dayIndex, String type) {
+    private static boolean isProductionType(String type) {
         String value = normalize(type);
-        String required = normalize(TYPES[dayIndex]);
-        return value.equals(required)
-                || dayIndex == 3 && value.contains("maquetaci")
-                || dayIndex == 4 && value.contains("api")
-                || dayIndex == 5 && value.contains("mantenim");
+        for (String allowed : TYPES) if (value.equals(normalize(allowed))) return true;
+        return value.startsWith("maquetaci") || value.startsWith("integraci")
+                || value.startsWith("api /") || value.startsWith("mantenim");
     }
 
     private static String normalize(String value) {
@@ -51,7 +53,7 @@ public final class KpiProgrammerDailyScore {
         }
 
         public int percent() {
-            return goal <= 0 ? 0 : Math.min(150,
+            return goal <= 0 ? 0 : Math.min(100,
                     (int) Math.round(matching * 100.0 / goal));
         }
     }

@@ -286,13 +286,14 @@ final class KpiOfficialScore
         foreach ($payload['actividades'] as $item) {
             if (!is_array($item) || mb_strtolower(trim((string)($item['estado'] ?? ''))) !== 'entregado') continue;
             $kind = mb_strtolower(trim((string)($item['tipo'] ?? '')));
-            $wanted = mb_strtolower($type);
-            if ($kind === $wanted || ($index === 4 && str_contains($kind, 'maquetaci'))
-                || ($index === 5 && str_contains($kind, 'api'))
-                || ($index === 6 && str_contains($kind, 'mantenim'))) $done++;
+            if (in_array($kind, ['desarrollo', 'corrección', 'correccion', 'mejora',
+                    'maquetación', 'maquetacion', 'integración / api', 'integracion / api',
+                    'mantenimiento web'], true)
+                || str_starts_with($kind, 'maquetaci') || str_starts_with($kind, 'integraci')
+                || str_starts_with($kind, 'api /') || str_starts_with($kind, 'mantenim')) $done++;
             else $other++;
         }
-        return ['tipo_esperado' => $type, 'entregadas_tipo' => $done, 'entregadas_otras' => $other,
+        return ['tipo_esperado' => 'actividades del día', 'entregadas_tipo' => $done, 'entregadas_otras' => $other,
             'meta_tareas' => $goal * $eligible / $scheduled];
     }
 

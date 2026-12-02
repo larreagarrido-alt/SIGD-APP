@@ -103,7 +103,7 @@ final class AdminKpiReportAdapter extends RecyclerView.Adapter<AdminKpiReportAda
                 JsonObject detail=item.getAsJsonObject("detalle_calculo");
                 explanation=" · " + AdminKpiOfficialFormatter.safeString(detail,"entregadas_tipo")
                         + " de " + AdminKpiOfficialFormatter.safeString(detail,"meta_tareas")
-                        + " tareas de " + AdminKpiOfficialFormatter.safeString(detail,"tipo_esperado");
+                        + " tareas válidas del día";
             }
             holder.score.setText("Avance calculado: " + estimatedPercent + " %" + explanation
                     + " · pendiente de validación");

@@ -20,14 +20,25 @@ $daily=['dias'=>[$days[0]],'turnos_programados'=>1,'turnos_exigibles'=>1];
 $program=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
     ['tipo'=>'Desarrollo','estado'=>'Entregado'],['tipo'=>'Corrección','estado'=>'Entregado']]];
 checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily)===100.0,
-    'Programmer Monday uses one delivered functionality, not all tasks');
-checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily,[2,2,2,1,1,2])===50.0,
+    'Programmer Monday caps two valid delivered tasks at the daily goal');
+checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily,[2,2,2,1,1,2])===100.0,
     'A published numeric goal changes programmer scoring');
 $otherOnly=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
     ['tipo'=>'Corrección','estado'=>'Entregado']]];
-checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===0.0
-    && Score::programmerBreakdown($otherOnly,'2026-12-07',$daily,[1,1,1,1,1,1])['entregadas_otras']===1,
-    'A completed task from another daily category yields an explained zero');
+checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===100.0
+    && Score::programmerBreakdown($otherOnly,'2026-12-07',$daily,[1,1,1,1,1,1])['entregadas_tipo']===1,
+    'A valid task from another category counts toward the daily numeric goal');
+$wednesday=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
+    ['tipo'=>'Corrección','estado'=>'Entregado','bugs'=>6],
+    ['tipo'=>'Integración / API','estado'=>'Entregado'],
+    ['tipo'=>'Desarrollo','estado'=>'Pendiente'],
+    ['tipo'=>'Otro','estado'=>'Entregado']]];
+checkScore(Score::percentage('PROGRAMACION',$wednesday,'2026-12-09',
+    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1])===100.0
+    && Score::programmerBreakdown($wednesday,'2026-12-09',
+        ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1],
+        [1,2,2,1,1,2])['entregadas_otras']===1,
+    'Wednesday correction and API count as two of two tasks; bugs do not add extra points');
 $junior=['date'=>'2026-12-07','shift'=>'Mañana','biometricVerified'=>true,
     'goal'=>'PRODUCCION_AUDIOVISUAL','activities'=>[
         ['type'=>'VIDEO','status'=>'ENTREGADO'],['type'=>'VIDEO','status'=>'PENDIENTE']]];
