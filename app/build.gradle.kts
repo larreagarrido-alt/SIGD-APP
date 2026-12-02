@@ -1,6 +1,13 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     id("com.google.gms.google-services")
+}
+
+val releaseSigning = Properties().apply {
+    val credentials = rootProject.file("keystore.properties")
+    if (credentials.isFile) credentials.inputStream().use(::load)
 }
 
 android {
@@ -13,18 +20,28 @@ android {
         applicationId = "pe.net.ws.kpiweb"
         minSdk = 24
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.0-20261202.7"
+        versionCode = 15
+        versionName = "1.0-20261202.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    if (releaseSigning.containsKey("storeFile")) {
+        signingConfigs.create("sigdRelease") {
+            storeFile = file(releaseSigning.getProperty("storeFile"))
+            storePassword = releaseSigning.getProperty("storePassword")
+            keyAlias = releaseSigning.getProperty("keyAlias")
+            keyPassword = releaseSigning.getProperty("keyPassword")
+        }
+    }
     buildTypes {
         release {
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            if (signingConfigs.findByName("sigdRelease") != null)
+                signingConfig = signingConfigs.getByName("sigdRelease")
+            else if (gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) })
+                throw GradleException("Falta keystore.properties para firmar SIGD release")
+            // R8 broke Firebase's Kotlin dependency on a clean Android device.
+            isMinifyEnabled = false
         }
     }
     compileOptions {

@@ -93,6 +93,7 @@ GitHub almacena el **código fuente**. Publicar una versión funcional también 
 
 - [Revisión funcional y pendientes](docs/REVISION_PRE_GITHUB_2026-11-22.md)
 - [Auditoría actual de publicación](docs/AUDITORIA_ACTUAL_2026-12-02.md)
+- [Sesión persistente y APK release firmado](docs/PUBLICAR_SESION_Y_RELEASE_2026-12-02.md)
 - [Guía de publicación en cPanel](docs/GUIA_PUBLICACION_INTEGRAL_KPI_2026-11-14.md)
 - [Integración con Asistencias](docs/INTEGRACION_ASISTENCIAS_CICLO_LABORAL_2026-11-22.md)
 - [Limpieza controlada de pruebas](docs/PLAN_LIMPIEZA_FINAL_2026-11-22.md)
@@ -105,6 +106,6 @@ No subas `backend/config/config.php`, respaldos SQL reales, fotos de trabajadore
 - El cuestionario Ryff requiere una versión validada antes de usarlo como evaluación psicológica. El motor conversacional local no equivale a una IA generativa abierta.
 - El cierre mensual se intenta automáticamente desde el cron para los meses terminados; se pospone si quedan reportes sin revisar, evaluaciones pendientes o conflictos de premios.
 - Los avisos remotos requieren que cada teléfono registre su token Firebase y permita las notificaciones. La aceptación por Firebase no demuestra por sí sola sonido o vibración.
-- El APK disponible está firmado para desarrollo. Para una distribución release hace falta definir la firma y la transición de instalaciones existentes.
+- Hay un APK release firmado con la clave privada de SIGD. Los teléfonos con APK debug requieren la [transición de firma](docs/PUBLICAR_SESION_Y_RELEASE_2026-12-02.md) para instalarlo; Android no permite sustituirlo directamente sin desinstalar.
 
 Consulta la [auditoría actual](docs/AUDITORIA_ACTUAL_2026-12-02.md) para el estado comprobado y lo que falta verificar.

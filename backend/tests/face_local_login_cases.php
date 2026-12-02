@@ -59,7 +59,7 @@ check($login['code']===200&&$login['data']['session_issued']===true&&$login['dat
 $faceToken=$login['data']['auth']['access_token'];$faceRefresh=$login['data']['auth']['refresh_token'];
 $boundRow=$db->query('SELECT * FROM wp_sesiones ORDER BY id_sesion DESC LIMIT 1')->fetch();
 check(preg_match('/^FS1\|[a-f0-9]{64}\|'.(int)$faceId.'$/D',$boundRow['user_agent'])===1,'Real self-service session stores account-device-key approval binding in existing server-owned metadata');
-check(strtotime($boundRow['access_expira_en'])-time()<=900&&strtotime($boundRow['refresh_expira_en'])-time()<=3600,'Self-service access and refresh lifetimes capped without changing password/V011 lifetimes');
+check(strtotime($boundRow['access_expira_en'])-time()<=900&&strtotime($boundRow['refresh_expira_en'])-time()>=360*86400,'Facial Android session keeps short access and year-long renewable refresh');
 $audit=$db->query("SELECT detalles FROM wp_auditoria WHERE accion='login_facial_autoservicio' ORDER BY id_auditoria DESC LIMIT 1")->fetchColumn();
 $auditFields=json_decode($audit,true);$auditNames=array_keys($auditFields);sort($auditNames);
 check($auditNames===['activation_id','security_profile','server_pad_verified','session_issued']&&$auditFields['server_pad_verified']===false,'Self-service audit records approval and outcome only, no biometric/signature/token fields');
@@ -92,7 +92,7 @@ file_put_contents($path,'<?php return '.var_export($enabled,true).';');
 $rotatedFace=api('/auth/refresh',['refresh_token'=>$faceRefresh]);
 check($rotatedFace['code']===200&&api('/auth/me',null,$rotatedFace['data']['access_token'])['code']===200,'Facial session supports normal refresh');
 $refreshedRow=$db->query('SELECT access_expira_en,refresh_expira_en FROM wp_sesiones WHERE id_sesion='.(int)$boundRow['id_sesion'])->fetch();
-check($rotatedFace['data']['expires_in']<=900&&strtotime($refreshedRow['access_expira_en'])-time()<=900&&strtotime($refreshedRow['refresh_expira_en'])-time()<=3600,'Refreshing self-service session retains both bounded lifetimes');
+check($rotatedFace['data']['expires_in']<=900&&strtotime($refreshedRow['access_expira_en'])-time()<=900&&strtotime($refreshedRow['refresh_expira_en'])-time()>=360*86400,'Refreshing facial Android session extends its year-long refresh');
 $faceTokenForRotation=$rotatedFace['data']['access_token'];
 $c=$challengeFn();$secondFace=api('/auth/face/device/verify',$proofFn($c,$localPayload($syntheticDescriptor),$facialPrivate));
 check($secondFace['code']===200&&api('/auth/logout',[],$secondFace['data']['auth']['access_token'])['code']===200&&api('/auth/me',null,$secondFace['data']['auth']['access_token'])['code']===401,'Facial logout revokes session without removing device binding');

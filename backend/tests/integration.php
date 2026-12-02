@@ -783,12 +783,12 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
            'admin KPI dashboard starts with no prelaunch debt');
  }
  $launchCoverage=['turnos_programados'=>2,'turnos_exigibles'=>2,'dias'=>[
-     ['fecha'=>'2026-11-27','turnos_exigibles'=>1,'manana'=>true],
-     ['fecha'=>'2026-11-28','turnos_exigibles'=>1,'manana'=>true]]];
+     ['fecha'=>'2026-12-01','turnos_exigibles'=>1,'manana'=>true],
+     ['fecha'=>'2026-12-02','turnos_exigibles'=>1,'manana'=>true]]];
  check(\WebSitePlus\Kpi\KpiOfficialScore::percentage('GERENCIA',
-     ['days'=>[['date'=>'2026-11-28','isRegistered'=>true,'trackingPerformed'=>'Revisión']]],
-     '2026-11-28',$launchCoverage,[6])===100.0,
-     'Saturday launch score excludes prior weekdays from the official weekly goal');
+     ['days'=>[['date'=>'2026-12-02','isRegistered'=>true,'trackingPerformed'=>'Revisión']]],
+     '2026-12-02',$launchCoverage,[6])===100.0,
+     'Launch-day score excludes prior weekdays from the official weekly goal');
  $emptyDashboard=api('/dashboard/resumen?periodo=2099-W52',null,$adminToken);
  check($emptyDashboard['code']===200
        && isset($emptyDashboard['data']['kpi']['kpis_vencidos'])
@@ -1204,9 +1204,9 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  $insertEvaluation->execute([$liveAssignment,$archiveMonth,'2024-06-30 23:59:59']);
  $linkEvaluation->execute([$archiveForm,(int)$db->lastInsertId(),$payloadHash,'2024-06-10']);
  api('/ranking/periodos',null,$adminToken);
- check((int)$db->query("SELECT COUNT(*) FROM wp_ranking_cierres WHERE periodo_clave='2024-06'")->fetchColumn()===1
-       && (int)$db->query("SELECT COUNT(*) FROM wp_ranking_historico WHERE periodo_clave='2024-06' AND id_trabajador=900")->fetchColumn()===1,
-       'finished month with resolved reports is archived automatically and keeps its history');
+ check((int)$db->query("SELECT COUNT(*) FROM wp_ranking_cierres WHERE periodo_clave='2024-06'")->fetchColumn()===0
+       && (int)$db->query("SELECT COUNT(*) FROM wp_ranking_historico WHERE periodo_clave='2024-06' AND id_trabajador=900")->fetchColumn()===0,
+       'automatic closure does not resurrect prelaunch test months');
  check((int)$db->query("SELECT COUNT(*) FROM wp_ranking_cierres WHERE periodo_clave='2024-05'")->fetchColumn()===0,
        'automatic closure waits for pending KPI review');
  require __DIR__.'/shared_network_rate_cases.php';

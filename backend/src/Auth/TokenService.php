@@ -24,8 +24,8 @@ final class TokenService
 
         $secret = (string) Config::get('security.jwt_secret', '');
         $accessTtl = (int) Config::get('security.access_ttl_seconds', 3600);
-        $refreshTtl = (int) Config::get('security.refresh_ttl_seconds', 2592000);
-        if($facePolicy){$accessTtl=min(900,$accessTtl);$refreshTtl=min(3600,$refreshTtl);}
+        $refreshTtl = self::refreshLifetime($client);
+        if($facePolicy){$accessTtl=min(900,$accessTtl);}
 
         if (strlen($secret) < 64) { throw new \RuntimeException('Configure un secreto aleatorio de 64 caracteres'); }
 
@@ -159,13 +159,13 @@ final class TokenService
         }
 
         $accessTtl = (int) Config::get('security.access_ttl_seconds', 3600);
-        $refreshTtl = (int) Config::get('security.refresh_ttl_seconds', 2592000);
+        $refreshTtl = self::refreshLifetime((string)($row['cliente'] ?? ''));
 
         if (!self::sessionAllowed($row)) { return null; }
 
         if($row['metodo']==='FACIAL'){
             $facePolicy=FaceAccessPolicy::settings();if(!$facePolicy)return null;
-            $accessTtl=min(900,$accessTtl);$refreshTtl=min(3600,$refreshTtl);
+            $accessTtl=min(900,$accessTtl);
         }
 
         $newRawAccess = bin2hex(random_bytes(32));
@@ -237,6 +237,14 @@ final class TokenService
         // Preserve account/device revocation above before applying the facial-only policy.
         if ($valid && ($session['metodo'] ?? '') === 'FACIAL' && !FaceAccessPolicy::sessionAllowed($session)) {return false;}
         return $valid;
+    }
+
+    /** Sliding Android session: closing the app does not revoke it. Security revocations still apply. */
+    private static function refreshLifetime(string $client): int
+    {
+        $normal = max(3600, (int) Config::get('security.refresh_ttl_seconds', 2592000));
+        if ($client !== 'ANDROID') return $normal;
+        return max($normal, (int) Config::get('security.android_refresh_ttl_seconds', 31536000));
     }
     public static function revokeSession(int $sessionId, string $reason = 'LOGOUT'): void
     {

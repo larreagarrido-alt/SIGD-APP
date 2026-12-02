@@ -55,6 +55,7 @@ return [
         'jwt_secret'          => '',
         'access_ttl_seconds'  => 3600,       // 1 hora
         'refresh_ttl_seconds' => 2592000,    // 30 días
+        'android_refresh_ttl_seconds' => 31536000, // 365 días móviles; se renueva al usar SIGD y sigue sujeto a revocación
         'challenge_ttl_sec'   => 180,        // 3 minutos para responder desafío biométrico
         'max_login_attempts'  => 5,          // Intentos fallidos antes de bloqueo
         'lockout_minutes'     => 15,         // Minutos de bloqueo tras exceder intentos
