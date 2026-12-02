@@ -53,6 +53,17 @@ public final class SigdSelectionSheet {
 
     public static void show(Activity activity, String title, String subtitle, List<Option> options,
                             boolean multiple, Collection<Integer> selected, OnConfirm confirm) {
+        showInternal(activity,title,subtitle,options,multiple,selected,confirm,false);
+    }
+
+    /** Displays status rows without suggesting that a pending KPI can be approved here. */
+    public static void showInfo(Activity activity, String title, String subtitle, List<Option> options) {
+        showInternal(activity,title,subtitle,options,false,java.util.Collections.emptySet(),ids->{},true);
+    }
+
+    private static void showInternal(Activity activity, String title, String subtitle, List<Option> options,
+                                     boolean multiple, Collection<Integer> selected, OnConfirm confirm,
+                                     boolean informational) {
         final int surface=activity.getColor(R.color.admin_bg_main);
         final int card=activity.getColor(R.color.admin_card_bg);
         final int selectedCard=activity.getColor(R.color.admin_surface_tertiary);
@@ -91,7 +102,7 @@ public final class SigdSelectionSheet {
         close.setImageResource(R.drawable.admin_ic_close);
         ImageViewCompat.setImageTintList(close,ColorStateList.valueOf(secondary));
         close.setPadding(dp(activity,12),dp(activity,12),dp(activity,12),dp(activity,12));
-        close.setContentDescription("Cerrar selección");
+        close.setContentDescription(informational?"Cerrar lista":"Cerrar selección");
         close.setOnClickListener(v->dialog.dismiss());
         header.addView(close,new LinearLayout.LayoutParams(dp(activity,44),dp(activity,44)));
         root.addView(header);
@@ -173,21 +184,24 @@ public final class SigdSelectionSheet {
                     detail.setPadding(0,dp(activity,3),0,0);
                     text.addView(detail);
                 }
-                TextView mark=label(activity,checked?"✓":"",16,true,checked?Color.WHITE:secondary);
-                mark.setGravity(Gravity.CENTER);
-                mark.setBackground(shape(checked?purple:card,border,11,activity));
-                row.addView(mark,new LinearLayout.LayoutParams(dp(activity,22),dp(activity,22)));
-                row.setContentDescription(option.title+(checked?", seleccionado":""));
-                row.setOnClickListener(v->{
-                    if (multiple) {
-                        if (!draft.add(option.id)) draft.remove(option.id);
-                    } else {
-                        draft.clear(); draft.add(option.id);
-                    }
-                    render[0].run();
-                });
+                if (!informational) {
+                    TextView mark=label(activity,checked?"✓":"",16,true,checked?Color.WHITE:secondary);
+                    mark.setGravity(Gravity.CENTER);
+                    mark.setBackground(shape(checked?purple:card,border,11,activity));
+                    row.addView(mark,new LinearLayout.LayoutParams(dp(activity,22),dp(activity,22)));
+                    row.setContentDescription(option.title+(checked?", seleccionado":""));
+                    row.setOnClickListener(v->{
+                        if (multiple) {
+                            if (!draft.add(option.id)) draft.remove(option.id);
+                        } else {
+                            draft.clear(); draft.add(option.id);
+                        }
+                        render[0].run();
+                    });
+                } else row.setContentDescription(option.title+", "+option.detail);
             }
-            counter.setText((multiple?draft.size()+" seleccionados · ":"")+matches+" opciones"
+            counter.setText((informational?"Entregas sin recibir: ":multiple?draft.size()+" seleccionados · ":"")+matches
+                    +(informational?"":" opciones")
                     +(matches>80?" · mostrando 80":""));
         };
         if (options.size()>8) search.addTextChangedListener(new TextWatcher() {
@@ -197,14 +211,16 @@ public final class SigdSelectionSheet {
         });
         render[0].run();
 
-        TextView apply=label(activity,"✓  Confirmar selección",15,true,Color.WHITE);
-        apply.setGravity(Gravity.CENTER);
-        apply.setBackground(shape(purple,0,15,activity));
-        LinearLayout.LayoutParams applyParams=new LinearLayout.LayoutParams(-1,dp(activity,52));
-        applyParams.topMargin=dp(activity,10);
-        root.addView(apply,applyParams);
-        apply.setOnClickListener(v->{confirm.accept(new LinkedHashSet<>(draft));dialog.dismiss();});
-        TextView cancel=label(activity,"Cancelar",14,false,secondary);
+        if (!informational) {
+            TextView apply=label(activity,"✓  Confirmar selección",15,true,Color.WHITE);
+            apply.setGravity(Gravity.CENTER);
+            apply.setBackground(shape(purple,0,15,activity));
+            LinearLayout.LayoutParams applyParams=new LinearLayout.LayoutParams(-1,dp(activity,52));
+            applyParams.topMargin=dp(activity,10);
+            root.addView(apply,applyParams);
+            apply.setOnClickListener(v->{confirm.accept(new LinkedHashSet<>(draft));dialog.dismiss();});
+        }
+        TextView cancel=label(activity,informational?"Cerrar":"Cancelar",14,false,secondary);
         cancel.setGravity(Gravity.CENTER);
         root.addView(cancel,new LinearLayout.LayoutParams(-1,dp(activity,48)));
         cancel.setOnClickListener(v->dialog.dismiss());

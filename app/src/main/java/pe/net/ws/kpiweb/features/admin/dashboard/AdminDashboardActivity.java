@@ -383,13 +383,16 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void showExpectedSubmissions(String state) {
+        showExpectedSubmissions(state, false);
+    }
+
+    private void showExpectedSubmissions(String state, boolean fromNotice) {
         java.util.List<SigdSelectionSheet.Option> options = new java.util.ArrayList<>();
-        java.util.List<JsonObject> selectedRows = new java.util.ArrayList<>();
         if (openEvaluations != null) for (com.google.gson.JsonElement element : openEvaluations) {
             if (!element.isJsonObject()) continue;
             JsonObject row = element.getAsJsonObject();
             if (!state.equals(stringOrEmpty(row, "estado"))) continue;
-            if (noticeDueDate != null && (!noticeDueDate.equals(stringOrEmpty(row, "fecha_limite"))
+            if (fromNotice && noticeDueDate != null && (!noticeDueDate.equals(stringOrEmpty(row, "fecha_limite"))
                     || !Integer.valueOf(1).equals(integerOrNull(row, "es_equipo"))
                     || ("MANANA".equals(noticeDueShift)
                         && !Integer.valueOf(1).equals(integerOrNull(row, "manana_pendiente")))
@@ -397,10 +400,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
                         && !Integer.valueOf(1).equals(integerOrNull(row, "tarde_pendiente"))))) continue;
             Integer workerId = integerOrNull(row, "id_trabajador");
             if (workerId == null) continue;
-            selectedRows.add(row);
             String name = stringOrEmpty(row, "nombre_completo");
             if (name.isEmpty()) name = "Trabajador " + workerId;
-            String dueDetail = noticeDueShift == null
+            String dueDetail = !fromNotice || noticeDueShift == null
                     ? stringOrEmpty(row, "cantidad") + " turno(s)"
                     : "turno de " + ("TARDE".equals(noticeDueShift) ? "tarde" : "mañana");
             options.add(new SigdSelectionSheet.Option(options.size() + 1, name,
@@ -417,21 +419,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
                     + " en la semana seleccionada.", Toast.LENGTH_LONG).show();
             return;
         }
-        SigdSelectionSheet.show(this, "Entregas KPI " + state.toLowerCase(localeEs),
-                "Elige una persona para abrir su ficha", options, false,
-                java.util.Collections.emptySet(), selected -> {
-                    if (selected.isEmpty()) return;
-                    int selection = selected.iterator().next();
-                    if (selection > 0 && selection <= selectedRows.size()) {
-                        Integer worker = integerOrNull(selectedRows.get(selection - 1), "id_trabajador");
-                        if (worker == null) return;
-                        Intent detail = new Intent(this,
-                                pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.class);
-                        detail.putExtra(pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.EXTRA_EMPLOYEE_ID,
-                                String.valueOf(worker));
-                        startActivity(detail);
-                    }
-                });
+        SigdSelectionSheet.showInfo(this,
+                "Vencido".equals(state) ? "KPI vencidos" : "KPI por entregar",
+                "Estas personas aún no enviaron su ficha. Al enviarla, saldrán de esta lista.", options);
     }
 
     private void openAccount() {
@@ -653,7 +643,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         if ("Pendiente".equals(initialDueState) || "Vencido".equals(initialDueState)) {
             String stateToOpen = initialDueState;
             initialDueState = null;
-            findViewById(android.R.id.content).post(() -> showExpectedSubmissions(stateToOpen));
+            findViewById(android.R.id.content).post(() -> showExpectedSubmissions(stateToOpen, true));
         }
         tvGreetingSub.setText("Resumen semanal · " + readableWeek);
         View kpiSectionTitle = findViewById(R.id.admin_tv_kpi_section_title);
