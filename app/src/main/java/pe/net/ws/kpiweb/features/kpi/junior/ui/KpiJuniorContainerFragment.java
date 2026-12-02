@@ -37,7 +37,6 @@ import pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager;
 import pe.net.ws.kpiweb.features.kpi.data.KpiAttendanceRepository;
 import pe.net.ws.kpiweb.features.kpi.data.KpiBiometricHelper;
 import pe.net.ws.kpiweb.features.kpi.junior.data.KpiJuniorMemoryRepository;
-import pe.net.ws.kpiweb.features.kpi.notification.KpiReminderScheduler;
 import pe.net.ws.kpiweb.features.kpi.junior.model.KpiJuniorActivity;
 import pe.net.ws.kpiweb.features.kpi.junior.model.KpiJuniorDayRecord;
 import pe.net.ws.kpiweb.features.kpi.junior.model.KpiJuniorProductionGoal;
@@ -297,21 +296,6 @@ public class KpiJuniorContainerFragment extends Fragment {
         titleCol.addView(tvTitle);
 
         topRow.addView(titleCol);
-
-        TextView btnAlarmTools = new TextView(requireContext());
-        btnAlarmTools.setText("🔔 Alarmas / BD");
-        btnAlarmTools.setTextSize(11f);
-        btnAlarmTools.setTypeface(Typeface.DEFAULT_BOLD);
-        btnAlarmTools.setTextColor(Color.WHITE);
-        btnAlarmTools.setGravity(Gravity.CENTER);
-        btnAlarmTools.setBackgroundResource(R.drawable.kpi_bg_translucent_pill);
-        btnAlarmTools.setPadding(dp(10), dp(8), dp(10), dp(8));
-        LinearLayout.LayoutParams almPillLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        almPillLp.rightMargin = dp(6);
-        btnAlarmTools.setLayoutParams(almPillLp);
-        btnAlarmTools.setOnClickListener(v -> showAlarmAndAttendanceDialog());
-        topRow.addView(btnAlarmTools);
 
         TextView btnGoToReport = new TextView(requireContext());
         btnGoToReport.setText("Reporte");
@@ -1447,36 +1431,6 @@ public class KpiJuniorContainerFragment extends Fragment {
                     "✓ " + sentDayName + " completado · Ahora en " + FULL_DAYS[nextIdx],
                     Toast.LENGTH_SHORT).show();
         }
-    }
-
-    private void showAlarmAndAttendanceDialog() {
-        String[] options = {
-                "🔔 Probar Alarma 2:00 PM (Turno Mañana) [Notif + Sonido]",
-                "🔔 Probar Alarma 6:40 PM (Turno Tarde) [Notif + Sonido]",
-                "🔔 Probar Alarma Sábado 8:00 PM [SONIDO DOBLE]",
-                "🔔 Probar Alarma 8:00 PM Diario [Notif + Sonido]"
-        };
-
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Alarmas & Asistencia Oficial (SIGD)")
-                .setItems(options, (dialog, which) -> {
-                    switch (which) {
-                        case 0:
-                            KpiReminderScheduler.triggerInstant2PmReminder(requireContext());
-                            break;
-                        case 1:
-                            KpiReminderScheduler.triggerInstant640PmReminder(requireContext());
-                            break;
-                        case 2:
-                            KpiReminderScheduler.triggerInstantSaturday8PmDoubleReminder(requireContext());
-                            break;
-                        case 3:
-                            KpiReminderScheduler.triggerInstantReminderCheck(requireContext());
-                            break;
-                    }
-                })
-                .setNegativeButton("Cerrar", null)
-                .show();
     }
 
     private void refreshWeeklyReportUi() {

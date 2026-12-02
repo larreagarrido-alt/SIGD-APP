@@ -77,6 +77,8 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
     private int latestSubmittedFormTypes;
     private int latestRequiredShifts;
     private int latestPendingShifts;
+    private int latestDeliveredShifts;
+    private boolean latestDeliveredShiftsKnown;
     private String latestFormDueDate;
     private Integer latestBalance;
     private int latestPointsWorkerId;
@@ -385,6 +387,8 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
         if (latestAllowedFormsWorkerId != workerId) {
             latestAllowedFormCount = 0;
             latestRequiredShifts = 0;
+            latestDeliveredShifts = 0;
+            latestDeliveredShiftsKnown = false;
         }
         if (latestRankWorkerId != workerId) {
             latestRankLoaded = false;
@@ -486,6 +490,10 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                 latestPendingShifts = data.has("turnos_kpi_pendientes")
                         && !data.get("turnos_kpi_pendientes").isJsonNull()
                         ? data.get("turnos_kpi_pendientes").getAsInt() : 0;
+                latestDeliveredShiftsKnown = data.has("turnos_kpi_entregados")
+                        && !data.get("turnos_kpi_entregados").isJsonNull();
+                latestDeliveredShifts = latestDeliveredShiftsKnown
+                        ? Math.max(0, data.get("turnos_kpi_entregados").getAsInt()) : 0;
                 latestFormDueDate = data.has("proxima_entrega_kpi")
                         && !data.get("proxima_entrega_kpi").isJsonNull()
                         ? data.get("proxima_entrega_kpi").getAsString() : null;
@@ -776,23 +784,27 @@ public class CollaboratorDashboardActivity extends AppCompatActivity {
                 int displayDelivered;
                 if (useShiftCounts) {
                     displayTotal = Math.max(latestRequiredShifts, latestPendingShifts);
-                    displayDelivered = (received > 0 || done > 0 || latestPendingShifts < displayTotal)
-                            ? Math.max(0, displayTotal - latestPendingShifts)
-                            : 0;
+                    // Count confirmed form units returned by the server. A missing
+                    // pending shift is not evidence that its form was submitted.
+                    displayDelivered = latestDeliveredShiftsKnown
+                            ? Math.min(displayTotal, latestDeliveredShifts)
+                            : Math.min(displayTotal, Math.max(done, received));
                 } else {
                     displayTotal = assigned;
                     displayDelivered = deliveredFormTypes;
                 }
+                int displayPending = useShiftCounts
+                        ? Math.max(0, displayTotal - displayDelivered) : latestPendingShifts;
                 setText(R.id.collab_tv_kpi_assigned_count, String.valueOf(displayTotal));
                 setText(R.id.collab_tv_kpi_completed_count, String.valueOf(displayDelivered));
                 setText(R.id.collab_tv_kpi_pending_count,
                         allowedCurrent
-                                ? String.valueOf(latestPendingShifts) : "—");
+                                ? String.valueOf(displayPending) : "—");
                 setText(R.id.collab_tv_stat_kpi_value, displayDelivered + "/" + displayTotal);
                 String kpiSub;
-                if (useShiftCounts && latestPendingShifts > 0) {
-                    kpiSub = "Semana " + data.getPeriod() + " · " + latestPendingShifts
-                            + (latestPendingShifts == 1 ? " turno pendiente" : " turnos pendientes");
+                if (useShiftCounts && displayPending > 0) {
+                    kpiSub = "Semana " + data.getPeriod() + " · " + displayPending
+                            + (displayPending == 1 ? " turno pendiente" : " turnos pendientes");
                 } else if (received > done) {
                     kpiSub = "Semana " + data.getPeriod() + " · Reporte recibido, en revisión";
                 } else if (useShiftCounts) {

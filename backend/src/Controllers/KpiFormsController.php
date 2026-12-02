@@ -96,6 +96,7 @@ final class KpiFormsController
             'proxima_entrega_kpi'=>$types ? $nextDue : null,
             'turnos_kpi_pendientes_hoy'=>$types ? $pendingToday : ['manana'=>false,'tarde'=>false],
             'calendario_laboral'=>$calendar,
+            'turnos_kpi_entregados'=>$types ? KpiFormCompletion::delivered($calendar,$completed,date('Y-m-d')) : 0,
             'turnos_kpi_pendientes'=>$types ? KpiFormCompletion::pending($calendar,$completed,date('Y-m-d')) : 0,
             'ausencia_aprobada'=>$leave ? [
                 'tipo'=>(string)$leave['tipo_permiso'],
@@ -153,6 +154,8 @@ final class KpiFormsController
                 || !is_array($payload) || array_is_list($payload)) {
                 Response::error('Tipo, identidad, revisión o contenido inválido', 422, 'VALIDATION_FAILED');
             }
+            if ($type==='PROGRAMACION' && !KpiFormCompletion::units($type,$payload))
+                Response::error('La ficha de Programación necesita fecha y turno válidos',422,'FORM_SHIFT_REQUIRED');
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($json === false || strlen($json) > 262144) Response::error('Reporte demasiado grande', 422, 'VALIDATION_FAILED');
             $key = $type . ':' . $uid;

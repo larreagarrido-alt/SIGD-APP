@@ -1210,6 +1210,7 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  check((int)$db->query("SELECT COUNT(*) FROM wp_ranking_cierres WHERE periodo_clave='2024-05'")->fetchColumn()===0,
        'automatic closure waits for pending KPI review');
  require __DIR__.'/shared_network_rate_cases.php';
+ require __DIR__.'/kpi_repair_proposal_cases.php';
  if(getenv('WSP_NATIVE_PUBLIC'))require __DIR__.'/face_native_fixture.php';
 } finally { proc_terminate($server); proc_close($server); }
 echo "RESULT: $passed passed. Synthetic schemas retained for inspection; no production access.\n";

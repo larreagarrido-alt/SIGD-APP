@@ -9,14 +9,18 @@ final class KpiFormCompletion
     {
         $units=[];
         if ($type==='PROGRAMACION') {
-            self::add($units,$payload['fecha']??null,$payload['turno']??null);
+            // A programming form is submitted per shift. A missing/unknown shift
+            // must never turn one report into a completed whole day.
+            if (self::isNamedShift($payload['turno']??null))
+                self::add($units,$payload['fecha']??null,$payload['turno']);
         } elseif ($type==='VENTAS') {
             if (!empty($payload['saved'])) self::add($units,$payload['fullDateFormatted']??null,null);
             foreach (($payload['days']??[]) as $day)
                 if (is_array($day) && !empty($day['saved']))
                     self::add($units,$day['fullDateFormatted']??null,null);
         } elseif ($type==='DISENADOR_JUNIOR') {
-            if (!empty($payload['biometricVerified'])) self::add($units,$payload['date']??null,$payload['shift']??null);
+            if (!empty($payload['biometricVerified']) && self::isNamedShift($payload['shift']??null))
+                self::add($units,$payload['date']??null,$payload['shift']);
         } else {
             foreach (($payload['days']??[]) as $day) {
                 if (!is_array($day)) continue;
@@ -30,6 +34,24 @@ final class KpiFormCompletion
         }
         ksort($units);
         return $units;
+    }
+
+    private static function isNamedShift(mixed $shift): bool
+    {
+        return is_string($shift) && preg_match('/MAÑANA|MANANA|MORNING|TARDE|AFTERNOON/iu', $shift) === 1;
+    }
+
+    public static function delivered(array $calendar, array $completed, string $today): int
+    {
+        $count=0;
+        foreach (($calendar['dias']??[]) as $day) {
+            if (!is_array($day) || !isset($day['fecha']) || $day['fecha']>$today
+                || !empty($day['permiso_aprobado'])) continue;
+            $date=(string)$day['fecha'];
+            if (!empty($day['manana']) && (!empty($completed[$date.':MANANA']) || !empty($completed[$date.':DIA']))) $count++;
+            if (!empty($day['tarde']) && (!empty($completed[$date.':TARDE']) || !empty($completed[$date.':DIA']))) $count++;
+        }
+        return $count;
     }
 
     private static function add(array &$units, mixed $rawDate, mixed $rawShift): void

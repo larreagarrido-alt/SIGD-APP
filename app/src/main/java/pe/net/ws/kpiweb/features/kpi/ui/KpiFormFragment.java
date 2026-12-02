@@ -800,6 +800,9 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
 
     private void loadShiftData(int shiftIdx) {
         currentShiftIndex = shiftIdx;
+        currentReport.setTurno(shiftIdx == 1
+                ? "Turno Tarde (03:30 PM - 06:30 PM)"
+                : "Turno Mañana (08:00 AM - 01:30 PM)");
         refreshShiftTabsUi();
         String shiftLabel = (shiftIdx == 0) ? "TURNO MAÑANA (08:00 AM - 01:30 PM)" : "TURNO TARDE (03:30 PM - 06:30 PM)";
         if (tvHeaderShiftBadge != null) {
@@ -1677,6 +1680,12 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
 
     private void persistProgrammerEvaluation(String fecha, int pct, String obs) {
         if (getContext() == null) return;
+        // Persist the visible date and shift, even when Spinner callbacks have
+        // not fired after changing days or switching to the second shift.
+        currentReport.setFecha(fecha);
+        currentReport.setTurno(currentShiftIndex == 1
+                ? "Turno Tarde (03:30 PM - 06:30 PM)"
+                : "Turno Mañana (08:00 AM - 01:30 PM)");
         pe.net.ws.kpiweb.core.session.SessionManager session =
                 new pe.net.ws.kpiweb.core.session.SessionManager(requireContext());
         boolean realAccount = session.isLoggedIn();

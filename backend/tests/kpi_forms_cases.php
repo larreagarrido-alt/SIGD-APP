@@ -44,6 +44,10 @@ check((api('/kpi/formularios/permitidos',null,$token)['data']['tipos_formulario'
     'restored effective permission exposes only approved cargo mapping');
 $mapping = $db->prepare('INSERT IGNORE INTO wp_kpi_formulario_cargos (id_cargo,tipo_formulario,aprobado_por,aprobado_en) VALUES (1,?,2,NOW())');
 foreach ($formTypes as $type) $mapping->execute([$type]);
+$missingShift=['tipo_formulario'=>'PROGRAMACION','registro_uid'=>'fixture-missing-shift',
+    'revision'=>1,'payload'=>['fecha'=>'2026-11-12','turno'=>null]];
+check(api('/kpi/formularios/sync',['records'=>[$missingShift]],$token)['code']===422,
+    'server rejects programmer form without a named shift instead of silently accepting it');
 $sortedTypes=$formTypes; sort($sortedTypes);
 check((api('/kpi/formularios/permitidos',null,$token)['data']['tipos_formulario']??null)===$sortedTypes,
     'authorized worker reads only forms approved for current cargo');
@@ -51,6 +55,7 @@ foreach ($formTypes as $i => $type) {
     $record = ['tipo_formulario'=>$type,'registro_uid'=>'fixture-form-'.$i,'revision'=>1,
         'payload'=>['fecha'=>'2026-11-12','campo'=>'synthetic-'.$type,
             'detalles'=>[['actividad'=>'fixture','observacion'=>'retained','conteo'=>$i]]]];
+    if ($type==='PROGRAMACION') $record['payload']['turno']='Turno Mañana';
     $saved = api('/kpi/formularios/sync',['records'=>[$record]],$token);
     $read = api('/kpi/formularios?tipo_formulario='.$type,null,$token);
     check($saved['code']===200 && ($saved['data']['id_trabajador']??null)===1
@@ -85,6 +90,23 @@ check(is_int($currentWeekAllowed['data']['turnos_kpi_pendientes']??null)
 check(($currentWeekAllowed['data']['turnos_kpi_pendientes_hoy']??null)
     ===['manana'=>false,'tarde'=>false],
     'daily reminder does not alert for a shift already covered by a confirmed report');
+if (date('Y-m-d') >= \WebSitePlus\Kpi\KpiOfficialScore::LAUNCH_DATE && (int)date('N') <= 6) {
+    $switchCargo->execute([6]);
+    $oneShift=['tipo_formulario'=>'PROGRAMACION','registro_uid'=>'fixture-one-programmer-shift',
+        'revision'=>1,'payload'=>['fecha'=>date('Y-m-d'),'turno'=>'Turno Mañana',
+            'actividades'=>[]]];
+    check(api('/kpi/formularios/sync',['records'=>[$oneShift]],$token)['code']===200,
+        'one programmer shift is accepted');
+    $oneShiftAllowed=api('/kpi/formularios/permitidos',null,$token);
+    check(($oneShiftAllowed['data']['turnos_kpi_entregados']??null)===1
+        && ($oneShiftAllowed['data']['turnos_kpi_pendientes_hoy']??null)
+            ===['manana'=>false,'tarde'=>true],
+        'one programmer report counts exactly one delivered shift');
+    $oneShiftId=(int)$db->query("SELECT id_detalle FROM wp_kpi_formularios_detalle WHERE registro_uid='fixture-one-programmer-shift'")->fetchColumn();
+    $db->exec("DELETE FROM wp_notificaciones WHERE referencia_tipo='kpi_formulario' AND referencia_id=".$oneShiftId);
+    $db->exec("DELETE FROM wp_kpi_formularios_detalle WHERE id_detalle=".$oneShiftId);
+    $switchCargo->execute([1]);
+}
 $currentWeekId=(int)$db->query("SELECT id_detalle FROM wp_kpi_formularios_detalle WHERE registro_uid='fixture-current-week-dashboard'")->fetchColumn();
 $db->exec("DELETE FROM wp_notificaciones WHERE referencia_tipo='kpi_formulario' AND referencia_id=".$currentWeekId);
 $db->exec("DELETE FROM wp_kpi_formularios_detalle WHERE id_detalle=".$currentWeekId);

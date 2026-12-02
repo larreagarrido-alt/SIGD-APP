@@ -13,6 +13,9 @@ $calendar=['dias'=>[
 ]];
 checkCompletion(Completion::pending($calendar,[],'2026-11-23')===2,'two required shifts');
 checkCompletion(Completion::pending($calendar,['2026-11-23:MANANA'=>true],'2026-11-23')===1,'one shift completed');
+checkCompletion(Completion::delivered($calendar,['2026-11-23:MANANA'=>true],'2026-11-23')===1,'one actual shift delivered, not two');
+checkCompletion(Completion::units('PROGRAMACION',['fecha'=>'2026-11-23','turno'=>''])===[],'programmer report without a shift cannot cover a whole day');
+checkCompletion(Completion::units('PROGRAMACION',['fecha'=>'2026-11-23','turno'=>'Turno Mañana'])===['2026-11-23:MANANA'=>true],'programmer morning report covers only morning');
 checkCompletion(Completion::pending($calendar,['2026-11-23:DIA'=>true],'2026-11-25')===1,'daily report covers its day; leave excluded');
 checkCompletion(Completion::units('DISENADOR_JUNIOR',['date'=>'23/11/2026','shift'=>'Mañana','biometricVerified'=>true])===['2026-11-23:MANANA'=>true],'junior verified shift');
 checkCompletion(Completion::units('DISENADOR_JUNIOR',['date'=>'23/11/2026','shift'=>'Mañana','biometricVerified'=>false])===[],'junior draft excluded');
