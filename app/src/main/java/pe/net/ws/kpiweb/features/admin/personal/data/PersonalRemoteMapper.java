@@ -46,6 +46,7 @@ public final class PersonalRemoteMapper {
                 "", "", "", "Sin evaluación registrada", "", "", 0, 0, 0,
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         employee.setPhotoUrl(value(row, "foto_perfil"));
+        employee.setWorkerCode(value(row, "codigo_trabajador"));
         return employee;
     }
 
@@ -97,6 +98,7 @@ public final class PersonalRemoteMapper {
                 count(summary,"indicadores_asignados"),approved,awaiting,
                 history,indicators,Collections.emptyList());
         detail.setPhotoUrl(base.getPhotoUrl());
+        detail.setWorkerCode(base.getWorkerCode());
         return detail;
     }
 }

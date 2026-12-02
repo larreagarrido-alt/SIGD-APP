@@ -64,6 +64,10 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
 
     private TextView reportsCount, reportsEmptyTitle, reportsEmptySubtitle, reportsToggleText;
     private View reportsSearchContainer, reportsSearchClear, reportsEmpty, reportsToggleBtn;
+    private View reportsOverview, reportsFilters;
+    private TextView reportsTotalValue, reportsPendingValue, reportsApprovedValue;
+    private TextView[] reportsFilterChips;
+    private String selectedReportFilter = "ALL";
     private ImageView reportsSearchIcon, reportsToggleIcon;
     private EditText reportsSearch;
     private RecyclerView reportsRecycler;
@@ -137,6 +141,15 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
         reportsToggleBtn = findViewById(R.id.kpi_reports_toggle_btn);
         reportsToggleText = findViewById(R.id.kpi_reports_toggle_text);
         reportsToggleIcon = findViewById(R.id.kpi_reports_toggle_icon);
+        reportsOverview = findViewById(R.id.kpi_reports_overview);
+        reportsFilters = findViewById(R.id.kpi_reports_filters);
+        reportsTotalValue = findViewById(R.id.kpi_reports_total_value);
+        reportsPendingValue = findViewById(R.id.kpi_reports_pending_value);
+        reportsApprovedValue = findViewById(R.id.kpi_reports_approved_value);
+        reportsFilterChips = new TextView[]{findViewById(R.id.kpi_reports_filter_all),
+                findViewById(R.id.kpi_reports_filter_pending),
+                findViewById(R.id.kpi_reports_filter_approved),
+                findViewById(R.id.kpi_reports_filter_observed)};
 
         reportsCenter = getIntent().getBooleanExtra(EXTRA_REPORTS_CENTER, false);
         receivedDateFilter = getIntent().getStringExtra(EXTRA_RECEIVED_DATE);
@@ -176,18 +189,21 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
         });
 
         setupReportSearch();
+        setupReportFilters();
         if (reportsCenter) {
             TextView heading = findViewById(R.id.kpi_official_heading);
-            heading.setText("Reportes recibidos");
+            heading.setText("Reportes KPI");
             ((TextView) findViewById(R.id.kpi_official_header_subtitle))
                     .setText(!receivedDateFilter.isEmpty() ? "Recibidos el " + receivedDateFilter
                             : !evaluationStateFilter.isEmpty() ? "Evaluaciones " + evaluationStateFilter.toLowerCase()
-                            : "Consulta el estado y abre cada formulario");
+                            : "Revisa las entregas de tu equipo");
             ((android.widget.ImageView) findViewById(R.id.kpi_official_header_icon))
                     .setImageResource(R.drawable.admin_ic_reports);
             findViewById(R.id.kpi_official_header_card)
                     .setBackgroundResource(R.drawable.admin_bg_kpi_reports_header);
-            ((TextView)findViewById(R.id.kpi_reports_section_title)).setText("Formularios enviados por el equipo");
+            ((TextView)findViewById(R.id.kpi_reports_section_title)).setText("Fichas del equipo");
+            reportsOverview.setVisibility(View.VISIBLE);
+            reportsFilters.setVisibility(View.VISIBLE);
             int[] managementSections = { R.id.kpi_period_card, R.id.kpi_admin_section_title,
                     R.id.kpi_admin_cards, R.id.kpi_definitions_empty, R.id.kpi_definitions_list,
                     R.id.kpi_closure_heading, R.id.kpi_action_approve_policy,
@@ -235,6 +251,37 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
             }
             @Override public void afterTextChanged(Editable s) {}
         });
+    }
+
+    private void setupReportFilters() {
+        String[] kinds = {"ALL", "PENDING", "APPROVED", "OBSERVED"};
+        for (int i = 0; i < reportsFilterChips.length; i++) {
+            final String kind = kinds[i];
+            reportsFilterChips[i].setOnClickListener(v -> {
+                selectedReportFilter = kind;
+                renderReports();
+            });
+        }
+    }
+
+    private void renderReportFilters(int total, int pending, int approved, int observed) {
+        if (!reportsCenter) return;
+        String[] kinds = {"ALL", "PENDING", "APPROVED", "OBSERVED"};
+        String[] labels = {"Todos " + total, "Por decidir " + pending,
+                "Aprobados " + approved, "Observados " + observed};
+        for (int i = 0; i < reportsFilterChips.length; i++) {
+            TextView chip = reportsFilterChips[i];
+            boolean selected = kinds[i].equals(selectedReportFilter);
+            chip.setText(labels[i]);
+            chip.setBackgroundResource(selected ? R.drawable.admin_bg_ranking_mini_chip
+                    : R.drawable.admin_bg_reports_action);
+            chip.setTextColor(getColor(selected ? R.color.admin_purple_accent
+                    : R.color.admin_text_secondary));
+            chip.setSelected(selected);
+        }
+        reportsTotalValue.setText(String.valueOf(total));
+        reportsPendingValue.setText(String.valueOf(pending));
+        reportsApprovedValue.setText(String.valueOf(approved));
     }
 
     private boolean sameAccount() {
@@ -415,21 +462,29 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
     private void renderReports() {
         String query = reportsSearch != null ? reportsSearch.getText().toString().trim() : "";
         List<JsonObject> filtered = new ArrayList<>();
+        int baseTotal = 0, basePending = 0, baseApproved = 0, baseObserved = 0;
         for (JsonObject item : allReports) {
             if ((!receivedDateFilter.isEmpty()
                     && !AdminKpiOfficialFormatter.safeString(item, "actualizado_en").startsWith(receivedDateFilter))
                     || (!evaluationStateFilter.isEmpty()
                     && !evaluationStateFilter.equals(AdminKpiOfficialFormatter.safeString(item, "estado_evaluacion"))))
                 continue;
+            String kind = AdminKpiOfficialFormatter.reportStatus(item);
+            baseTotal++;
+            if ("APPROVED".equals(kind)) baseApproved++;
+            else if ("OBSERVED".equals(kind)) baseObserved++;
+            else basePending++;
+            if (!"ALL".equals(selectedReportFilter) && !selectedReportFilter.equals(kind)) continue;
             if (AdminKpiOfficialFormatter.matchesReportQuery(item, query)) {
                 filtered.add(item);
             }
         }
+        renderReportFilters(baseTotal, basePending, baseApproved, baseObserved);
 
         if (query.isEmpty()) {
             reportsCount.setText(String.valueOf(filtered.size()));
         } else {
-            reportsCount.setText(filtered.size() + " de " + allReports.size());
+            reportsCount.setText(filtered.size() + " de " + baseTotal);
         }
 
         if (filtered.isEmpty()) {
@@ -444,7 +499,7 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                 } else {
                     reportsEmptyTitle.setText("Sin coincidencias");
                     reportsEmptySubtitle.setText(query.isEmpty()
-                            ? "No hay formularios para este día o estado en la lista recibida."
+                            ? "No hay fichas en este estado. Prueba otro filtro."
                             : "No se encontraron reportes que coincidan con \"" + query + "\".");
                 }
             }

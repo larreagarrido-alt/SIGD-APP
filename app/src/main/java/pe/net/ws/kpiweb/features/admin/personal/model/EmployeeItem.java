@@ -32,6 +32,7 @@ public class EmployeeItem implements Serializable {
     }
 
     private final String id;
+    private String workerCode = "";
     private final String name;
     private final String role;
     private final String department;
@@ -133,6 +134,9 @@ public class EmployeeItem implements Serializable {
     public String getId() {
         return id;
     }
+
+    public String getWorkerCode() { return workerCode; }
+    public void setWorkerCode(String code) { workerCode = code == null ? "" : code.trim(); }
 
     public String getName() {
         return name;

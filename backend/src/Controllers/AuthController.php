@@ -38,7 +38,7 @@ final class AuthController
         // 2. Buscar usuario en la base existente
         $stmt = $db->prepare('
             SELECT u.*, r.nombre AS rol_nombre,
-                   t.nombres, t.apellidos, t.dni, t.email, t.estado AS estado_trabajador,
+                   t.nombres, t.apellidos, t.dni, t.codigo_trabajador, t.email, t.estado AS estado_trabajador,
                    t.tipo AS tipo_trabajador, t.id_cargo, t.id_agencia, t.id_supervisor, t.foto_perfil,
                    CONCAT(supervisor.nombres, CHAR(32), supervisor.apellidos) AS supervisor_nombre,
                    c.nombre AS cargo_nombre,
@@ -119,6 +119,7 @@ final class AuthController
             ],
             'worker' => $user['id_trabajador'] ? [
                 'id_trabajador'      => (int) $user['id_trabajador'],
+                'codigo_trabajador'  => $user['codigo_trabajador'],
                 'dni'                => $user['dni'],
                 'nombres'            => $user['nombres'],
                 'apellidos'          => $user['apellidos'],
@@ -194,7 +195,7 @@ final class AuthController
         $workerShift = null;
         if (!empty($userSession['id_trabajador'])) {
             $stWorker = $db->prepare('
-                SELECT t.nombres, t.apellidos, t.dni, t.email, t.foto_perfil,
+                SELECT t.nombres, t.apellidos, t.dni, t.codigo_trabajador, t.email, t.foto_perfil,
                        CONCAT(supervisor.nombres, CHAR(32), supervisor.apellidos) AS supervisor_nombre,
                        c.nombre AS cargo_nombre, a.nombre AS agencia_nombre
                 FROM trabajadores t
@@ -223,6 +224,7 @@ final class AuthController
             ],
             'worker' => $workerProfile ? [
                 'id_trabajador'      => (int) $userSession['id_trabajador'],
+                'codigo_trabajador'  => $workerProfile['codigo_trabajador'],
                 'dni'                => $workerProfile['dni'],
                 'nombres'            => $workerProfile['nombres'],
                 'apellidos'          => $workerProfile['apellidos'],

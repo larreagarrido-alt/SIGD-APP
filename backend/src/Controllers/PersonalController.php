@@ -86,7 +86,9 @@ final class PersonalController
         }
         $limit=(int)$limit;$offset=(int)$offset;
 
-        $sql = 'SELECT *, (SELECT t.foto_perfil FROM trabajadores t WHERE t.id_trabajador=vw_wp_empleados_estado.id_trabajador LIMIT 1) AS foto_perfil FROM vw_wp_empleados_estado WHERE estado_asistencia="Activo" AND situacion_websiteplus<>"DESVINCULADO"';
+        $sql = 'SELECT *, (SELECT t.foto_perfil FROM trabajadores t WHERE t.id_trabajador=vw_wp_empleados_estado.id_trabajador LIMIT 1) AS foto_perfil,
+            (SELECT t.codigo_trabajador FROM trabajadores t WHERE t.id_trabajador=vw_wp_empleados_estado.id_trabajador LIMIT 1) AS codigo_trabajador
+            FROM vw_wp_empleados_estado WHERE estado_asistencia="Activo" AND situacion_websiteplus<>"DESVINCULADO"';
         $params = [];
         if($scope!=='TODOS'){
             $own=(int)($session['id_trabajador']??0);
@@ -141,6 +143,7 @@ final class PersonalController
 
         $stmt = $db->prepare('SELECT *,
             (SELECT t.foto_perfil FROM trabajadores t WHERE t.id_trabajador=vw_wp_empleados_estado.id_trabajador LIMIT 1) AS foto_perfil,
+            (SELECT t.codigo_trabajador FROM trabajadores t WHERE t.id_trabajador=vw_wp_empleados_estado.id_trabajador LIMIT 1) AS codigo_trabajador,
             (SELECT p.fecha_inicio FROM wp_periodos_laborales p
                 WHERE p.id_trabajador=vw_wp_empleados_estado.id_trabajador AND p.fecha_fin IS NULL
                 ORDER BY p.fecha_inicio DESC,p.id_periodo DESC LIMIT 1) AS fecha_inicio

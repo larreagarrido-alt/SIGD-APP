@@ -12,6 +12,7 @@ public final class SessionManager {
     private static final String KEY_USERNAME = "username";
     private static final String KEY_ROL_ID = "rol_id";
     private static final String KEY_WORKER_ID = "worker_id";
+    private static final String KEY_WORKER_CODE = "worker_code";
     private static final String KEY_FULL_NAME = "full_name";
     private static final String KEY_CARGO_NAME = "cargo_name";
     private static final String KEY_CARGO_ID = "cargo_id";
@@ -65,7 +66,7 @@ public final class SessionManager {
                 .putString(KEY_WORKER_TIPO, workerTipo != null ? workerTipo : "")
                 .remove(KEY_POINTS_BALANCE);
         if (refreshToken != null && !refreshToken.isEmpty()) editor.remove(KEY_PREVIOUS_ACCESS);
-        if (!sameWorker) editor.remove(KEY_WORKER_EMAIL).remove(KEY_WORKER_PHOTO).remove(KEY_WORKER_STATUS).remove(KEY_SUPERVISOR_NAME).remove(KEY_DNI).remove(KEY_CARGO_ID);
+        if (!sameWorker) editor.remove(KEY_WORKER_EMAIL).remove(KEY_WORKER_PHOTO).remove(KEY_WORKER_STATUS).remove(KEY_SUPERVISOR_NAME).remove(KEY_DNI).remove(KEY_CARGO_ID).remove(KEY_WORKER_CODE);
         editor.apply();
         if (appContext != null && refreshToken != null && !refreshToken.isEmpty())
             new SessionRefreshStore(appContext).save(refreshToken);
@@ -151,6 +152,15 @@ public final class SessionManager {
 
     public int getWorkerId() {
         return prefs.getInt(KEY_WORKER_ID, 0);
+    }
+
+    public String getWorkerCode() {
+        return prefs.getString(KEY_WORKER_CODE, "");
+    }
+
+    public void saveVerifiedWorkerCode(int workerId, String code) {
+        if (!isLoggedIn() || workerId <= 0 || workerId != getWorkerId()) return;
+        prefs.edit().putString(KEY_WORKER_CODE, code == null ? "" : code.trim()).apply();
     }
 
     public String getCargoName() {

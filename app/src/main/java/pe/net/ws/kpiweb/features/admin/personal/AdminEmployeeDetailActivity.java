@@ -240,7 +240,8 @@ public class AdminEmployeeDetailActivity extends AppCompatActivity {
     private void bindEmployeeHeader() {
         tvName.setText(employee.getName());
         tvRole.setText(employee.getRole());
-        tvDeptCode.setText(employee.getDepartment() + " • " + employee.getId());
+        tvDeptCode.setText(employee.getWorkerCode().isEmpty()
+                ? employee.getDepartment() : employee.getDepartment() + " • " + employee.getWorkerCode());
         tvAvatar.setText(employee.getAvatarInitials());
         try {
             CollaboratorProfilePhotoLoader.load(this, ivPhoto, tvAvatar,

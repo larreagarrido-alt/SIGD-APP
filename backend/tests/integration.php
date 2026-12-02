@@ -52,6 +52,7 @@ $admin->exec("INSERT INTO cargos (id_cargo,nombre,sueldo_base) VALUES
     (15,'Community Manager Junior',0),(16,'Community Manager Senior',0),
     (17,'Creativo / Videógrafo',0)");
 $admin->exec("INSERT INTO trabajadores (id_trabajador,dni,nombres,apellidos,fecha_nacimiento,id_cargo,id_agencia,tipo,fecha_inicio,estado) VALUES (1,'00000001','Fixture','One','2000-01-01',1,1,'Practicante','2026-01-01','Activo'),(2,'00000002','Fixture','Two','2000-01-01',1,1,'Colaborador','2026-01-01','Activo')");
+$admin->exec("UPDATE trabajadores SET codigo_trabajador=CASE id_trabajador WHEN 1 THEN 'WS-9012' WHEN 2 THEN 'WS-9002' END WHERE id_trabajador IN (1,2)");
 $admin->exec("INSERT INTO tipo_vigencias (id_trabajador,vigente_desde,tipo,id_cargo,origen) VALUES (1,'2026-01-01','Practicante',1,'BASELINE'),(2,'2026-01-01','Colaborador',1,'BASELINE')");
 $schedule=$admin->prepare('INSERT INTO horario_practicantes (id_trabajador,dia,asiste,asiste_manana,asiste_tarde,hora_inicio,hora_fin,hora_inicio_tarde,hora_fin_tarde) VALUES (?,?,1,1,1,"08:00","13:30","15:30","18:30")');
 foreach ([1,2] as $worker) foreach (['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'] as $day) $schedule->execute([$worker,$day]);
@@ -217,6 +218,9 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
        && ($profile['data']['worker']['id_agencia'] ?? null)===1
        && ($profile['data']['worker']['id_trabajador'] ?? null)===1,
        'HTTP auth/me returns worker, cargo and agency IDs for Android navigation');
+ check(($login['data']['worker']['codigo_trabajador'] ?? null)==='WS-9012'
+       && ($profile['data']['worker']['codigo_trabajador'] ?? null)==='WS-9012',
+       'login and profile expose the assigned worker code, not the numeric database ID');
  check(in_array('kpi.ver',$profile['data']['permissions'] ?? [],true)
        && !in_array('dashboard.admin',$profile['data']['permissions'] ?? [],true),
        'HTTP effective permissions are resolved from the existing identity');
@@ -801,12 +805,18 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
        'empty dashboard KPI period returns numeric zero counts for notices');
  check(api('/dashboard/resumen?periodo=2026-W99',null,$adminToken)['code']===422,
        'dashboard rejects an invalid ISO week');
- check(api('/personal',null,$adminToken)['code']===200,'HTTP admin personnel list available');
+ $personalList=api('/personal',null,$adminToken);
+ check($personalList['code']===200,'HTTP admin personnel list available');
+ check(count(array_filter($personalList['data']['empleados']??[],
+     static fn(array $item): bool => ($item['codigo_trabajador']??null)==='WS-9012'))===1,
+     'personnel list exposes the assigned worker code');
  $personalDetail=api('/personal/1',null,$adminToken);
  check($personalDetail['code']===200 && isset($personalDetail['data']['kpi_resumen'])
        && isset($personalDetail['data']['kpi_indicadores'])
        && isset($personalDetail['data']['kpi_historial']),
        'HTTP personnel detail includes real current-month KPI summary and history');
+ check(($personalDetail['data']['empleado']['codigo_trabajador'] ?? null)==='WS-9012',
+       'personnel detail exposes the actual assigned worker code');
  check(api('/personal/1/foto')['code']===401,'profile photo requires authentication');
  check(api('/personal/1/foto',null,$adminToken)['code']===404,
        'profile photo endpoint has no public fallback or synthetic personal image');
@@ -851,6 +861,10 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
  check($received['code']===200 && count(array_filter($received['data']['reportes']??[],
      static fn(array $item): bool => (int)($item['id_detalle']??0)===$report))===1,
      'admin receives the confirmed report before review');
+ $reportRows=array_values(array_filter($received['data']['reportes']??[],
+     static fn(array $item): bool => (int)($item['id_detalle']??0)===$report));
+ check(($reportRows[0]['codigo_trabajador']??null)==='WS-9012',
+       'admin report exposes the assigned worker code');
  check(api('/kpi/oficial/reportes/'.$report.'/evaluar',['observacion'=>'Synthetic verified measurement'],$token)['code']===403,
        'worker cannot review own report');
  $reviewed=api('/kpi/oficial/reportes/'.$report.'/evaluar',[

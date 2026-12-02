@@ -30,6 +30,7 @@ public class AdminKpiOfficialFormatterTest {
         report.addProperty("id_detalle", 10);
         report.addProperty("tipo_formulario", "PROGRAMACIÓN");
         report.addProperty("id_trabajador", 12);
+        report.addProperty("codigo_trabajador", "WS-0012");
         report.addProperty("evaluaciones_vinculadas", 0);
 
         assertTrue(AdminKpiOfficialFormatter.matchesReportQuery(report, ""));
@@ -39,7 +40,21 @@ public class AdminKpiOfficialFormatterTest {
         assertTrue(AdminKpiOfficialFormatter.matchesReportQuery(report, "PROGRAMACIÓN"));
         assertTrue(AdminKpiOfficialFormatter.matchesReportQuery(report, "trabajador 12"));
         assertTrue(AdminKpiOfficialFormatter.matchesReportQuery(report, "12"));
+        assertTrue(AdminKpiOfficialFormatter.matchesReportQuery(report, "WS-0012"));
         assertFalse(AdminKpiOfficialFormatter.matchesReportQuery(report, "ventas"));
         assertFalse(AdminKpiOfficialFormatter.matchesReportQuery(report, "trabajador 99"));
+    }
+
+    @Test
+    public void separatesReceivedReportsFromApprovedAndObservedResults() {
+        JsonObject report = new JsonObject();
+        assertEquals("PENDING", AdminKpiOfficialFormatter.reportStatus(report));
+        report.addProperty("estado_evaluacion", "Entregado");
+        assertEquals("PENDING", AdminKpiOfficialFormatter.reportStatus(report));
+        report.addProperty("estado_evaluacion", "Aprobado");
+        assertEquals("APPROVED", AdminKpiOfficialFormatter.reportStatus(report));
+        report.addProperty("estado_evaluacion", "Observado");
+        assertEquals("OBSERVED", AdminKpiOfficialFormatter.reportStatus(report));
+        assertEquals("02/12/2026", AdminKpiOfficialFormatter.displayDate("2026-12-02"));
     }
 }

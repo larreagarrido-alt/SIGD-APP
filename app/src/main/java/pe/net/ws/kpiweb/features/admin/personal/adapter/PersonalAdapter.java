@@ -147,14 +147,14 @@ public class PersonalAdapter extends RecyclerView.Adapter<PersonalAdapter.Employ
             }
 
             String dept = item.getDepartment() != null ? item.getDepartment().trim() : "";
-            String id = item.getId() != null ? item.getId().trim() : "";
+            String id = item.getWorkerCode();
             String metaText;
             if (!dept.isEmpty() && !id.isEmpty()) {
-                metaText = dept + " · #" + id;
+                metaText = dept + " · " + id;
             } else if (!dept.isEmpty()) {
                 metaText = dept;
             } else if (!id.isEmpty()) {
-                metaText = "Código #" + id;
+                metaText = "Código " + id;
             } else {
                 metaText = "";
             }

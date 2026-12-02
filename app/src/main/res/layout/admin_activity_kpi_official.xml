@@ -428,6 +428,81 @@
             android:layout_marginTop="2dp"
             android:orientation="vertical" />
 
+        <!-- Resumen y filtros de la bandeja de reportes. Solo aparecen en Reportes. -->
+        <LinearLayout
+            android:id="@+id/kpi_reports_overview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/admin_bg_reports_summary"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Bandeja de entregas"
+                android:textColor="@color/admin_text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Primero revisa la ficha; el resultado y los puntos se confirman al aprobarla."
+                android:textColor="@color/admin_text_secondary"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView android:id="@+id/kpi_reports_total_value"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0" android:textColor="@color/admin_text_primary"
+                        android:textSize="27sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Recibidos" android:textColor="@color/admin_text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView android:id="@+id/kpi_reports_pending_value"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0" android:textColor="@color/admin_status_pending"
+                        android:textSize="27sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Por decidir" android:textColor="@color/admin_text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView android:id="@+id/kpi_reports_approved_value"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0" android:textColor="@color/admin_status_delivered"
+                        android:textSize="27sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Aprobados" android:textColor="@color/admin_text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- 4. SECCIÓN: REPORTES PARA REVISIÓN -->
         <LinearLayout
             android:id="@+id/kpi_reports_section_header"
@@ -461,7 +536,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Consulta y seguimiento de evaluaciones"
+                    android:text="Personas, fichas y estado de revisión"
                     android:textColor="@color/admin_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -481,6 +556,27 @@
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <HorizontalScrollView
+            android:id="@+id/kpi_reports_filters"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fillViewport="false"
+            android:scrollbars="none"
+            android:visibility="gone">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView android:id="@+id/kpi_reports_filter_all"
+                    style="@style/AdminReportsFilter" android:text="Todos" />
+                <TextView android:id="@+id/kpi_reports_filter_pending"
+                    style="@style/AdminReportsFilter" android:text="Por decidir" />
+                <TextView android:id="@+id/kpi_reports_filter_approved"
+                    style="@style/AdminReportsFilter" android:text="Aprobados" />
+                <TextView android:id="@+id/kpi_reports_filter_observed"
+                    style="@style/AdminReportsFilter" android:text="Observados" />
+            </LinearLayout>
+        </HorizontalScrollView>
 
         <!-- Barra de búsqueda local de reportes -->
         <LinearLayout
@@ -510,7 +606,7 @@
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="Buscar reporte o trabajador..."
+                android:hint="Buscar nombre, código WS o ficha..."
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"

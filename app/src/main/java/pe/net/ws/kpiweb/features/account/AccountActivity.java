@@ -242,7 +242,7 @@ public class AccountActivity extends AppCompatActivity {
             ((TextView) findViewById(R.id.account_tv_name_label)).setText("Nombre registrado");
             ((TextView) findViewById(R.id.account_tv_department_label)).setText("Agencia o área");
             ((TextView) findViewById(R.id.account_tv_employee_id_label)).setText(
-                    session.getWorkerId() > 0 ? "ID de trabajador" : "ID de usuario");
+                    session.getWorkerId() > 0 ? "Código de trabajador" : "ID de usuario");
             if (tvDataState != null) tvDataState.setVisibility(View.VISIBLE);
         }
         populateViews(currentProfile);
@@ -253,7 +253,8 @@ public class AccountActivity extends AppCompatActivity {
         if (name.isEmpty()) name = session.getUsername().trim();
         String status = session.getWorkerId() > 0 ? session.getWorkerStatus() : "Por consultar";
         UserProfile profile = new UserProfile(
-                String.valueOf(session.getWorkerId() > 0 ? session.getWorkerId() : session.getUserId()),
+                session.getWorkerId() > 0 ? displayServerField(session.getWorkerCode())
+                        : String.valueOf(session.getUserId()),
                 name.isEmpty() ? "Nombre no registrado" : name,
                 session.getWorkerEmail(), "", session.getCargoName(), session.getAgenciaName(),
                 currentRole, "", "", status);
@@ -306,7 +307,9 @@ public class AccountActivity extends AppCompatActivity {
                 if (worker != null) session.updateVerifiedWorkerDetails(expectedWorkerId, fullName,
                         worker.getCargoNombre(), worker.getAgenciaNombre(), worker.getTipo(),
                         worker.getEmail(), worker.getFotoPerfil(), worker.getEstado());
-                currentProfile = new UserProfile(String.valueOf(expectedWorkerId > 0 ? expectedWorkerId : expectedUserId), fullName,
+                if (worker != null) session.saveVerifiedWorkerCode(expectedWorkerId, worker.getCodigoTrabajador());
+                currentProfile = new UserProfile(worker == null ? String.valueOf(expectedUserId)
+                        : displayServerField(worker.getCodigoTrabajador()), fullName,
                         worker == null ? "" : worker.getEmail(), worker == null ? "" : worker.getTelefono(),
                         worker == null ? "" : worker.getCargoNombre(), worker == null ? "" : worker.getAgenciaNombre(),
                         currentRole, worker == null ? "" : worker.getFechaInicio(),

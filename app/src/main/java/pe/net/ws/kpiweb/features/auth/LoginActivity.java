@@ -401,6 +401,8 @@ public class LoginActivity extends AppCompatActivity {
         sessionManager.saveSession(tokens.getAccessToken(), tokens.getRefreshToken(),
                 data.getUser().getIdUsuario(), data.getUser().getUsername(), data.getUser().getIdRol(),
                 worker != null ? worker.getIdTrabajador() : 0, fullName);
+        if (worker != null) sessionManager.saveVerifiedWorkerCode(
+                worker.getIdTrabajador(), worker.getCodigoTrabajador());
         pe.net.ws.kpiweb.features.notifications.PushRegistration.ensure(this);
         FaceTiming.log(this,"session_save",started);
     }

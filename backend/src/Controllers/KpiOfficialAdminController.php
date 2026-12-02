@@ -130,6 +130,8 @@ final class KpiOfficialAdminController
                 WHERE v.id_trabajador=f.id_trabajador LIMIT 1) AS nombre_completo,
             (SELECT t.foto_perfil FROM trabajadores t
                 WHERE t.id_trabajador=f.id_trabajador LIMIT 1) AS foto_perfil,
+            (SELECT t.codigo_trabajador FROM trabajadores t
+                WHERE t.id_trabajador=f.id_trabajador LIMIT 1) AS codigo_trabajador,
             (SELECT c.nombre FROM cargos c WHERE c.id_cargo=f.id_cargo LIMIT 1) AS cargo_nombre
             FROM wp_kpi_formularios_detalle f
             LEFT JOIN wp_kpi_reporte_evaluaciones l ON l.id_detalle=f.id_detalle
@@ -151,6 +153,8 @@ final class KpiOfficialAdminController
             $payload=json_decode((string)$row['payload_json'],true);
             unset($row['payload_json']);
             $row['fecha_reporte']=substr((string)$row['actualizado_en'],0,10);
+            $row['turno_reporte']=is_array($payload) && isset($payload['turno'])
+                && is_string($payload['turno']) ? $payload['turno'] : null;
             if (!is_array($payload) || $period===null || ($rules[(int)$row['id_cargo']]??null)!==$period) continue;
             $units=KpiFormCompletion::units($type,$payload);
             if (!$units) continue;

@@ -71,7 +71,9 @@ public final class LivePersonalDataSource implements PersonalDataSource {
                     && !department.equalsIgnoreCase(item.getDepartment())) continue;
             if (status != null && status != item.getWorkStatus()) continue;
             if (!q.isEmpty() && !normalized(item.getName()).contains(q)
-                    && !normalized(item.getRole()).contains(q) && !normalized(item.getId()).contains(q)) continue;
+                    && !normalized(item.getRole()).contains(q)
+                    && !normalized(item.getWorkerCode()).contains(q)
+                    && !normalized(item.getId()).contains(q)) continue;
             result.add(item);
         }
         return result;

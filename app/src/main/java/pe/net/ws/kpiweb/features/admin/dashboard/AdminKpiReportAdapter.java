@@ -58,28 +58,36 @@ final class AdminKpiReportAdapter extends RecyclerView.Adapter<AdminKpiReportAda
         String worker = AdminKpiOfficialFormatter.formatWorkerLabel(
                 AdminKpiOfficialFormatter.safeString(item, "nombre_completo"), workerId);
         String cargo = AdminKpiOfficialFormatter.safeString(item, "cargo_nombre");
+        String workerCode = AdminKpiOfficialFormatter.safeString(item, "codigo_trabajador");
         String date = AdminKpiOfficialFormatter.safeString(item, "fecha_reporte");
+        String shift = AdminKpiOfficialFormatter.safeString(item, "turno_reporte");
         String state = AdminKpiOfficialFormatter.safeString(item, "estado_evaluacion");
+        String statusKind = AdminKpiOfficialFormatter.reportStatus(item);
         String approvedPercent = AdminKpiOfficialFormatter.safeString(item, "porcentaje_cumplimiento");
         String estimatedPercent = AdminKpiOfficialFormatter.safeString(item, "porcentaje_estimado");
-        String evalText = evals == 0 ? "Recibido · por evaluar"
-                : "Entregado".equalsIgnoreCase(state) ? "Calculado · pendiente de decisión"
-                : state.isEmpty() ? "En revisión" : state;
+        String evalText = "APPROVED".equals(statusKind) ? "Aprobado"
+                : "OBSERVED".equals(statusKind) ? "Revisar observación"
+                : evals == 0 ? "Por revisar" : "Por decidir";
 
         holder.title.setText(worker);
-        holder.subtitle.setText((cargo.isEmpty() ? "Cargo no disponible" : cargo) + " · " + area);
+        holder.subtitle.setText(cargo.isEmpty() ? "Cargo no disponible" : cargo);
+        holder.code.setText(workerCode);
+        holder.code.setVisibility(workerCode.isEmpty() ? View.GONE : View.VISIBLE);
         holder.initials.setText(initials(worker));
         if (holder.itemView.getContext() instanceof Activity) {
             CollaboratorProfilePhotoLoader.load((Activity) holder.itemView.getContext(),
                     holder.photo, holder.initials,
                     AdminKpiOfficialFormatter.safeString(item, "foto_perfil"), workerId);
         }
-        holder.meta.setText("Ficha #" + reportId + (date.isEmpty() ? "" : " · " + date));
+        String shortShift = shift.toLowerCase(java.util.Locale.ROOT).contains("tarde") ? " · Tarde"
+                : shift.toLowerCase(java.util.Locale.ROOT).contains("mañana")
+                || shift.toLowerCase(java.util.Locale.ROOT).contains("manana") ? " · Mañana" : "";
+        holder.meta.setText(area + " · Ficha #" + reportId
+                + (date.isEmpty() ? "" : " · " + AdminKpiOfficialFormatter.displayDate(date))
+                + shortShift);
         holder.evals.setText(evalText);
-        boolean approved = state.equalsIgnoreCase("APROBADA")
-                || state.equalsIgnoreCase("APROBADO");
-        boolean observed = state.equalsIgnoreCase("OBSERVADA")
-                || state.equalsIgnoreCase("OBSERVADO");
+        boolean approved = "APPROVED".equals(statusKind);
+        boolean observed = "OBSERVED".equals(statusKind);
         holder.evals.setBackgroundResource(approved
                 ? R.drawable.admin_bg_kpi_badge_approved
                 : observed ? R.drawable.admin_bg_kpi_badge_pending
@@ -95,7 +103,7 @@ final class AdminKpiReportAdapter extends RecyclerView.Adapter<AdminKpiReportAda
         android.graphics.drawable.Drawable statusIcon = holder.evals.getCompoundDrawables()[0];
         if (statusIcon != null) statusIcon.setTint(holder.evals.getCurrentTextColor());
         if (!approvedPercent.isEmpty() && approved) {
-            holder.score.setText("Resultado aprobado: " + approvedPercent + " % · "
+            holder.score.setText("Resultado confirmado: " + approvedPercent + " % · "
                     + AdminKpiOfficialFormatter.safeString(item, "puntos_otorgados") + " puntos");
         } else if (!estimatedPercent.isEmpty()) {
             String explanation="";
@@ -105,18 +113,21 @@ final class AdminKpiReportAdapter extends RecyclerView.Adapter<AdminKpiReportAda
                         + " de " + AdminKpiOfficialFormatter.safeString(detail,"meta_tareas")
                         + " tareas válidas del día";
             }
-            holder.score.setText("Avance calculado: " + estimatedPercent + " %" + explanation
-                    + " · pendiente de validación");
+            holder.score.setText("Cálculo preliminar: " + estimatedPercent + " %" + explanation
+                    + ". Requiere validación del administrador.");
         } else {
-            holder.score.setText("Abre la ficha para calcularla con la meta oficial.");
+            holder.score.setText("Abre la ficha para calcular su meta oficial y revisar la evidencia.");
         }
+        holder.actionLabel.setText(approved ? "Ver ficha aprobada"
+                : observed ? "Ver ficha y observación" : "Revisar ficha y decidir");
 
         boolean hasAction = listener != null && reportId > 0;
         holder.actionRow.setVisibility(hasAction ? View.VISIBLE : View.GONE);
         holder.itemView.setClickable(hasAction);
         holder.itemView.setFocusable(hasAction);
         holder.itemView.setContentDescription(
-                worker + ", " + area + ", ficha número " + reportId + ", " + evalText
+                worker + (workerCode.isEmpty() ? "" : ", " + workerCode) + ", " + area
+                        + ", ficha número " + reportId + ", " + evalText
                         + (hasAction ? ". Abrir ficha" : ""));
         holder.itemView.setOnClickListener(hasAction ? v -> listener.onReportClick(reportId) : null);
     }
@@ -140,6 +151,8 @@ final class AdminKpiReportAdapter extends RecyclerView.Adapter<AdminKpiReportAda
         final TextView initials;
         final TextView meta;
         final TextView score;
+        final TextView code;
+        final TextView actionLabel;
         final ImageView photo;
         final View actionRow;
 
@@ -152,6 +165,8 @@ final class AdminKpiReportAdapter extends RecyclerView.Adapter<AdminKpiReportAda
             photo = itemView.findViewById(R.id.kpi_report_photo);
             meta = itemView.findViewById(R.id.kpi_report_meta);
             score = itemView.findViewById(R.id.kpi_report_score);
+            code = itemView.findViewById(R.id.kpi_report_code);
+            actionLabel = itemView.findViewById(R.id.kpi_report_action_label);
             actionRow = itemView.findViewById(R.id.kpi_report_action_row);
         }
     }

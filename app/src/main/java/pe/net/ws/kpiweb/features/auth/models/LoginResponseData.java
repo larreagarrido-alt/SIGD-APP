@@ -79,6 +79,9 @@ public class LoginResponseData {
         @SerializedName("id_trabajador")
         private int idTrabajador;
 
+        @SerializedName("codigo_trabajador")
+        private String codigoTrabajador;
+
         @SerializedName("dni")
         private String dni;
 
@@ -128,6 +131,7 @@ public class LoginResponseData {
         private Integer saldoPuntos;
 
         public int getIdTrabajador() { return idTrabajador; }
+        public String getCodigoTrabajador() { return codigoTrabajador; }
         public String getDni() { return dni; }
         public String getNombreCompleto() { return nombreCompleto; }
         public String getTipo() { return tipo; }

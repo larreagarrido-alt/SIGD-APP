@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
                     if(worker.getIdCargo()!=null)session.updateVerifiedKpiLaborFields(
                         worker.getIdTrabajador(),worker.getIdCargo(),worker.getCargoNombre(),worker.getTipo());
                     session.saveWorkerContact(worker.getEmail(),worker.getFotoPerfil(),worker.getEstado());
+                    session.saveVerifiedWorkerCode(worker.getIdTrabajador(),worker.getCodigoTrabajador());
                     session.saveSupervisorName(worker.getSupervisorNombre());
                     session.saveVerifiedDni(worker.getIdTrabajador(),worker.getDni());
                     if(worker.getSaldoPuntos()!=null)session.savePointsBalance(worker.getSaldoPuntos());

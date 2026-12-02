@@ -33,6 +33,22 @@ final class AdminKpiOfficialFormatter {
         return safe == 1 ? "1 evaluación" : safe + " evaluaciones";
     }
 
+    static String reportStatus(JsonObject row) {
+        String state = safeString(row, "estado_evaluacion");
+        if ("Aprobado".equalsIgnoreCase(state) || "Aprobada".equalsIgnoreCase(state))
+            return "APPROVED";
+        if ("Observado".equalsIgnoreCase(state) || "Observada".equalsIgnoreCase(state)
+                || "Rechazado".equalsIgnoreCase(state) || "Rechazada".equalsIgnoreCase(state))
+            return "OBSERVED";
+        return "PENDING";
+    }
+
+    static String displayDate(String raw) {
+        if (raw != null && raw.length() >= 10 && raw.substring(0,10).matches("\\d{4}-\\d{2}-\\d{2}"))
+            return raw.substring(8,10) + "/" + raw.substring(5,7) + "/" + raw.substring(0,4);
+        return raw == null ? "" : raw;
+    }
+
     static boolean matchesReportQuery(@Nullable JsonObject row, @Nullable String rawQuery) {
         if (row == null) return false;
         if (rawQuery == null || rawQuery.trim().isEmpty()) return true;
@@ -44,11 +60,15 @@ final class AdminKpiOfficialFormatter {
         int evals = safeInt(row, "evaluaciones_vinculadas");
         String formType = safeString(row, "tipo_formulario");
         String workerName = safeString(row, "nombre_completo");
+        String workerCode = safeString(row, "codigo_trabajador");
+        String cargo = safeString(row, "cargo_nombre");
+        String date = safeString(row, "fecha_reporte");
 
         String searchable = normalize(
                 "reporte #" + id + " reporte " + id + " #" + id + " " + id + " "
                         + formType + " " + formatFormType(formType) + " "
                         + workerName + " trabajador " + workerId + " " + workerId + " "
+                        + workerCode + " " + cargo + " " + date + " "
                         + formatEvaluationsCount(evals));
         return searchable.contains(needle);
     }
