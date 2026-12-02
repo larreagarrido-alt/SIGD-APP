@@ -23,13 +23,13 @@ $week=['dias'=>$days,'turnos_programados'=>6,'turnos_exigibles'=>6];
 $daily=['dias'=>[$days[0]],'turnos_programados'=>1,'turnos_exigibles'=>1];
 $program=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
     documentedTask('Desarrollo'),documentedTask('Corrección')]];
-checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily)===75.0,
+checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily)===62.5,
     'Programmer category goals prevent unrelated work from automatically producing 100 percent');
 checkScore(Score::percentage('PROGRAMACION',$program,'2026-12-07',$daily,[2,2,2,1,1,2])===50.0,
     'A published numeric goal preserves the category limits');
 $otherOnly=['fecha'=>'2026-12-07','turno'=>'Mañana','actividades'=>[
     documentedTask('Corrección')]];
-checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===50.0
+checkScore(Score::percentage('PROGRAMACION',$otherOnly,'2026-12-07',$daily)===25.0
     && Score::programmerBreakdown($otherOnly,'2026-12-07',$daily,[1,1,1,1,1,1])['entregadas_tipo']===1,
     'A valid task from another category counts toward the daily numeric goal');
 $wednesday=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
@@ -38,16 +38,23 @@ $wednesday=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
     documentedTask('Desarrollo','Pendiente'),
     documentedTask('Otro')]];
 checkScore(Score::percentage('PROGRAMACION',$wednesday,'2026-12-09',
-    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1])===75.0
+    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1])===50.0
     && Score::programmerBreakdown($wednesday,'2026-12-09',
         ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1],
         [1,2,2,1,1,2])['entregadas_otras']===1,
-    'Wednesday correction and API count as two of two tasks; bugs do not add extra points');
+    'Wednesday correction and API count as two of four tasks; bugs do not add extra points');
 $emptyClaim=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
     ['tipo'=>'Mejora','estado'=>'Entregado']]];
 checkScore(Score::percentage('PROGRAMACION',$emptyClaim,'2026-12-09',
     ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1])===0.0,
     'A declared delivery without project, description and hours does not score');
+$pickerTime=['fecha'=>'2026-12-09','turno'=>'Mañana','actividades'=>[
+    array_replace(documentedTask('Corrección'),['horaInicio'=>'08:00 am','horaFin'=>'09:00 am']),
+    array_replace(documentedTask('Integración / API'),['horaInicio'=>'12:30 pm','horaFin'=>'01:30 pm'])]];
+checkScore(Score::percentage('PROGRAMACION',$pickerTime,'2026-12-09',
+    ['dias'=>[$days[2]],'turnos_programados'=>1,'turnos_exigibles'=>1],
+    [1,4,4,1,1,4])===50.0,
+    'AM/PM picker values count; two of four Wednesday tasks give 50 percent');
 $junior=['date'=>'2026-12-07','shift'=>'Mañana','biometricVerified'=>true,
     'goal'=>'PRODUCCION_AUDIOVISUAL','activities'=>[
         ['type'=>'VIDEO','status'=>'ENTREGADO'],['type'=>'VIDEO','status'=>'PENDIENTE']]];

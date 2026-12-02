@@ -19,7 +19,7 @@ final class KpiOfficialGoals
         'DISENADOR_GRAFICO'        => ['DISENADOR',        [25]],
         'DISENADOR_GRAFICO_SENIOR' => ['DISENADOR_SENIOR', [24]],
         'ASESOR_DE_VENTAS'         => ['VENTAS',           [100, 60, 30, 50, 15, 3]],
-        'PROGRAMADOR_JUNIOR'       => ['PROGRAMACION',     [1, 2, 2, 1, 1, 2]],
+        'PROGRAMADOR_JUNIOR'       => ['PROGRAMACION',     [1, 4, 4, 1, 1, 4]],
         'DISENADOR_GRAFICO_JUNIOR' => ['DISENADOR_JUNIOR', [4, 2, 2, 1]],
         'GERENTE_GENERAL'          => ['GERENCIA',         [3, 2, 4, 2, 3, 1]],
     ];
@@ -78,6 +78,7 @@ final class KpiOfficialGoals
         $all = json_decode($json, true);
         $goals = is_array($all) ? ($all[$type] ?? null) : null;
         $validLengths = self::LEGACY_LENGTHS[$type] ?? [count($defaults)];
+        if ($type === 'PROGRAMACION' && $goals === [1, 2, 2, 1, 1, 2]) return $defaults;
         return is_array($goals) && array_is_list($goals) && in_array(count($goals), $validLengths, true)
             ? $goals : $defaults;
     }

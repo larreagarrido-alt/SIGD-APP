@@ -15,14 +15,14 @@ Se compararon los valores predeterminados de `KpiScoreGoalConfig` (Android), `Kp
 | Diseñador Gráfico | 25 | Meta semanal; cada día evalúa por separado las piezas exigidas |
 | Diseñador Gráfico Senior | 24 | Meta semanal; cada día evalúa por separado las piezas exigidas |
 | Asesor de Ventas | 100, 60, 30, 50, 15, 3 | Llamadas, visitas, cotizaciones, seguimientos, prospectos y clientes por semana |
-| Programador Junior | 1, 2, 2, 1, 1, 2 | Tareas válidas por día, lunes a sábado |
+| Programador Junior | 1, 4, 4, 1, 1, 4 | Tareas válidas por día; martes, miércoles y sábado usan el máximo de la banda oficial 2–4 |
 | Diseñador Gráfico Junior | 4, 2, 2, 1 | Posts de diseño, videos audiovisuales, posts mixtos y videos mixtos |
 
 ## Corrección del Programador Junior
 
 El cálculo exige simultáneamente la cantidad del día y el avance de las categorías trabajadas. Para cada categoría se usa la meta oficial respectiva, con tope de 100 % por categoría. El resultado es el menor de: porcentaje de cantidad diaria, promedio de porcentajes por categoría activa y porcentaje de unidades por categoría sin excedentes. Desarrollo, corrección, mejora, maquetación, integración/API y mantenimiento son las categorías válidas. La tarea entregada cuenta solo si tiene proyecto, descripción de al menos 12 caracteres y horario de inicio y fin coherente. Un pendiente y el número de bugs reportados no aumentan el resultado.
 
-Ejemplo del miércoles: meta diaria 2; una corrección (meta de categoría 2) y una integración (meta de categoría 1) documentadas dan 75 %, no 100 %. Dos integraciones no reemplazan la corrección ni las mejoras: el exceso sobre la meta de la categoría queda limitado. Un formulario vacío da 0 % y 0 puntos. La ficha y el servidor usan la misma regla; los puntos solo se acreditan tras la aprobación del administrador. La aplicación no puede verificar por sí sola que una descripción sea verdadera: la revisión humana debe contrastar el trabajo y observar una ficha sin respaldo real.
+Ejemplo del miércoles: meta diaria 4; una corrección (meta de categoría 4) y una integración (meta de categoría 1) documentadas dan 50 %, no 100 %. Dos integraciones no reemplazan la corrección ni las mejoras: el exceso sobre la meta de la categoría queda limitado. Un formulario vacío da 0 % y 0 puntos. La ficha y el servidor aceptan los horarios de 12 horas (`08:00 am`) que produce el selector y también los de 24 horas; los puntos solo se acreditan tras la aprobación del administrador. La aplicación no puede verificar por sí sola que una descripción sea verdadera: la revisión humana debe contrastar el trabajo y observar una ficha sin respaldo real.
 
 ## Contradicciones del documento recibido
 

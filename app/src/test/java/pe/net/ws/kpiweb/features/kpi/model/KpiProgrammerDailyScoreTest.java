@@ -67,4 +67,24 @@ public class KpiProgrammerDailyScoreTest {
         assertEquals(0, result.percent());
         assertEquals(1, result.undocumented);
     }
+
+    @Test public void timePickerHoursCountAgainstFourTaskWednesdayGoal() {
+        KpiActivityItem correction = new KpiActivityItem();
+        correction.setTipo("Corrección");
+        correction.setEstado("Entregado");
+        document(correction);
+        correction.setHoraInicio("08:00 am");
+        correction.setHoraFin("09:00 am");
+        KpiActivityItem api = new KpiActivityItem();
+        api.setTipo("Integración / API");
+        api.setEstado("Entregado");
+        document(api);
+        api.setHoraInicio("12:30 pm");
+        api.setHoraFin("01:30 pm");
+        KpiProgrammerDailyScore.Result result = KpiProgrammerDailyScore.calculate(
+                2, new int[]{1, 4, 4, 1, 1, 4}, Arrays.asList(correction, api));
+        assertEquals(2, result.matching);
+        assertEquals(0, result.undocumented);
+        assertEquals(50, result.percent());
+    }
 }

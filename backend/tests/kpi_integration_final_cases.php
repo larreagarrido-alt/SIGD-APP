@@ -48,7 +48,7 @@ assertCase(Goals::defaults('COMMUNITY') === [11, 14, 13, 12, 9, 6], 'COMMUNITY d
 assertCase(Goals::defaults('DISENADOR') === [25], 'DISENADOR default [25]');
 assertCase(Goals::defaults('DISENADOR_SENIOR') === [24], 'DISENADOR_SENIOR default [24]');
 assertCase(Goals::defaults('DISENADOR_JUNIOR') === [4, 2, 2, 1], 'DISENADOR_JUNIOR defaults [4,2,2,1]');
-assertCase(Goals::defaults('PROGRAMACION') === [1, 2, 2, 1, 1, 2], 'PROGRAMACION defaults [1,2,2,1,1,2]');
+assertCase(Goals::defaults('PROGRAMACION') === [1, 4, 4, 1, 1, 4], 'PROGRAMACION defaults [1,4,4,1,1,4]');
 assertCase(Goals::defaults('VENTAS') === [100, 60, 30, 50, 15, 3], 'VENTAS defaults [100,60,30,50,15,3]');
 
 // 2. Over-goal 100% cap while preserving raw counts > goal

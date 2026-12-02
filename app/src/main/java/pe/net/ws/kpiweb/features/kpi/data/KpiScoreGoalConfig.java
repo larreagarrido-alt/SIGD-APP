@@ -37,7 +37,7 @@ public final class KpiScoreGoalConfig {
             case "DISENADOR_GRAFICO": return new int[]{25};
             case "DISENADOR_GRAFICO_SENIOR": return new int[]{24};
             case "ASESOR_DE_VENTAS": return new int[]{100,60,30,50,15,3};
-            case "PROGRAMADOR_JUNIOR": return new int[]{1,2,2,1,1,2};
+            case "PROGRAMADOR_JUNIOR": return new int[]{1,4,4,1,1,4};
             case "DISENADOR_GRAFICO_JUNIOR": return new int[]{4,2,2,1};
             case "GERENTE_GENERAL": return new int[]{3,2,4,2,3,1};
             default: return new int[0];
@@ -57,6 +57,8 @@ public final class KpiScoreGoalConfig {
                 parsed[i] = values.getInt(i);
                 if (parsed[i] < 1 || parsed[i] > 100000) return fallback;
             }
+            if ("PROGRAMADOR_JUNIOR".equals(KpiOfficialTemplateEngine.normalizeCargoKey(cargo))
+                    && java.util.Arrays.equals(parsed, new int[]{1, 2, 2, 1, 1, 2})) return fallback;
             return parsed;
         } catch (Exception ignored) {
             return fallback;

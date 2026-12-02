@@ -325,10 +325,22 @@ final class KpiOfficialScore
         $description=trim((string)($item['descripcion'] ?? ''));
         $start=trim((string)($item['horaInicio'] ?? ''));
         $end=trim((string)($item['horaFin'] ?? ''));
-        if (mb_strlen($project)<3 || mb_strlen($description)<12
-            || !preg_match('/^([01]\\d|2[0-3]):[0-5]\\d$/D',$start)
-            || !preg_match('/^([01]\\d|2[0-3]):[0-5]\\d$/D',$end)) return false;
-        return $end>$start;
+        if (mb_strlen($project)<3 || mb_strlen($description)<12) return false;
+        $startMinutes=self::programmerTimeMinutes($start);
+        $endMinutes=self::programmerTimeMinutes($end);
+        return $startMinutes>=0 && $endMinutes>$startMinutes;
+    }
+
+    private static function programmerTimeMinutes(string $time): int
+    {
+        $time=mb_strtolower(trim($time));
+        if (preg_match('/^(0?[1-9]|1[0-2]):([0-5]\\d)\\s*(am|pm)$/D',$time,$match)) {
+            return (((int)$match[1]%12)+($match[3]==='pm'?12:0))*60+(int)$match[2];
+        }
+        if (preg_match('/^([01]\\d|2[0-3]):([0-5]\\d)$/D',$time,$match)) {
+            return (int)$match[1]*60+(int)$match[2];
+        }
+        return -1;
     }
 
     private static function launchCoverage(array $coverage, string $reportDate): array

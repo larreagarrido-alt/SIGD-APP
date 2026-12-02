@@ -175,6 +175,7 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
                 eng.applyTemplateToFormView(requireContext(), "Programador Junior", root);
                 poblarMetasProduccionCompactas();
                 poblarEvaluacionRapida();
+                recalcularVistasMetricas();
             }
         });
         return root;
@@ -1286,6 +1287,8 @@ public class KpiFormFragment extends Fragment implements KpiActivityAdapter.OnAc
             agregarFilaResumen("Tareas registradas", String.valueOf(currentReport.getTareasAsignadas()));
             agregarFilaResumen("Tareas entregadas", String.valueOf(Math.max(0, currentReport.getTareasCompletadas())));
             agregarFilaResumen("Meta de " + FULL_DAYS[selectedDayIndex], score.matching + " / " + score.goal + " tareas documentadas");
+            if (score.undocumented > 0) agregarFilaResumen("Entregadas sin sustento",
+                    score.undocumented + " · revisa proyecto, descripción y horas");
             agregarFilaResumen("Tareas pendientes", String.valueOf(currentReport.getTareasPendientes()));
             agregarFilaResumen("Funcionalidades desarrolladas", String.valueOf(currentReport.getFuncionalidadesDesarrolladas()));
             agregarFilaResumen("Incidencias corregidas", String.valueOf(currentReport.getIncidenciasCorregidas()));

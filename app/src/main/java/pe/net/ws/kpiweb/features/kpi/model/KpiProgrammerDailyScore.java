@@ -52,8 +52,17 @@ public final class KpiProgrammerDailyScore {
     }
 
     private static int minutes(String raw) {
-        if (raw == null || !raw.matches("([01]\\d|2[0-3]):[0-5]\\d")) return -1;
-        return Integer.parseInt(raw.substring(0, 2)) * 60 + Integer.parseInt(raw.substring(3));
+        if (raw == null) return -1;
+        String value = raw.trim().toLowerCase(Locale.ROOT);
+        java.util.regex.Matcher twelve = java.util.regex.Pattern
+                .compile("(0?[1-9]|1[0-2]):([0-5]\\d)\\s*(am|pm)").matcher(value);
+        if (twelve.matches()) {
+            int hour = Integer.parseInt(twelve.group(1)) % 12;
+            if ("pm".equals(twelve.group(3))) hour += 12;
+            return hour * 60 + Integer.parseInt(twelve.group(2));
+        }
+        if (!value.matches("([01]\\d|2[0-3]):[0-5]\\d")) return -1;
+        return Integer.parseInt(value.substring(0, 2)) * 60 + Integer.parseInt(value.substring(3));
     }
 
     private static int categoryIndex(String type) {
