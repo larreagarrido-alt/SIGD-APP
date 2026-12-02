@@ -17,7 +17,6 @@ import androidx.core.content.ContextCompat;
 import java.util.Calendar;
 import java.util.List;
 
-import pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager;
 import pe.net.ws.kpiweb.features.kpi.designer.data.KpiDesignerMemoryRepository;
 
 /**

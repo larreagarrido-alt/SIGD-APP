@@ -22,7 +22,6 @@ import java.util.TimeZone;
 
 import pe.net.ws.kpiweb.MainActivity;
 import pe.net.ws.kpiweb.R;
-import pe.net.ws.kpiweb.features.kpi.auth.KpiDefaultSessionManager;
 import pe.net.ws.kpiweb.features.kpi.designer.data.KpiDesignerMemoryRepository;
 import pe.net.ws.kpiweb.features.kpi.junior.data.KpiJuniorMemoryRepository;
 
