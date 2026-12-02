@@ -56,6 +56,7 @@ import pe.net.ws.kpiweb.features.admin.dashboard.state.AdminFilterMode;
 public class AdminDashboardActivity extends AppCompatActivity {
     public static final String EXTRA_OPEN_DUE_STATE = "open_due_state";
     public static final String EXTRA_OPEN_DUE_DATE = "open_due_date";
+    public static final String EXTRA_OPEN_DUE_SHIFT = "open_due_shift";
 
     private NestedScrollView nestedScrollView;
 
@@ -83,6 +84,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
     private LinearLayout weeklyChartBars;
     private JsonArray openEvaluations;
     private String initialDueState;
+    private String noticeDueDate;
+    private String noticeDueShift;
 
     // Selector de modo
     private TextView btnModeDay;
@@ -133,6 +136,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
         dateFilterState.setMode(AdminFilterMode.SEMANA);
         String dueDate = getIntent().getStringExtra(EXTRA_OPEN_DUE_DATE);
         if (dueDate != null && dueDate.matches("\\d{8}")) {
+            noticeDueDate = dueDate.substring(0, 4) + "-" + dueDate.substring(4, 6)
+                    + "-" + dueDate.substring(6, 8);
+            noticeDueShift = getIntent().getStringExtra(EXTRA_OPEN_DUE_SHIFT);
             try {
                 java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT);
                 format.setLenient(false);
@@ -378,18 +384,29 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private void showExpectedSubmissions(String state) {
         java.util.List<SigdSelectionSheet.Option> options = new java.util.ArrayList<>();
+        java.util.List<JsonObject> selectedRows = new java.util.ArrayList<>();
         if (openEvaluations != null) for (com.google.gson.JsonElement element : openEvaluations) {
             if (!element.isJsonObject()) continue;
             JsonObject row = element.getAsJsonObject();
             if (!state.equals(stringOrEmpty(row, "estado"))) continue;
+            if (noticeDueDate != null && (!noticeDueDate.equals(stringOrEmpty(row, "fecha_limite"))
+                    || !Integer.valueOf(1).equals(integerOrNull(row, "es_equipo"))
+                    || ("MANANA".equals(noticeDueShift)
+                        && !Integer.valueOf(1).equals(integerOrNull(row, "manana_pendiente")))
+                    || ("TARDE".equals(noticeDueShift)
+                        && !Integer.valueOf(1).equals(integerOrNull(row, "tarde_pendiente"))))) continue;
             Integer workerId = integerOrNull(row, "id_trabajador");
             if (workerId == null) continue;
+            selectedRows.add(row);
             String name = stringOrEmpty(row, "nombre_completo");
             if (name.isEmpty()) name = "Trabajador " + workerId;
+            String dueDetail = noticeDueShift == null
+                    ? stringOrEmpty(row, "cantidad") + " turno(s)"
+                    : "turno de " + ("TARDE".equals(noticeDueShift) ? "tarde" : "mañana");
             options.add(new SigdSelectionSheet.Option(options.size() + 1, name,
                     stringOrEmpty(row, "cargo_nombre") + " · "
                             + stringOrEmpty(row, "fecha_limite") + " · "
-                            + stringOrEmpty(row, "cantidad") + " turno(s)",
+                            + dueDetail,
                     "Vencido".equals(state) ? R.drawable.admin_ic_dash_overdue
                             : R.drawable.admin_ic_dash_pending,
                     getColor("Vencido".equals(state) ? R.color.admin_dash_red
@@ -405,21 +422,14 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 java.util.Collections.emptySet(), selected -> {
                     if (selected.isEmpty()) return;
                     int selection = selected.iterator().next();
-                    if (selection > 0 && selection <= options.size()) {
-                        int item = 0;
-                        for (JsonObject row : jsonObjects(openEvaluations)) {
-                            if (!state.equals(stringOrEmpty(row, "estado"))) continue;
-                            item++;
-                            if (item != selection) continue;
-                            Integer worker = integerOrNull(row, "id_trabajador");
-                            if (worker == null) break;
-                            Intent detail = new Intent(this,
-                                    pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.class);
-                            detail.putExtra(pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.EXTRA_EMPLOYEE_ID,
-                                    String.valueOf(worker));
-                            startActivity(detail);
-                            break;
-                        }
+                    if (selection > 0 && selection <= selectedRows.size()) {
+                        Integer worker = integerOrNull(selectedRows.get(selection - 1), "id_trabajador");
+                        if (worker == null) return;
+                        Intent detail = new Intent(this,
+                                pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.class);
+                        detail.putExtra(pe.net.ws.kpiweb.features.admin.personal.AdminEmployeeDetailActivity.EXTRA_EMPLOYEE_ID,
+                                String.valueOf(worker));
+                        startActivity(detail);
                     }
                 });
     }

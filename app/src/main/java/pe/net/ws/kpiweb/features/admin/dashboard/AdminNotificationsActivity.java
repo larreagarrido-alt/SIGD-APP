@@ -717,6 +717,8 @@ public final class AdminNotificationsActivity extends AppCompatActivity {
                 if (item != null && item.referenciaId >= 200001010) {
                     pending.putExtra(AdminDashboardActivity.EXTRA_OPEN_DUE_DATE,
                             String.format(java.util.Locale.ROOT, "%08d", item.referenciaId / 10));
+                    pending.putExtra(AdminDashboardActivity.EXTRA_OPEN_DUE_SHIFT,
+                            item.referenciaId % 10 == 2 ? "TARDE" : "MANANA");
                 }
                 startActivity(pending);
                 break;

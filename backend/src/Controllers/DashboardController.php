@@ -17,6 +17,8 @@ final class DashboardController
     {
         $today = (new \DateTimeImmutable('today', new \DateTimeZone('America/Lima')))->format('Y-m-d');
         $workers = $db->query('SELECT v.id_trabajador,v.nombre_completo,v.cargo_nombre,
+            (SELECT COUNT(*) FROM usuarios u WHERE u.id_trabajador=v.id_trabajador
+                AND u.id_rol IN (5,6)) AS es_equipo,
             MIN(a.fecha_inicio) AS asignado_desde
             FROM vw_wp_empleados_estado v
             JOIN wp_kpi_formulario_cargos m ON m.id_cargo=v.id_cargo AND m.aprobado_en IS NOT NULL
@@ -66,6 +68,9 @@ final class DashboardController
                     'id_trabajador'=>$id,'estado'=>$status,'fecha_limite'=>$date,
                     'cantidad'=>$missing,'nombre_completo'=>$worker['nombre_completo'],
                     'cargo_nombre'=>$worker['cargo_nombre'],
+                    'manana_pendiente'=>(int)(!empty($day['manana']) && empty($done[$date.':MANANA'])),
+                    'tarde_pendiente'=>(int)(!empty($day['tarde']) && empty($done[$date.':TARDE'])),
+                    'es_equipo'=>(int)$worker['es_equipo'],
                 ];
             }
         }
