@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import pe.net.ws.kpiweb.R;
 import pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport;
+import pe.net.ws.kpiweb.features.kpi.data.KpiScoreGoalConfig;
 
 /** Editable, responsive rendition of the six sections of the approved CM sheet. */
 public final class KpiCommunityManagerTemplateView extends LinearLayout {
@@ -22,6 +23,9 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
     private static final int PALE = Color.rgb(248, 244, 255);
     private static final int BORDER = Color.rgb(213, 196, 242);
     private static final String[] DAYS = {"LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"};
+    private final TextView[] goalCells = new TextView[CommunityManagerOfficialReport.TARGETS.length];
+    private final TextView[] dailyGoalCells = new TextView[10];
+    private Runnable goalEditorLauncher;
 
     public KpiCommunityManagerTemplateView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -75,6 +79,13 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
                 "ADS", "REUNIONES", "GRABAC.", "REVISIÓN", "OBS."};
         float[] widths = {.9f, .9f, .75f, .75f, 1f, .85f, .7f, .9f, 1f, .85f, 1.5f};
         tableRow(dailyTable, headers, widths, true, 0);
+        int[] goals = KpiScoreGoalConfig.read(getContext(), "COMMUNITY_MANAGER");
+        String[] dailyGoals = {"META", goal(goals[0], "D"), goal(goals[1], "S"),
+                goal(goals[1], "S"), goal(goals[2], "M"), goal(goals[3], "D"),
+                goal(goals[4], "C"), goal(goals[6], "S"), goal(goals[6], "S"),
+                goal(goals[5], "D"), "—"};
+        TextView[] dailyMetaRow = tableRow(dailyTable, dailyGoals, widths, false, 1);
+        for (int i = 1; i <= 10; i++) dailyGoalCells[i - 1] = dailyMetaRow[i];
         for (int i = 0; i < DAYS.length; i++) {
             String[] values = new String[headers.length];
             values[0] = DAYS[i];
@@ -82,11 +93,22 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
             tableRow(dailyTable, values, widths, false, i);
         }
         addView(dailyTable, new LayoutParams(-1, -2));
+        text(this, "D diario · S semanal · M mensual · C por campaña. "
+                + "Las cantidades planificadas dependen del trabajo asignado.", 6, INK, false, Gravity.START);
 
         section("2", "RESUMEN SEMANAL");
         LinearLayout summary = block(Color.WHITE);
-        for (String name : CommunityManagerOfficialReport.ACTIVITIES)
-            text(summary, name + "   __________", 7, INK, false, Gravity.START);
+        text(summary, "Totales calculados a partir de los seis días registrados", 7, NAVY, true, Gravity.START);
+        for (int i = 0; i < CommunityManagerOfficialReport.ACTIVITIES.length; i++) {
+            LinearLayout item = new LinearLayout(getContext());
+            item.setOrientation(HORIZONTAL);
+            summary.addView(item, new LayoutParams(-1, -2));
+            TextView name = text(item, CommunityManagerOfficialReport.ACTIVITIES[i], 7, INK, false, Gravity.START);
+            name.setTag("cm_activity_" + i);
+            name.setLayoutParams(new LayoutParams(0, -2, 1));
+            TextView result = text(item, "—", 7, INK, false, Gravity.END);
+            result.setLayoutParams(new LayoutParams(dp(24), -2));
+        }
 
         section("3", "CUMPLIMIENTO DE KPI SEMANALES");
         text(this, "Resultado calculado con actividades registradas y meta oficial.",
@@ -97,10 +119,11 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         float[] kpiWidths = {3.4f, .9f, 1f, 1.2f};
         tableRow(kpis, new String[]{"INDICADOR", "META", "RESULTADO", "% CUMPLIMIENTO"}, kpiWidths, true, 0);
         for (int i = 0; i < CommunityManagerOfficialReport.INDICATORS.length; i++) {
-            String target = (CommunityManagerOfficialReport.TARGETS[i] == 100 ? "" : "≥ ")
-                    + CommunityManagerOfficialReport.TARGETS[i] + "%";
-            tableRow(kpis, new String[]{CommunityManagerOfficialReport.INDICATORS[i], target,
-                    "____", "____ %"}, kpiWidths, false, i);
+            TextView[] row = tableRow(kpis, new String[]{CommunityManagerOfficialReport.INDICATORS[i]
+                    + " · " + CommunityManagerOfficialReport.FREQUENCIES[i], goal(goals[i], ""),
+                    "—", "—"}, kpiWidths, false, i);
+            row[0].setTag("cm_indicator_" + i);
+            goalCells[i] = row[1];
         }
         addView(kpis, new LayoutParams(-1, -2));
         LinearLayout total = block(PALE);
@@ -161,14 +184,38 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         return box;
     }
 
-    private void tableRow(LinearLayout parent, String[] values, float[] widths, boolean header, int row) {
+    public void setGoalEditorLauncher(Runnable launcher) {
+        goalEditorLauncher = launcher;
+        restoreGoalEditorLauncher();
+    }
+
+    public void restoreGoalEditorLauncher() {
+        if (goalEditorLauncher == null) return;
+        View.OnClickListener openGoals = v -> {
+            if (goalEditorLauncher != null) goalEditorLauncher.run();
+        };
+        for (TextView cell : goalCells) {
+            if (cell != null) cell.setOnClickListener(openGoals);
+        }
+        for (TextView cell : dailyGoalCells) {
+            if (cell != null && !"—".contentEquals(cell.getText())) cell.setOnClickListener(openGoals);
+        }
+    }
+
+    private String goal(int value, String period) {
+        return (value == 100 ? "" : "≥") + value + "%" + (period.isEmpty() ? "" : " " + period);
+    }
+
+    private TextView[] tableRow(LinearLayout parent, String[] values, float[] widths, boolean header, int row) {
         LinearLayout line = new LinearLayout(getContext());
         line.setOrientation(HORIZONTAL);
         line.setBackgroundColor(header ? NAVY : row % 2 == 0 ? PALE : Color.WHITE);
         parent.addView(line, new LayoutParams(-1, -2));
+        TextView[] cells = new TextView[values.length];
         for (int i = 0; i < values.length; i++) {
             TextView cell = text(line, values[i], header ? 6 : (i == 0 ? 5 : 6),
                     header ? Color.WHITE : INK, header || i == 0, Gravity.CENTER);
+            cells[i] = cell;
             cell.setLayoutParams(new LayoutParams(0, -2, widths[i]));
             cell.setMinHeight(dp(header ? 22 : 18));
             cell.setIncludeFontPadding(false);
@@ -177,6 +224,7 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
             divider.setBackgroundColor(BORDER);
             line.addView(divider, new LayoutParams(dp(1), -1));
         }
+        return cells;
     }
 
     private TextView text(LinearLayout parent, String value, int size, int color,

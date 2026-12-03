@@ -25,6 +25,9 @@ import pe.net.ws.kpiweb.core.session.SessionManager;
 import pe.net.ws.kpiweb.features.kpi.community.data.CommunityManagerOfficialRepository;
 import pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport;
 import pe.net.ws.kpiweb.features.kpi.data.KpiBiometricHelper;
+import pe.net.ws.kpiweb.features.kpi.data.KpiScoreGoalConfig;
+import pe.net.ws.kpiweb.features.kpi.data.KpiTemplateSync;
+import pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine;
 import pe.net.ws.kpiweb.features.kpi.ui.KpiServerReportBrowser;
 
 /** Official Community Manager sheet received from management on 03/12/2026. */
@@ -63,6 +66,12 @@ public final class CommunityManagerOfficialFragment extends Fragment {
         body.setPadding(dp(16), dp(20), dp(16), dp(26));
         scroll.addView(body);
         render();
+        KpiTemplateSync.get(requireContext()).refresh((ok, message) -> {
+            if (ok && isAdded() && getView() == scroll) {
+                captureDraft();
+                render();
+            }
+        });
         return scroll;
     }
 
@@ -102,7 +111,7 @@ public final class CommunityManagerOfficialFragment extends Fragment {
         label(daily, "Registra cantidades reales. La tabla semanal suma automáticamente los seis días.",
                 12, MUTED, false);
         for (int i = 0; i < activityInputs.length; i++) {
-            activityInputs[i] = number(daily, CommunityManagerOfficialReport.ACTIVITIES[i], day.counts[i]);
+            activityInputs[i] = number(daily, activityName(i), day.counts[i]);
             activityInputs[i].setEnabled(!day.registered);
         }
         dayObservation = textInput(daily, "Observaciones del día", day.observations, false);
@@ -116,11 +125,12 @@ public final class CommunityManagerOfficialFragment extends Fragment {
             int total = 0;
             for (CommunityManagerOfficialReport.Day record : report.days)
                 if (record.counts != null && record.counts.length > i) total += record.counts[i];
-            label(summary, CommunityManagerOfficialReport.ACTIVITIES[i] + ": " + total, 12, MUTED, false);
+            label(summary, activityName(i) + ": " + total, 12, MUTED, false);
         }
 
         LinearLayout metrics = card(body);
         label(metrics, "3  CUMPLIMIENTO DE KPI SEMANALES", 15, TEXT, true);
+        int[] officialGoals = KpiScoreGoalConfig.read(requireContext(), "COMMUNITY_MANAGER");
         label(metrics, "Resultado = realizado ÷ planificado. Cumplimiento = resultado ÷ meta; máximo 100 %. "
                 + "El administrador verifica la evidencia antes de otorgar puntos.", 12, MUTED, false);
         boolean weeklyLocked = report.days.get(5).registered;
@@ -131,16 +141,14 @@ public final class CommunityManagerOfficialFragment extends Fragment {
                 indicator = new CommunityManagerOfficialReport.Indicator();
                 report.indicators.put(key, indicator);
             }
-            label(metrics, CommunityManagerOfficialReport.INDICATORS[i] + "  ·  "
-                    + CommunityManagerOfficialReport.FREQUENCIES[i] + "  ·  Meta "
-                    + CommunityManagerOfficialReport.TARGETS[i] + " %", 13, TEXT, true);
+            label(metrics, indicatorName(i) + "  ·  Meta " + officialGoals[i] + " %", 13, TEXT, true);
             plannedInputs[i] = number(metrics, "Planificado", indicator.planned);
             indicator.completed = report.completedFor(i);
             completedInputs[i] = number(metrics, "Realizado automáticamente", indicator.completed);
             evidenceInputs[i] = textInput(metrics, "Evidencia: enlace, publicación o entrega", indicator.evidence, false);
             resultLabels[i] = label(metrics,
                     indicator.planned > 0 ? "Resultado " + indicator.actualPercent() + " %  ·  Cumplimiento "
-                            + indicator.targetCompliance(CommunityManagerOfficialReport.TARGETS[i]) + " %"
+                            + indicator.targetCompliance(officialGoals[i]) + " %"
                             : ((i == 2 || i == 4) ? "Sin actividad planificada en este período"
                                     : "Falta cantidad planificada"), 12, MUTED, false);
             plannedInputs[i].setEnabled(!weeklyLocked);
@@ -216,12 +224,12 @@ public final class CommunityManagerOfficialFragment extends Fragment {
                 CommunityManagerOfficialReport.Indicator item = report.indicators.get(CommunityManagerOfficialReport.KEYS[i]);
                 if (item.planned == 0 && i != 2 && i != 4) {
                     Toast.makeText(requireContext(), "Indica la cantidad planificada de "
-                            + CommunityManagerOfficialReport.INDICATORS[i], Toast.LENGTH_LONG).show();
+                            + indicatorName(i), Toast.LENGTH_LONG).show();
                     return;
                 }
                 if ((report.completedFor(i) > 0 || i == 7) && item.evidence.length() < 5) {
                     Toast.makeText(requireContext(), "Añade evidencia para "
-                            + CommunityManagerOfficialReport.INDICATORS[i], Toast.LENGTH_LONG).show();
+                            + indicatorName(i), Toast.LENGTH_LONG).show();
                     return;
                 }
             }
@@ -248,6 +256,19 @@ public final class CommunityManagerOfficialFragment extends Fragment {
     }
 
     @Override public void onPause() { captureDraft(); super.onPause(); }
+
+    private String activityName(int index) {
+        return KpiOfficialTemplateEngine.getInstance(requireContext()).getSemanticField(
+                "Community Manager", "cm_activity_" + index,
+                CommunityManagerOfficialReport.ACTIVITIES[index]);
+    }
+
+    private String indicatorName(int index) {
+        return KpiOfficialTemplateEngine.getInstance(requireContext()).getSemanticField(
+                "Community Manager", "cm_indicator_" + index,
+                CommunityManagerOfficialReport.INDICATORS[index] + " · "
+                        + CommunityManagerOfficialReport.FREQUENCIES[index]);
+    }
 
     private int numeric(EditText input) {
         if (input == null) return 0;

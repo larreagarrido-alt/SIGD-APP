@@ -936,6 +936,10 @@ public class KpiOfficialTemplateEngine {
                                         boolean highlightEditable,
                                         Runnable onAnyChangeCallback) {
         attachInteractiveRecursive(context, cargo, sheetRoot, sheetRoot, highlightEditable, onAnyChangeCallback);
+        if (sheetRoot instanceof pe.net.ws.kpiweb.features.kpi.ui.KpiCommunityManagerTemplateView) {
+            ((pe.net.ws.kpiweb.features.kpi.ui.KpiCommunityManagerTemplateView) sheetRoot)
+                    .restoreGoalEditorLauncher();
+        }
     }
 
     private void attachInteractiveRecursive(Context context,
@@ -1703,6 +1707,14 @@ public class KpiOfficialTemplateEngine {
                                                      View sheetRoot,
                                                      TextView editedTv,
                                                      String newText) {
+        Object semanticTag = editedTv.getTag();
+        if ("COMMUNITY_MANAGER".equals(normalizeCargoKey(cargo)) && semanticTag instanceof String) {
+            String tag = (String) semanticTag;
+            if (tag.matches("cm_(activity|indicator)_[0-8]")) {
+                saveSemanticField(cargo, tag, newText);
+                return;
+            }
+        }
         String idName = getIdEntryName(context, editedTv);
 
         // 1. Metadatos de cabecera (Área, Evaluador/Supervisor, Jefe inmediato, Turno)

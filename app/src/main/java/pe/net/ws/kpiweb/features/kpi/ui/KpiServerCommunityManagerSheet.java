@@ -22,7 +22,7 @@ final class KpiServerCommunityManagerSheet {
         root.setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 18));
         root.setBackgroundColor(Color.WHITE);
         LinearLayout header = card(activity, root, Color.rgb(58, 10, 122));
-        line(activity, header, "WEBSITE+  ·  REPORTE SEMANAL DE PRODUCCIÓN", 16, Color.WHITE, true);
+        line(activity, header, "SIGD  ·  REPORTE SEMANAL DE PRODUCCIÓN", 16, Color.WHITE, true);
         line(activity, header, "COMMUNITY MANAGER", 23, Color.WHITE, true);
         line(activity, header, value(payload, "weekStart") + " al " + value(payload, "weekEnd"),
                 13, Color.WHITE, false);

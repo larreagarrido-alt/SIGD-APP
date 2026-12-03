@@ -522,6 +522,10 @@ public class KpiReportsEditorFragment extends Fragment {
                 this::updateModifiedBadgeCount
         );
 
+        if (sheet instanceof KpiCommunityManagerTemplateView) {
+            ((KpiCommunityManagerTemplateView) sheet).setGoalEditorLauncher(this::showOfficialGoalsDialog);
+        }
+
         flEditorSheetContainer.addView(sheet);
         updateModifiedBadgeCount();
     }
@@ -640,7 +644,7 @@ public class KpiReportsEditorFragment extends Fragment {
         for (int i = 0; i < current.length; i++) {
             TextView label = new TextView(requireContext());
             label.setText(labels[i]);
-            label.setTextColor(Color.BLACK);
+            label.setTextColor(Color.WHITE);
             body.addView(label);
             EditText input = new EditText(requireContext());
             input.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -678,7 +682,10 @@ public class KpiReportsEditorFragment extends Fragment {
                             if (previous == null) restore.remove(key); else restore.putString(key, previous);
                             restore.apply();
                         }
-                        if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                        if (isAdded()) {
+                            renderEditableOfficialSheet();
+                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                        }
                     });
                 }).show();
     }
