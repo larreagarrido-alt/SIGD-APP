@@ -51,7 +51,7 @@ final class KpiOfficialScore
         return match ($type) {
             'PROGRAMACION', 'DISENADOR_JUNIOR' => 'DIARIO',
             'VENTAS', 'DISENADOR', 'DISENADOR_SENIOR', 'ADMINISTRACION', 'ASISTENCIA_ADMIN',
-            'CONTABILIDAD', 'COMMUNITY', 'FOTOGRAFIA', 'TRAFFICKER', 'VIDEO', 'GERENCIA' => 'SEMANAL',
+            'CONTABILIDAD', 'COMMUNITY', 'COMMUNITY_MANAGER', 'FOTOGRAFIA', 'TRAFFICKER', 'VIDEO', 'GERENCIA' => 'SEMANAL',
             default => null,
         };
     }
@@ -67,6 +67,7 @@ final class KpiOfficialScore
         if ($scheduled <= 0 || $eligible <= 0) return null;
 
         if ($type === 'PROGRAMACION') return self::programmer($payload, $day, $coverage, $goals);
+        if ($type === 'COMMUNITY_MANAGER') return CommunityManagerScore::percentage($payload, $coverage, $goals);
         if ($type === 'DISENADOR_JUNIOR') return self::junior($payload, $coverage, $goals);
         if ($type === 'VENTAS') return self::sales($payload, $day, $eligible, $scheduled, $goals);
         if ($type === 'GERENCIA') return self::generalManager($payload, $coverage, $goals);
@@ -91,6 +92,10 @@ final class KpiOfficialScore
     ): array {
         $defaults = KpiOfficialGoals::defaults($type);
         if (!$goals) $goals = $defaults;
+        if ($type === 'COMMUNITY_MANAGER') {
+            $summary = CommunityManagerScore::weeklySummary($payload, self::launchCoverage($coverage, $referenceDay), $goals);
+            return $summary;
+        }
         $defaultWeeklyGoal = self::sumWeeklyGoal($type, $goals);
         $units = KpiFormCompletion::units($type, $payload);
         if (!$units) {

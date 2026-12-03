@@ -17,6 +17,7 @@ public final class KpiScoreGoalConfig {
 
     public static String[] labels(String cargo) {
         switch (KpiOfficialTemplateEngine.normalizeCargoKey(cargo)) {
+            case "COMMUNITY_MANAGER": return pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.INDICATORS;
             case "ASESOR_DE_VENTAS": return new String[]{"Llamadas semanales", "Visitas semanales", "Cotizaciones semanales", "Seguimientos semanales", "Prospectos semanales", "Clientes semanales"};
             case "DISENADOR_GRAFICO":
             case "DISENADOR_GRAFICO_SENIOR": return new String[]{"Actividades semanales"};
@@ -30,7 +31,7 @@ public final class KpiScoreGoalConfig {
             case "ADMINISTRADOR": return new int[]{4,5,4,5,4,2};
             case "ASISTENTE_ADMINISTRATIVO": return new int[]{23,11,11,9,14,4};
             case "CONTADOR": return new int[]{45,17,24,12,8,12};
-            case "COMMUNITY_MANAGER": return new int[]{11,14,13,12,9,6};
+            case "COMMUNITY_MANAGER": return new int[]{100,95,100,90,95,100,95,100};
             case "FOTOGRAFO": return new int[]{3,3,3,3,3,2};
             case "TRAFFICKER_DIGITAL": return new int[]{2,2,2,2,2,1};
             case "VIDEOGRAFO": return new int[]{1,2,2,2,2,1};

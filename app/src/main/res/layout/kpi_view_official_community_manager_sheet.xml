@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="#FFFFFF" android:padding="16dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:background="#4C1D95" android:gravity="center"
+        android:text="WEBSITE+ · REPORTE SEMANAL DE PRODUCCIÓN\nCOMMUNITY MANAGER"
+        android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="19sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Colaborador: ____________________    Área: Team Creativo" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Turno: Mañana 08:00–13:30    Responsable: Manuel Castillo" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Semana: ______    Del: ___ / ___ / 2026    Al: ___ / ___ / 2026" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:padding="12dp" android:background="#4C1D95"
+        android:text="1  CONTROL DIARIO DE ACTIVIDADES" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Días: lunes, martes, miércoles, jueves, viernes y sábado" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Cuentas gestionadas    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Copys elaborados    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Guiones de videos    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Cronogramas actualizados    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Mensajes atendidos    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Campañas ADS    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Reuniones con clientes    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Grabaciones y sesiones fotográficas    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Contenidos revisados sin errores    L __  M __  X __  J __  V __  S __" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Observaciones por jornada: __________________________________" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:padding="12dp" android:background="#4C1D95"
+        android:text="2  RESUMEN SEMANAL" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Cuentas gestionadas: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Copys elaborados: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Guiones de videos: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Cronogramas actualizados: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Mensajes atendidos: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Campañas ADS: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Reuniones con clientes: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Grabaciones y sesiones fotográficas: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Contenidos revisados sin errores: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:padding="12dp" android:background="#4C1D95"
+        android:text="3  CUMPLIMIENTO DE KPI SEMANALES" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Gestión y administración de cuentas — 100 % · Diario    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Elaboración de copys y guiones — ≥ 95 % · Semanal    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Cumplimiento de cronogramas — 100 % · Mensual    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Atención e interacción — ≥ 90 % · Diario    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Gestión de campañas ADS — ≥ 95 % · Por campaña    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Supervisión de calidad de contenidos — 100 % · Diario    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Coordinación con clientes y producciones — ≥ 95 % · Semanal    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Reportes y organización — 100 % · Semanal    Planificado ___  Realizado ___  Cumplimiento ___" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="Cumplimiento general: ______ %  ·  Puntos tras aprobación: ______" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:padding="12dp" android:background="#4C1D95"
+        android:text="4  LOGROS DE LA SEMANA" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="_______________________________________________________________" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:padding="12dp" android:background="#4C1D95"
+        android:text="5  DIFICULTADES E INCIDENCIAS" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="_______________________________________________________________" android:textColor="#1F1340" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:padding="12dp" android:background="#4C1D95"
+        android:text="6  PLAN DE ACCIÓN Y PRÓXIMOS OBJETIVOS" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="9dp" android:text="_______________________________________________________________" android:textColor="#1F1340" android:textSize="12sp" />
+</LinearLayout>

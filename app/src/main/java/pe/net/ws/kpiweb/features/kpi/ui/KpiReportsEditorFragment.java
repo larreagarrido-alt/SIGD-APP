@@ -629,6 +629,8 @@ public class KpiReportsEditorFragment extends Fragment {
             return;
         }
         String[] labels = KpiScoreGoalConfig.labels(currentCargo);
+        boolean communityPercent = "COMMUNITY_MANAGER".equals(
+                pe.net.ws.kpiweb.features.kpi.data.KpiOfficialTemplateEngine.normalizeCargoKey(currentCargo));
         ScrollView scroll = new ScrollView(requireContext());
         LinearLayout body = new LinearLayout(requireContext());
         body.setOrientation(LinearLayout.VERTICAL);
@@ -647,8 +649,10 @@ public class KpiReportsEditorFragment extends Fragment {
             fields[i] = input;
         }
         new AlertDialog.Builder(requireContext())
-                .setTitle("Metas numéricas de " + currentCargo)
-                .setMessage("Estas cantidades determinan el porcentaje oficial de los reportes nuevos. Ajusta también los textos de la lámina si corresponde.")
+                .setTitle((communityPercent ? "Metas porcentuales de " : "Metas numéricas de ") + currentCargo)
+                .setMessage(communityPercent
+                        ? "Umbrales oficiales por indicador (1 a 100 %). El resultado depende de cantidades planificadas, realizadas y evidencia revisada."
+                        : "Estas cantidades determinan el porcentaje oficial de los reportes nuevos. Ajusta también los textos de la lámina si corresponde.")
                 .setView(scroll)
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Guardar en servidor", (dialog, which) -> {
@@ -656,10 +660,12 @@ public class KpiReportsEditorFragment extends Fragment {
                     try {
                         for (int i = 0; i < fields.length; i++) {
                             next[i] = Integer.parseInt(fields[i].getText().toString().trim());
-                            if (next[i] < 1 || next[i] > 100000) throw new NumberFormatException();
+                            if (next[i] < 1 || next[i] > (communityPercent ? 100 : 100000)) throw new NumberFormatException();
                         }
                     } catch (NumberFormatException error) {
-                        Toast.makeText(requireContext(), "Cada meta debe estar entre 1 y 100000", Toast.LENGTH_LONG).show();
+                        Toast.makeText(requireContext(), communityPercent
+                                ? "Cada meta debe estar entre 1 y 100 %"
+                                : "Cada meta debe estar entre 1 y 100000", Toast.LENGTH_LONG).show();
                         return;
                     }
                     SharedPreferences prefs = KpiScoreGoalConfig.preferences(requireContext());

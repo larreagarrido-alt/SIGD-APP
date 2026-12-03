@@ -12,7 +12,8 @@ final class KpiOfficialGoals
         'ADMINISTRADOR'            => ['ADMINISTRACION',   [4, 5, 4, 5, 4, 2]],
         'ASISTENTE_ADMINISTRATIVO' => ['ASISTENCIA_ADMIN', [23, 11, 11, 9, 14, 4]],
         'CONTADOR'                 => ['CONTABILIDAD',     [45, 17, 24, 12, 8, 12]],
-        'COMMUNITY_MANAGER'        => ['COMMUNITY',        [11, 14, 13, 12, 9, 6]],
+        'COMMUNITY_MANAGER'        => ['COMMUNITY_MANAGER', [100, 95, 100, 90, 95, 100, 95, 100]],
+        'COMMUNITY_LEGACY'         => ['COMMUNITY',        [11, 14, 13, 12, 9, 6]],
         'FOTOGRAFO'                => ['FOTOGRAFIA',       [3, 3, 3, 3, 3, 2]],
         'TRAFFICKER_DIGITAL'       => ['TRAFFICKER',       [2, 2, 2, 2, 2, 1]],
         'VIDEOGRAFO'               => ['VIDEO',            [1, 2, 2, 2, 2, 1]],
@@ -53,12 +54,17 @@ final class KpiOfficialGoals
             $goals = json_decode((string)$value, true);
             $mapped = self::ROLES[$match[1]][0];
             $expected = self::ROLES[$match[1]][1];
+            // A saved pre-December Community template had six daily counts. It must
+            // never override the new eight approved percentage thresholds.
+            if ($mapped === 'COMMUNITY_MANAGER' && is_array($goals) && count($goals) === 6) {
+                $goals = $expected;
+            }
             $validLengths = self::LEGACY_LENGTHS[$mapped] ?? [count($expected)];
             if (!is_array($goals) || !array_is_list($goals) || !in_array(count($goals), $validLengths, true)) {
                 throw new HttpException('Lista de metas KPI incompleta', 422, 'VALIDATION_FAILED');
             }
             foreach ($goals as $goal) {
-                if (!is_int($goal) || $goal < 1 || $goal > 100000) {
+                if (!is_int($goal) || $goal < 1 || $goal > ($mapped === 'COMMUNITY_MANAGER' ? 100 : 100000)) {
                     throw new HttpException('Meta KPI fuera de rango', 422, 'VALIDATION_FAILED');
                 }
             }

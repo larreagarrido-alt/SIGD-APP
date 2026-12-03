@@ -1234,6 +1234,22 @@ check($profile['code']===200 && ($profile['data']['worker']['cargo_nombre'] ?? n
        'automatic closure waits for pending KPI review');
  require __DIR__.'/shared_network_rate_cases.php';
  require __DIR__.'/kpi_repair_proposal_cases.php';
+ $db->exec("DELETE FROM wp_kpi_formulario_cargos WHERE id_cargo IN (13,15,16)");
+ $db->exec("INSERT INTO wp_kpi_formulario_cargos (id_cargo,tipo_formulario,aprobado_en)
+     VALUES (13,'COMMUNITY',NOW()),(15,'COMMUNITY',NOW()),(16,'COMMUNITY',NOW())");
+ $db->exec("DELETE FROM wp_migraciones WHERE version='V035'");
+ $db->exec('INSERT INTO wp_horarios_cargo (id_cargo,perfil_json,publicado)
+     VALUES (13,\'{"id":"community_manager","slots":[],"goals":[]}\',1)
+     ON DUPLICATE KEY UPDATE perfil_json=VALUES(perfil_json)');
+ foreach (WebSitePlus\Core\SqlScript::statements(file_get_contents(
+     dirname(__DIR__,2).'/database/migrations/V035__community_manager_oficial.up.sql')) as $sql)
+     if (trim($sql) !== '') $db->exec($sql);
+ check((int)$db->query("SELECT COUNT(*) FROM wp_kpi_formulario_cargos WHERE id_cargo=13 AND tipo_formulario='COMMUNITY_MANAGER'")->fetchColumn()===1
+     && (int)$db->query("SELECT COUNT(*) FROM wp_kpi_formulario_cargos WHERE id_cargo=13 AND tipo_formulario='COMMUNITY'")->fetchColumn()===0
+     && (int)$db->query("SELECT COUNT(*) FROM wp_kpi_formulario_cargos WHERE id_cargo IN (15,16) AND tipo_formulario='COMMUNITY'")->fetchColumn()===2
+     && (int)$db->query("SELECT JSON_LENGTH(JSON_EXTRACT(perfil_json,'$.slots')) FROM wp_horarios_cargo WHERE id_cargo=13")->fetchColumn()===9
+     && (int)$db->query("SELECT JSON_LENGTH(JSON_EXTRACT(perfil_json,'$.goals')) FROM wp_horarios_cargo WHERE id_cargo=13")->fetchColumn()===8,
+     'new Community Manager mapping preserves Junior and Senior forms');
  if(getenv('WSP_NATIVE_PUBLIC'))require __DIR__.'/face_native_fixture.php';
 } finally { proc_terminate($server); proc_close($server); }
 echo "RESULT: $passed passed. Synthetic schemas retained for inspection; no production access.\n";

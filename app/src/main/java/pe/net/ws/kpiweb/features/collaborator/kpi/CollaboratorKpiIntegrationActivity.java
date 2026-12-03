@@ -317,6 +317,7 @@ public class CollaboratorKpiIntegrationActivity extends AppCompatActivity {
             case "ASISTENCIA_ADMIN": return pe.net.ws.kpiweb.features.kpi.assistant.ui.KpiAdminAssistantContainerFragment.newInstance();
             case "CONTABILIDAD": return pe.net.ws.kpiweb.features.kpi.accountant.ui.KpiAccountantContainerFragment.newInstance();
             case "COMMUNITY": return pe.net.ws.kpiweb.features.kpi.community.ui.KpiCommunityContainerFragment.newInstance();
+            case "COMMUNITY_MANAGER": return pe.net.ws.kpiweb.features.kpi.community.ui.CommunityManagerOfficialFragment.newInstance();
             case "FOTOGRAFIA": return pe.net.ws.kpiweb.features.kpi.photographer.ui.KpiPhotographerContainerFragment.newInstance();
             case "TRAFFICKER": return pe.net.ws.kpiweb.features.kpi.trafficker.ui.KpiTraffickerContainerFragment.newInstance();
             case "VIDEO": return pe.net.ws.kpiweb.features.kpi.videographer.ui.KpiVideographerContainerFragment.newInstance();

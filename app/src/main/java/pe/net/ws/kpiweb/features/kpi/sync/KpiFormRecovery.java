@@ -94,6 +94,7 @@ public final class KpiFormRecovery {
             case "ASISTENCIA_ADMIN": applied = pe.net.ws.kpiweb.features.kpi.assistant.data.KpiAdminAssistantStorageManager.getInstance(app).restoreFromServer(payload, allowReplace); break;
             case "CONTABILIDAD": applied = pe.net.ws.kpiweb.features.kpi.accountant.data.KpiAccountantStorageManager.getInstance(app).restoreFromServer(payload, allowReplace); break;
             case "COMMUNITY": applied = pe.net.ws.kpiweb.features.kpi.community.data.KpiCommunityStorageManager.getInstance(app).restoreFromServer(payload, allowReplace); break;
+            case "COMMUNITY_MANAGER": applied = new pe.net.ws.kpiweb.features.kpi.community.data.CommunityManagerOfficialRepository(app).restoreFromServer(payload, allowReplace); break;
             case "FOTOGRAFIA": applied = pe.net.ws.kpiweb.features.kpi.photographer.data.KpiPhotographerStorageManager.getInstance(app).restoreFromServer(payload, allowReplace); break;
             case "TRAFFICKER": applied = pe.net.ws.kpiweb.features.kpi.trafficker.data.KpiTraffickerStorageManager.getInstance(app).restoreFromServer(payload, allowReplace); break;
             case "VIDEO": applied = pe.net.ws.kpiweb.features.kpi.videographer.data.KpiVideographerStorageManager.getInstance(app).restoreFromServer(payload, allowReplace); break;

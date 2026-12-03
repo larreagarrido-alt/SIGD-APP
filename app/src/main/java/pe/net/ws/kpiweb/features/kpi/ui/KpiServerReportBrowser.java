@@ -163,6 +163,12 @@ public final class KpiServerReportBrowser {
                     KpiServerProgrammerSheet.create(activity, payload, calculatedPercent, calculationDetail), calculatedPercent, reviewAction);
             return;
         }
+        if (payload != null && "COMMUNITY_MANAGER".equals(value(row, "tipo_formulario"))) {
+            showZoomReport(activity, "Community Manager · reporte recibido",
+                    KpiServerCommunityManagerSheet.create(activity, payload, calculatedPercent),
+                    calculatedPercent, reviewAction);
+            return;
+        }
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         int padding = dp(activity, 16);

@@ -528,6 +528,8 @@ public class KpiReportsHubFragment extends Fragment {
             renderOfficialAdministratorSheet(inflater);
         } else if (upperCargo.contains("CONTADOR") || upperCargo.contains("CONTAB")) {
             renderOfficialAccountantSheet(inflater);
+        } else if (upperCargo.equals("COMMUNITY MANAGER")) {
+            renderOfficialCommunityManagerCurrent();
         } else if (upperCargo.contains("COMMUNITY") || upperCargo.contains("REDES")) {
             renderOfficialCommunitySheet(inflater);
         } else if (upperCargo.contains("FOTOGRAFO") || upperCargo.contains("FOTOGRAFIA")) {
@@ -556,6 +558,7 @@ public class KpiReportsHubFragment extends Fragment {
             renderOfficialJuniorGenericSheet(inflater);
         }
 
+        if (upperCargo.equals("COMMUNITY MANAGER")) return;
         if (flReportSheetContainer.getChildCount() > 0) {
             View renderedSheet = flReportSheetContainer.getChildAt(0);
             if (selectedWeek != null && selectedWeek.contains("Actual")) {
@@ -2960,8 +2963,46 @@ public class KpiReportsHubFragment extends Fragment {
         flReportSheetContainer.addView(sheet);
     }
 
+    private void renderOfficialCommunityManagerCurrent() {
+        if (selectedWeek != null && !selectedWeek.contains("Actual")) {
+            android.widget.LinearLayout older = new android.widget.LinearLayout(requireContext());
+            older.setOrientation(android.widget.LinearLayout.VERTICAL);
+            older.setPadding(28, 28, 28, 28);
+            android.widget.TextView message = new android.widget.TextView(requireContext());
+            message.setText("Las semanas anteriores a la ficha nueva se consultan en los reportes guardados del servidor.");
+            message.setTextSize(16);
+            older.addView(message);
+            int worker = new pe.net.ws.kpiweb.core.session.SessionManager(requireContext()).getWorkerId();
+            if (worker > 0) {
+                android.widget.Button open = new android.widget.Button(requireContext());
+                open.setText("Ver reportes guardados");
+                open.setOnClickListener(v -> KpiServerReportBrowser.show(requireActivity(), worker));
+                older.addView(open);
+            }
+            flReportSheetContainer.addView(older);
+            return;
+        }
+        pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport report =
+                new pe.net.ws.kpiweb.features.kpi.community.data.CommunityManagerOfficialRepository(requireContext()).current();
+        if (isBlankMode) {
+            pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport blank =
+                    new pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport();
+            blank.weekStart = report.weekStart;
+            blank.weekEnd = report.weekEnd;
+            for (pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.Day day : report.days) {
+                pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.Day empty =
+                        new pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.Day();
+                empty.date = day.date;
+                blank.days.add(empty);
+            }
+            report = blank;
+        }
+        com.google.gson.JsonObject data = new com.google.gson.Gson().toJsonTree(report).getAsJsonObject();
+        flReportSheetContainer.addView(KpiServerCommunityManagerSheet.create(requireActivity(), data, ""));
+    }
+
     // =========================================================================
-    // 0H. REPORTE OFICIAL SIGD: COMMUNITY MANAGER (NICOL RAMOS)
+    // 0H. REPORTE HISTÓRICO DE COMMUNITY (JUNIOR Y SENIOR)
     // =========================================================================
     private void renderOfficialCommunitySheet(LayoutInflater inflater) {
         View sheet = inflater.inflate(R.layout.kpi_view_official_community_sheet, flReportSheetContainer, false);

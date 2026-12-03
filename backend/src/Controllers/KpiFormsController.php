@@ -20,7 +20,7 @@ final class KpiFormsController
 {
     private const TYPES = ['VENTAS','DISENADOR','DISENADOR_JUNIOR','DISENADOR_SENIOR',
         'GERENCIA','PROGRAMACION','ADMINISTRACION','ASISTENCIA_ADMIN','CONTABILIDAD',
-        'COMMUNITY','FOTOGRAFIA','TRAFFICKER','VIDEO'];
+        'COMMUNITY','COMMUNITY_MANAGER','FOTOGRAFIA','TRAFFICKER','VIDEO'];
 
     /** Confirms the current worker's account password before sealing a KPI on a device without biometrics. */
     public function confirmPassword(Request $request, array $session): void

@@ -64,42 +64,27 @@ final class GeneratedScheduleData {
     // ------------------------------------------------------------------ Community Manager
     private static ScheduleProfile communityManager() {
         List<Slot> s = new ArrayList<>();
-        s.add(slot("8:00 - 8:30", Kind.NORMAL, "Revisión de agenda y calendario de contenidos"));
-        s.add(six("8:30 - 9:30",
-                "Programación de publicaciones del día", "Revisión de mensajes y comentarios",
-                "Monitoreo de interacciones y alcance", "Revisión del calendario de contenidos",
-                "Recopilación de métricas de la semana", "Consolidación de resultados de la semana"));
-        s.add(six("9:30 - 10:30",
-                "Publicación en Facebook e Instagram", "Respuesta a mensajes y consultas",
-                "Seguimiento de interacción en redes", "Publicación de contenidos programados",
-                "Análisis de alcance e interacción", "Elaboración del reporte semanal"));
-        s.add(six("10:30 - 12:00",
-                "Gestión de redes (programación y publicación)",
-                "Atención a la comunidad (mensajes y comentarios)",
-                "Seguimiento de redes (interacción y alcance)",
-                "Gestión de publicaciones (según calendario)",
-                "Revisión de métricas (alcance e interacción)",
-                "Reporte semanal (resumen y avances)"));
-        s.add(slot("12:00 - 13:00", Kind.NORMAL, "Interacción con la comunidad"));
-        s.add(slot("13:00 - 13:30", Kind.NORMAL, "Registro de publicaciones e interacciones"));
-        s.add(slot("13:30 - 15:30", Kind.BREAK, "BREAK"));
-        s.add(slot("15:30 - 16:30", Kind.NORMAL, "Preparación y programación de contenidos"));
-        s.add(slot("16:30 - 17:30", Kind.NORMAL, "Respuesta a pendientes de la comunidad"));
-        s.add(slot("17:30 - 18:00", Kind.NORMAL, "Reporte de actividades del día"));
-        s.add(slot("18:00 - 18:30", Kind.EXIT, "Cierre de actividades"));
+        s.add(slot("8:00 - 8:15", Kind.ENTRY, "Ingreso, asistencia y organización"));
+        s.add(slot("8:15 - 8:35", Kind.NORMAL, "Revisar mensajes, comentarios, notificaciones y publicaciones"));
+        s.add(slot("8:35 - 10:00", Kind.NORMAL, "Copys, guiones, cronogramas y coordinación de contenidos"));
+        s.add(slot("10:00 - 10:30", Kind.NORMAL, "Publicaciones y seguimiento del contenido programado"));
+        s.add(slot("10:30 - 12:00", Kind.NORMAL, "Campañas ADS, segmentación, mensajes e interacción"));
+        s.add(slot("12:00 - 13:00", Kind.NORMAL, "Reuniones con clientes y coordinación de producciones"));
+        s.add(slot("13:00 - 13:15", Kind.NORMAL, "Reporte diario y registro de KPI en SIGD"));
+        s.add(slot("13:15 - 13:29", Kind.NORMAL, "Supervisión de calidad, diseños, videos y ortografía"));
+        s.add(slot("13:29 - 13:30", Kind.EXIT, "Salida y confirmación de entrega KPI"));
 
         List<ScheduleKpi> g = new ArrayList<>();
-        g.add(new ScheduleKpi("Gestión de redes (Programación y publicación)", "1 - 2 publicaciones", true, "Lunes"));
-        g.add(new ScheduleKpi("Atención a la comunidad (Mensajes y comentarios)", "≥ 10 interacciones", true, "Martes"));
-        g.add(new ScheduleKpi("Seguimiento de redes (Interacción y alcance)", "Monitoreo diario", true, "Miércoles"));
-        g.add(new ScheduleKpi("Gestión de publicaciones (Según calendario)", "Contenidos programados", true, "Jueves"));
-        g.add(new ScheduleKpi("Revisión de métricas (Alcance e interacción)", "1 análisis", true, "Viernes"));
-        g.add(new ScheduleKpi("Reporte semanal (Resumen y avances)", "1 reporte", true, "Sábado"));
-        g.add(new ScheduleKpi("Total semanal", "≥ 10 pub / ≥ 50 int", false, "Semanal"));
-        return profile(DefaultIds.COMMUNITY, "Community Manager",
-                "Community Manager · Gestiona redes · Publica · Interactúa · Analiza resultados",
-                s, "Metas", g,
-                new String[]{"Gestiona redes", "Publica", "Interactúa", "Analiza resultados"});
+        String[] names = pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.INDICATORS;
+        String[] periods = pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.FREQUENCIES;
+        int[] targets = pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.TARGETS;
+        for (int i = 0; i < names.length; i++)
+            g.add(new ScheduleKpi(names[i], "≥ " + targets[i] + "%", "Semanal".equals(periods[i]), periods[i]));
+        ScheduleProfile p = profile(DefaultIds.COMMUNITY, "Community Manager",
+                "RR.SS. · Contenidos · Campañas ADS · Clientes", s, "Indicadores", g,
+                new String[]{"Planifica", "Crea", "Publica", "Interactúa", "Analiza", "Optimiza"});
+        p.useCommunityManagerEvaluationLevels();
+        return p;
     }
 
     // ------------------------------------------------------------------ Asesor de Ventas

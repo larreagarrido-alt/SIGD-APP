@@ -49,9 +49,6 @@ import pe.net.ws.kpiweb.features.kpi.administrator.model.KpiAdministratorWeekRep
 import pe.net.ws.kpiweb.features.kpi.assistant.data.KpiAdminAssistantStorageManager;
 import pe.net.ws.kpiweb.features.kpi.assistant.model.KpiAdminAssistantDayRecord;
 import pe.net.ws.kpiweb.features.kpi.assistant.model.KpiAdminAssistantWeekReport;
-import pe.net.ws.kpiweb.features.kpi.community.data.KpiCommunityStorageManager;
-import pe.net.ws.kpiweb.features.kpi.community.model.KpiCommunityDayRecord;
-import pe.net.ws.kpiweb.features.kpi.community.model.KpiCommunityWeekReport;
 import pe.net.ws.kpiweb.features.kpi.designer.data.KpiDesignerMemoryRepository;
 import pe.net.ws.kpiweb.features.kpi.designer.model.KpiDesignerDayRecord;
 import pe.net.ws.kpiweb.features.kpi.designer.model.KpiDesignerWeekReport;
@@ -312,7 +309,7 @@ public class KpiOfficialTemplateEngine {
             case "CONTADOR":
                 return R.layout.kpi_view_official_accountant_sheet;
             case "COMMUNITY_MANAGER":
-                return R.layout.kpi_view_official_community_sheet;
+                return R.layout.kpi_view_official_community_manager_sheet;
             case "DISENADOR_GRAFICO_SENIOR":
                 return R.layout.kpi_view_official_senior_sheet;
             case "DISENADOR_GRAFICO":
@@ -1938,25 +1935,8 @@ public class KpiOfficialTemplateEngine {
                 break;
             }
             case "COMMUNITY_MANAGER": {
-                KpiCommunityStorageManager sm = KpiCommunityStorageManager.getInstance(context);
-                KpiCommunityWeekReport week = sm.getCurrentWeekReport();
-                if (week != null && week.getDays() != null) {
-                    String obs = getSemanticField(cargo, "general_observations", null);
-                    if (obs != null && !obs.isEmpty()) week.setGeneralObservations(obs);
-                    for (int i = 0; i < Math.min(6, week.getDays().size()); i++) {
-                        KpiCommunityDayRecord d = week.getDays().get(i);
-                        String act = getSemanticField(cargo, "day_activity_" + i, null);
-                        String goal = getSemanticField(cargo, "day_goal_label_" + i, null);
-                        String exp = getSemanticField(cargo, "day_expected_total_" + i, null);
-                        if (act != null && !act.isEmpty()) d.setMainActivity(act);
-                        if (goal != null && !goal.isEmpty()) {
-                            d.setDailyGoalLabel(goal);
-                            d.setDailyExpectedTotal(extractFirstPositiveInt(goal, d.getDailyExpectedTotal()));
-                        }
-                        if (exp != null && !exp.isEmpty()) d.setDailyExpectedTotal(parseSafeInt(exp, d.getDailyExpectedTotal()));
-                    }
-                    sm.saveShift(week.isMorningShift());
-                }
+                // The new sheet has eight percentage goals; legacy Community
+                // daily-count drafts belong to Junior/Senior and stay untouched.
                 break;
             }
             case "FOTOGRAFO": {

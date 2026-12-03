@@ -1,0 +1,154 @@
+package pe.net.ws.kpiweb.features.kpi.ui;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport;
+
+/** Admin read-only presentation of the server snapshot, with all official CM fields. */
+final class KpiServerCommunityManagerSheet {
+    private KpiServerCommunityManagerSheet() { }
+
+    static View create(Activity activity, JsonObject payload, String percent) {
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 18));
+        root.setBackgroundColor(Color.WHITE);
+        LinearLayout header = card(activity, root, Color.rgb(58, 10, 122));
+        line(activity, header, "WEBSITE+  ·  REPORTE SEMANAL DE PRODUCCIÓN", 16, Color.WHITE, true);
+        line(activity, header, "COMMUNITY MANAGER", 23, Color.WHITE, true);
+        line(activity, header, value(payload, "weekStart") + " al " + value(payload, "weekEnd"),
+                13, Color.WHITE, false);
+        line(activity, header, percent == null || percent.isEmpty()
+                ? "Resultado oficial pendiente de cálculo"
+                : "Cumplimiento calculado: " + percent + " %", 14, Color.WHITE, true);
+        line(activity, header, "Puntos: pendientes de aprobación del administrador", 12, Color.WHITE, false);
+
+        LinearLayout daily = card(activity, root, Color.rgb(248, 244, 255));
+        line(activity, daily, "1  CONTROL DIARIO DE ACTIVIDADES", 15, Color.rgb(52, 14, 108), true);
+        JsonArray days = array(payload, "days");
+        int[] totals = new int[CommunityManagerOfficialReport.ACTIVITIES.length];
+        if (days != null) for (JsonElement element : days) {
+            if (!element.isJsonObject()) continue;
+            JsonObject day = element.getAsJsonObject();
+            String date = value(day, "date");
+            boolean registered = bool(day, "registered");
+            line(activity, daily, date + (registered ? "  ·  Entregado" : "  ·  Sin entrega"),
+                    13, Color.rgb(52, 14, 108), true);
+            JsonArray counts = array(day, "counts");
+            if (registered && counts != null && counts.size() == totals.length)
+                for (int i = 0; i < totals.length; i++) {
+                    int count = integer(counts.get(i));
+                    totals[i] += count;
+                    if (count > 0) line(activity, daily,
+                            CommunityManagerOfficialReport.ACTIVITIES[i] + ": " + count,
+                            12, Color.rgb(61, 51, 80), false);
+                }
+            String note = value(day, "observations");
+            if (!note.isEmpty()) line(activity, daily, "Observación: " + note,
+                    12, Color.rgb(61, 51, 80), false);
+        }
+
+        LinearLayout summary = card(activity, root, Color.rgb(248, 244, 255));
+        line(activity, summary, "2  RESUMEN SEMANAL", 15, Color.rgb(52, 14, 108), true);
+        for (int i = 0; i < totals.length; i++) line(activity, summary,
+                CommunityManagerOfficialReport.ACTIVITIES[i] + ": " + totals[i],
+                12, Color.rgb(61, 51, 80), false);
+
+        LinearLayout indicators = card(activity, root, Color.rgb(248, 244, 255));
+        line(activity, indicators, "3  CUMPLIMIENTO DE KPI SEMANALES", 15, Color.rgb(52, 14, 108), true);
+        JsonObject metrics = object(payload, "indicators");
+        int[] numerator = {totals[0], totals[1] + totals[2], totals[3], totals[4],
+                totals[5], totals[8], totals[6] + totals[7],
+                bool(days != null && days.size() > 5 && days.get(5).isJsonObject()
+                        ? days.get(5).getAsJsonObject() : null, "registered")
+                        && !value(payload, "achievements").isEmpty()
+                        && !value(payload, "actionPlan").isEmpty() ? 1 : 0};
+        for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
+            JsonObject metric = metrics == null ? null : object(metrics, CommunityManagerOfficialReport.KEYS[i]);
+            int planned = integer(metric, "planned");
+            int actual = planned <= 0 ? 0 : Math.min(100, Math.round(numerator[i] * 100f / planned));
+            int compliance = planned <= 0 ? 0 : Math.min(100,
+                    Math.round(actual * 100f / CommunityManagerOfficialReport.TARGETS[i]));
+            line(activity, indicators, CommunityManagerOfficialReport.INDICATORS[i] + "  ·  Meta ≥"
+                    + CommunityManagerOfficialReport.TARGETS[i] + "%", 13, Color.rgb(52, 14, 108), true);
+            line(activity, indicators, "Planificado " + planned + " · Realizado " + numerator[i]
+                    + " · Resultado " + actual + "% · Cumplimiento " + compliance + "%",
+                    12, Color.rgb(61, 51, 80), false);
+            String evidence = value(metric, "evidence");
+            if (!evidence.isEmpty()) line(activity, indicators, "Evidencia: " + evidence,
+                    12, Color.rgb(61, 51, 80), false);
+        }
+
+        LinearLayout closing = card(activity, root, Color.rgb(248, 244, 255));
+        line(activity, closing, "4  CIERRE Y PRÓXIMOS OBJETIVOS", 15, Color.rgb(52, 14, 108), true);
+        line(activity, closing, "Logros: " + value(payload, "achievements"), 12, Color.rgb(61, 51, 80), false);
+        line(activity, closing, "Dificultades: " + value(payload, "difficulties"), 12, Color.rgb(61, 51, 80), false);
+        line(activity, closing, "Plan de acción: " + value(payload, "actionPlan"), 12, Color.rgb(61, 51, 80), false);
+        line(activity, closing, "Próximos objetivos: " + value(payload, "nextObjectives"),
+                12, Color.rgb(61, 51, 80), false);
+        return root;
+    }
+
+    private static LinearLayout card(Activity activity, LinearLayout parent, int color) {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(activity, 14), dp(activity, 14), dp(activity, 14), dp(activity, 14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(dp(activity, 12));
+        box.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(activity, 12);
+        parent.addView(box, lp);
+        return box;
+    }
+
+    private static void line(Activity activity, LinearLayout parent, String text, int size, int color, boolean bold) {
+        TextView label = new TextView(activity);
+        label.setText(text);
+        label.setTextSize(size);
+        label.setTextColor(color);
+        if (bold) label.setTypeface(null, Typeface.BOLD);
+        label.setPadding(0, dp(activity, 3), 0, dp(activity, 3));
+        parent.addView(label);
+    }
+
+    private static int dp(Activity activity, int value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    }
+
+    private static JsonObject object(JsonObject row, String key) {
+        return row != null && row.has(key) && row.get(key).isJsonObject() ? row.getAsJsonObject(key) : null;
+    }
+
+    private static JsonArray array(JsonObject row, String key) {
+        return row != null && row.has(key) && row.get(key).isJsonArray() ? row.getAsJsonArray(key) : null;
+    }
+
+    private static String value(JsonObject row, String key) {
+        try { return row != null && row.has(key) && !row.get(key).isJsonNull()
+                ? row.get(key).getAsString() : ""; }
+        catch (RuntimeException ignored) { return ""; }
+    }
+
+    private static int integer(JsonObject row, String key) {
+        return row == null || !row.has(key) ? 0 : integer(row.get(key));
+    }
+
+    private static int integer(JsonElement element) {
+        try { return Math.max(0, element.getAsInt()); } catch (RuntimeException ignored) { return 0; }
+    }
+
+    private static boolean bool(JsonObject row, String key) {
+        try { return row != null && row.has(key) && row.get(key).getAsBoolean(); }
+        catch (RuntimeException ignored) { return false; }
+    }
+}

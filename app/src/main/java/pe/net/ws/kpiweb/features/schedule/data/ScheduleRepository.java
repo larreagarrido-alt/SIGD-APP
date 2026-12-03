@@ -119,7 +119,8 @@ public final class ScheduleRepository {
                             int cargoId = row.get("id_cargo").getAsInt();
                             ScheduleProfile profile = gson.fromJson(row.get("perfil"), ScheduleProfile.class);
                             if (profile == null || profile.slots == null || profile.slots.isEmpty()) continue;
-                            profile.useOfficialEvaluationLevels();
+                            if (cargoId == 13) profile.useCommunityManagerEvaluationLevels();
+                            else profile.useOfficialEvaluationLevels();
                             profile.id = "cargo_" + cargoId;
                             received.add(profile);
                             revs.put(cargoId, row.get("revision").getAsLong());
@@ -152,7 +153,8 @@ public final class ScheduleRepository {
                             int cargoId = row.get("id_cargo").getAsInt();
                             ScheduleProfile profile = gson.fromJson(row.get("perfil"), ScheduleProfile.class);
                             if (profile != null && profile.slots != null && !profile.slots.isEmpty()) {
-                                profile.useOfficialEvaluationLevels();
+                                if (cargoId == 13) profile.useCommunityManagerEvaluationLevels();
+                                else profile.useOfficialEvaluationLevels();
                                 profile.id = "cargo_" + cargoId;
                                 received.add(profile);
                                 revs.put(cargoId, row.get("revision").getAsLong());

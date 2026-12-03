@@ -4,6 +4,7 @@ require dirname(__DIR__).'/src/Kpi/KpiFormCompletion.php';
 require dirname(__DIR__).'/src/Kpi/KpiFormMeasurement.php';
 require dirname(__DIR__).'/src/Core/HttpException.php';
 require dirname(__DIR__).'/src/Kpi/KpiOfficialGoals.php';
+require dirname(__DIR__).'/src/Kpi/CommunityManagerScore.php';
 require dirname(__DIR__).'/src/Kpi/KpiOfficialScore.php';
 use WebSitePlus\Kpi\KpiOfficialScore as Score;
 use WebSitePlus\Kpi\KpiOfficialGoals as Goals;
@@ -151,4 +152,28 @@ try {
     checkScore($expected->status===422,
         'Invalid goal is rejected before publishing');
 }
+$communityOfficialDays = [];
+foreach ($days as $d) $communityOfficialDays[] = ['date'=>$d['fecha'],'registered'=>true,
+    'counts'=>[1,1,1,1,10,0,1,0,1],'observations'=>'Registro comprobable'];
+$communityOfficialIndicators=[];
+$planned=[6,12,6,60,0,6,6,1];
+foreach (WebSitePlus\Kpi\CommunityManagerScore::INDICATORS as $i=>$key)
+    $communityOfficialIndicators[$key]=['planned'=>$planned[$i],
+        'completed'=>99999,'evidence'=>'Enlace o acta revisable'];
+$communityOfficial=['days'=>$communityOfficialDays,'indicators'=>$communityOfficialIndicators,
+    'achievements'=>'Reporte entregado','actionPlan'=>'Plan siguiente'];
+checkScore(Goals::defaults('COMMUNITY_MANAGER')===[100,95,100,90,95,100,95,100]
+    && Goals::defaults('COMMUNITY')===[11,14,13,12,9,6],
+    'The new manager goals do not change Junior and Senior legacy goals');
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityOfficial,'2026-12-12',$week)===100.0,
+    'Eight manager indicators use confirmed daily counts and their percentage targets');
+$communityOneDay=$communityOfficial;
+$communityOneDay['days']=array_slice($communityOneDay['days'],0,1);
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityOneDay,'2026-12-12',$week)<20.0,
+    'One reported day cannot complete the whole manager week');
+$communitySpoofed=$communityOfficial;
+foreach ($communitySpoofed['days'] as &$row) $row['counts']=array_fill(0,9,0);
+unset($row);
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communitySpoofed,'2026-12-12',$week)<20.0,
+    'Typing a high completed total cannot replace confirmed daily counts');
 echo "Official KPI score cases passed\n";

@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 import pe.net.ws.kpiweb.features.kpi.data.KpiMonthlyDataAggregator;
+import pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport;
 import pe.net.ws.kpiweb.features.kpi.data.KpiScoreGoalConfig;
 import pe.net.ws.kpiweb.features.kpi.designer.model.KpiDesignerDayRecord;
 import pe.net.ws.kpiweb.features.kpi.designer.model.KpiDesignerWeekReport;
@@ -53,7 +54,7 @@ public class KpiFinalIntegrationTest {
         assertArrayEquals(new int[]{3, 3, 3, 3, 3, 2}, KpiScoreGoalConfig.defaults("Fotógrafo"));
         assertArrayEquals(new int[]{1, 2, 2, 2, 2, 1}, KpiScoreGoalConfig.defaults("Videógrafo"));
         assertArrayEquals(new int[]{2, 2, 2, 2, 2, 1}, KpiScoreGoalConfig.defaults("Trafficker Digital"));
-        assertArrayEquals(new int[]{11, 14, 13, 12, 9, 6}, KpiScoreGoalConfig.defaults("Community Manager"));
+        assertArrayEquals(new int[]{100, 95, 100, 90, 95, 100, 95, 100}, KpiScoreGoalConfig.defaults("Community Manager"));
         assertArrayEquals(new int[]{25}, KpiScoreGoalConfig.defaults("Diseñador Gráfico"));
         assertArrayEquals(new int[]{24}, KpiScoreGoalConfig.defaults("Diseñador Gráfico Senior"));
         assertArrayEquals(new int[]{4, 2, 2, 1}, KpiScoreGoalConfig.defaults("Diseñador Gráfico Junior"));
@@ -70,12 +71,32 @@ public class KpiFinalIntegrationTest {
         assertEquals(17, KpiMonthlyDataAggregator.getRoleMeta("Fotógrafo").defaultWeeklyGoal);
         assertEquals(10, KpiMonthlyDataAggregator.getRoleMeta("Videógrafo").defaultWeeklyGoal);
         assertEquals(11, KpiMonthlyDataAggregator.getRoleMeta("Trafficker Digital").defaultWeeklyGoal);
-        assertEquals(65, KpiMonthlyDataAggregator.getRoleMeta("Community Manager").defaultWeeklyGoal);
+        assertEquals(100, KpiMonthlyDataAggregator.getRoleMeta("Community Manager").defaultWeeklyGoal);
         assertEquals(25, KpiMonthlyDataAggregator.getRoleMeta("Diseñador Gráfico").defaultWeeklyGoal);
         assertEquals(24, KpiMonthlyDataAggregator.getRoleMeta("Diseñador Gráfico Senior").defaultWeeklyGoal);
         assertEquals(12, KpiMonthlyDataAggregator.getRoleMeta("Diseñador Gráfico Junior").defaultWeeklyGoal);
         assertEquals(9, KpiMonthlyDataAggregator.getRoleMeta("Programador Junior").defaultWeeklyGoal);
         assertEquals(258, KpiMonthlyDataAggregator.getRoleMeta("Asesor de Ventas").defaultWeeklyGoal);
+    }
+
+    @Test
+    public void communityManagerResultUsesConfirmedDaysAndOfficialThreshold() {
+        CommunityManagerOfficialReport report = new CommunityManagerOfficialReport();
+        CommunityManagerOfficialReport.Day monday = new CommunityManagerOfficialReport.Day();
+        monday.registered = true;
+        monday.counts[1] = 9;
+        monday.counts[2] = 10;
+        report.days.add(monday);
+        CommunityManagerOfficialReport.Day tuesday = new CommunityManagerOfficialReport.Day();
+        tuesday.counts[1] = 50;
+        report.days.add(tuesday);
+        assertEquals(19, report.completedFor(1));
+        CommunityManagerOfficialReport.Indicator copy = report.indicators.get("copys_guiones");
+        assertNotNull(copy);
+        copy.planned = 20;
+        copy.completed = report.completedFor(1);
+        assertEquals(95, copy.actualPercent());
+        assertEquals(100, copy.targetCompliance(CommunityManagerOfficialReport.TARGETS[1]));
     }
 
     @Test

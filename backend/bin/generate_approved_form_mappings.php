@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli' || count($argv) !== 2) {
 }
 $input = json_decode((string)file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
 $types = ['VENTAS','DISENADOR','DISENADOR_JUNIOR','DISENADOR_SENIOR','GERENCIA',
-    'PROGRAMACION','ADMINISTRACION','ASISTENCIA_ADMIN','CONTABILIDAD','COMMUNITY',
+    'PROGRAMACION','ADMINISTRACION','ASISTENCIA_ADMIN','CONTABILIDAD','COMMUNITY','COMMUNITY_MANAGER',
     'FOTOGRAFIA','TRAFFICKER','VIDEO'];
 $approver = $input['approved_by_user_id'] ?? null;
 $reference = $input['approval_reference'] ?? null;

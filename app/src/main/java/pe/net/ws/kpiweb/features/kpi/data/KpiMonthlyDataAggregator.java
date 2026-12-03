@@ -198,8 +198,8 @@ public class KpiMonthlyDataAggregator {
                     ">>> SEGMENTA • LANZA • OPTIMIZA • ANALIZA • ESCALA", "acciones de campaña", 11);
         }
         if (r.contains("community")) {
-            return new RoleMeta("MARKETING DIGITAL", "GERENCIA / ADMINISTRACIÓN",
-                    ">>> PUBLICA • CONECTA • RESPONDE • MODERA • CRECE", "entregables de redes", 65);
+            return new RoleMeta("TEAM CREATIVO", "GERENCIA GENERAL",
+                    ">>> GESTIONA • CONECTA • CREA • ANALIZA • OPTIMIZA", "% de cumplimiento", 100);
         }
         if (r.contains("senior")) {
             return new RoleMeta("DISEÑO Y PRODUCCIÓN AUDIOVISUAL", "GERENCIA GENERAL",
@@ -480,6 +480,9 @@ public class KpiMonthlyDataAggregator {
         String r = roleName != null ? roleName.trim().toLowerCase(Locale.ROOT) : "";
 
         try {
+            // The official Community Manager sheet is calculated by the server. The previous
+            // local Community form used different indicators and must never stand in for it.
+            if (r.equals("community manager")) return res;
             if (r.contains("gerente")) {
                 KpiGeneralManagerWeekReport w = KpiGeneralManagerStorageManager.getInstance(context).getCurrentWeek();
                 if (w != null && w.getDays() != null) {

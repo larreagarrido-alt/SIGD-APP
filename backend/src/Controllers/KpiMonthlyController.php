@@ -598,6 +598,7 @@ final class KpiMonthlyController
 
     private function resolveFormType(PDO $wpDb, int $cargoId, string $cargoName): string
     {
+        if ($cargoId === 13) return 'COMMUNITY_MANAGER';
         if ($cargoId > 0) {
             $st = $wpDb->prepare('SELECT tipo_formulario FROM wp_kpi_formulario_cargos WHERE id_cargo=? AND aprobado_en IS NOT NULL LIMIT 1');
             $st->execute([$cargoId]);

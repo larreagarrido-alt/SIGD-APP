@@ -15,6 +15,14 @@ public class ScheduleProfile {
                 new ScheduleLevel("40% - 59%", "Regular", "#EA580C", "Actividad por debajo de la meta."),
                 new ScheduleLevel("Menos de 40%", "Deficiente", "#DC2626", "Necesita revisión del avance.")));
     }
+    public void useCommunityManagerEvaluationLevels() {
+        levels = new ArrayList<>(Arrays.asList(
+                new ScheduleLevel("95% - 100%", "Excelente", "#16A34A", "Cumple y supera los objetivos."),
+                new ScheduleLevel("90% - 94%", "Muy Bueno", "#0284C7", "Cumple satisfactoriamente."),
+                new ScheduleLevel("80% - 89%", "Bueno", "#D97706", "Cumple con la mayoría."),
+                new ScheduleLevel("70% - 79%", "Regular", "#EA580C", "Incumplimientos parciales."),
+                new ScheduleLevel("Menos de 70%", "Deficiente", "#DC2626", "No alcanza los objetivos mínimos.")));
+    }
     public String id;
     public String roleName;
     public String subtitle;
