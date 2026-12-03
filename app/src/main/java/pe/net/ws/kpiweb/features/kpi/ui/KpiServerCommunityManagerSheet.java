@@ -17,7 +17,7 @@ import pe.net.ws.kpiweb.features.kpi.data.KpiScoreGoalConfig;
 final class KpiServerCommunityManagerSheet {
     private KpiServerCommunityManagerSheet() { }
 
-    static View create(Activity activity, JsonObject payload, String percent) {
+    static View create(Activity activity, JsonObject payload, String percent, JsonArray serverGoals) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 18));
@@ -27,6 +27,11 @@ final class KpiServerCommunityManagerSheet {
         line(activity, header, "COMMUNITY MANAGER", 23, Color.WHITE, true);
         line(activity, header, value(payload, "weekStart") + " al " + value(payload, "weekEnd"),
                 13, Color.WHITE, false);
+        int registeredDays = 0;
+        JsonArray submittedDays = array(payload, "days");
+        if (submittedDays != null) for (JsonElement row : submittedDays)
+            if (row.isJsonObject() && bool(row.getAsJsonObject(), "registered")) registeredDays++;
+        line(activity, header, registeredDays + " de 6 jornadas registradas", 12, Color.WHITE, false);
         line(activity, header, percent == null || percent.isEmpty()
                 ? "Resultado oficial pendiente de cálculo"
                 : "Cumplimiento calculado: " + percent + " %", 14, Color.WHITE, true);
@@ -67,6 +72,12 @@ final class KpiServerCommunityManagerSheet {
         line(activity, indicators, "3  CUMPLIMIENTO DE KPI SEMANALES", 15, Color.rgb(52, 14, 108), true);
         JsonObject metrics = object(payload, "indicators");
         int[] officialGoals = KpiScoreGoalConfig.read(activity, "COMMUNITY_MANAGER");
+        if (serverGoals != null && serverGoals.size() == officialGoals.length)
+            for (int i = 0; i < officialGoals.length; i++)
+                try {
+                    int goal = serverGoals.get(i).getAsInt();
+                    if (goal > 0 && goal <= 100000) officialGoals[i] = goal;
+                } catch (RuntimeException ignored) { }
         int[] numerator = {totals[0], totals[9], totals[3], totals[1],
                 totals[2], totals[5], totals[6], totals[8]};
         for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {

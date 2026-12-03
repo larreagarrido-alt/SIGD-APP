@@ -12,6 +12,7 @@ use WebSitePlus\Core\HttpException;
 use WebSitePlus\Core\Request;
 use WebSitePlus\Core\Response;
 use WebSitePlus\Kpi\KpiFormCompletion;
+use WebSitePlus\Kpi\KpiOfficialGoals;
 use WebSitePlus\Kpi\KpiOfficialScore;
 use WebSitePlus\Push\FcmPushService;
 
@@ -272,7 +273,7 @@ final class KpiFormsController
         if ($after === false || $after < 0 || $limit === false || $limit < 1 || $limit > 100) {
             Response::error('Paginación inválida', 422, 'VALIDATION_FAILED');
         }
-        $sql = 'SELECT id_detalle,id_cargo,tipo_formulario,registro_uid,revision,payload_json,payload_sha256,actualizado_en FROM wp_kpi_formularios_detalle WHERE id_trabajador=?';
+        $sql = 'SELECT id_detalle,id_cargo,tipo_formulario,registro_uid,revision,meta_revision,payload_json,payload_sha256,actualizado_en FROM wp_kpi_formularios_detalle WHERE id_trabajador=?';
         $args = [$worker];
         if ($type !== '') { $sql .= ' AND tipo_formulario=?'; $args[] = $type; }
         if ($uid !== '') { $sql .= ' AND registro_uid=?'; $args[] = $uid; }
@@ -287,6 +288,14 @@ final class KpiFormsController
         foreach ($st as $row) {
             $row['payload'] = json_decode($row['payload_json'], true);
             unset($row['payload_json']);
+            if ($row['tipo_formulario'] === 'COMMUNITY_MANAGER') {
+                try {
+                    $row['metas_oficiales'] = KpiOfficialGoals::forReport(Database::getConnection(),
+                        'COMMUNITY_MANAGER', $row['meta_revision'] === null ? null : (int)$row['meta_revision']);
+                } catch (\Throwable $missingGoals) {
+                    $row['metas_oficiales'] = KpiOfficialGoals::defaults('COMMUNITY_MANAGER');
+                }
+            }
             $items[] = $row;
         }
         $lastId = $items ? (int) $items[count($items)-1]['id_detalle'] : (int) $after;

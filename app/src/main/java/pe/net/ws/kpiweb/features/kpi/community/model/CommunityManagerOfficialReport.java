@@ -8,10 +8,10 @@ import java.util.Map;
 /** The new official sheet applies only to cargo 13. Legacy Community forms stay separate. */
 public final class CommunityManagerOfficialReport {
     public static final String[] ACTIVITIES = {
-            "Cuentas gestionadas", "Copys elaborados", "Guiones de videos",
-            "Cronogramas actualizados", "Mensajes atendidos", "Campañas ADS",
-            "Reuniones con clientes", "Grabaciones / sesiones fotográficas",
-            "Contenidos revisados sin errores", "Publicaciones de contenidos"
+            "Cuentas gestionadas", "Copys elaborados", "Guiones para videos",
+            "Cronogramas de publicaciones", "Mensajes atendidos", "Campañas ADS",
+            "Coordinación con clientes", "Sesiones fotográficas",
+            "Supervisión de calidad", "Publicaciones de contenidos"
     };
     public static final String[] KEYS = {
             "cuentas", "publicaciones", "cronogramas", "copys",

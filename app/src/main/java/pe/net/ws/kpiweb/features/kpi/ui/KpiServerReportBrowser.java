@@ -165,7 +165,9 @@ public final class KpiServerReportBrowser {
         }
         if (payload != null && "COMMUNITY_MANAGER".equals(value(row, "tipo_formulario"))) {
             showZoomReport(activity, "Community Manager · reporte recibido",
-                    KpiServerCommunityManagerSheet.create(activity, payload, calculatedPercent),
+                    KpiServerCommunityManagerSheet.create(activity, payload, calculatedPercent,
+                            row.has("metas_oficiales") && row.get("metas_oficiales").isJsonArray()
+                                    ? row.getAsJsonArray("metas_oficiales") : null),
                     calculatedPercent, reviewAction);
             return;
         }

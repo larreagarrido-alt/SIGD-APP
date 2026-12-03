@@ -174,6 +174,9 @@ checkScore(Goals::defaults('COMMUNITY_MANAGER')===[12,20,3,20,20,4,3,6]
     'The new manager goals do not change Junior and Senior legacy goals');
 checkScore(Score::percentage('COMMUNITY_MANAGER',$communityOfficial,'2026-12-12',$week)===100.0,
     'Eight manager indicators use confirmed daily counts and weekly quantity targets');
+checkScore(Goals::extract(['sem_COMMUNITY_MANAGER_official_goals_json'=>'[100,95,100,90,95,100,95,100]'])
+    ===['COMMUNITY_MANAGER'=>[12,20,3,20,20,4,3,6]],
+    'Old percentage template is migrated to the new weekly quantities');
 $communityMissingAccounts=$communityOfficial;
 foreach ($communityMissingAccounts['days'] as &$row) $row['counts'][0]=1;
 unset($row);
@@ -190,6 +193,15 @@ foreach ($communityNoPublications['days'] as &$row) $row['counts'][9]=0;
 unset($row);
 checkScore(Score::percentage('COMMUNITY_MANAGER',$communityNoPublications,'2026-12-12',$week)<90.0,
     'Quality reviews alone cannot cover the twenty weekly publications');
+$communityNoEvidence=$communityOfficial;
+$communityNoEvidence['indicators']['publicaciones']['evidence']='';
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityNoEvidence,'2026-12-12',$week)<90.0,
+    'An indicator without reviewable evidence does not earn credit');
+$communityNoPhotos=$communityOfficial;
+foreach ($communityNoPhotos['days'] as &$row) $row['counts'][7]=0;
+unset($row);
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityNoPhotos,'2026-12-12',$week)===100.0,
+    'Photo sessions are recorded but have no unapproved weekly KPI quota');
 $communityLoweredPlan=$communityOfficial;
 $communityLoweredPlan['indicators']['cuentas']['planned']=1;
 foreach (array_keys($communityLoweredPlan['days']) as $i) $communityLoweredPlan['days'][$i]['counts'][0]=1;

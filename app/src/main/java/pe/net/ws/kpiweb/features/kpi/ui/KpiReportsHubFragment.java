@@ -2998,7 +2998,7 @@ public class KpiReportsHubFragment extends Fragment {
             report = blank;
         }
         com.google.gson.JsonObject data = new com.google.gson.Gson().toJsonTree(report).getAsJsonObject();
-        flReportSheetContainer.addView(KpiServerCommunityManagerSheet.create(requireActivity(), data, ""));
+            flReportSheetContainer.addView(KpiServerCommunityManagerSheet.create(requireActivity(), data, "", null));
     }
 
     // =========================================================================
