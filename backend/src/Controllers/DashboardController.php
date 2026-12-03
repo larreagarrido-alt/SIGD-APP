@@ -177,7 +177,10 @@ final class DashboardController
                 AND e.estado = "Aprobado" AND e.fecha_calificacion IS NOT NULL
                 AND e.porcentaje_cumplimiento IS NOT NULL AND e.puntos_otorgados IS NOT NULL
                 AND e.peso_snapshot>0 AND e.fecha_limite >= ? AND e.fecha_limite < ?
-            WHERE t.estado = "Activo" AND EXISTS (
+            WHERE t.estado = "Activo" AND t.id_cargo<>1
+              AND NOT EXISTS (SELECT 1 FROM usuarios u
+                  WHERE u.id_trabajador=t.id_trabajador AND u.id_rol=1)
+              AND EXISTS (
                 SELECT 1 FROM wp_kpi_reporte_evaluaciones l
                 JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
                 WHERE l.id_evaluacion=e.id_evaluacion AND f.id_cargo<>1
@@ -187,7 +190,7 @@ final class DashboardController
                 JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
                 WHERE l.id_evaluacion=e.id_evaluacion AND l.payload_sha256<>f.payload_sha256)
             GROUP BY t.id_trabajador, t.nombres, t.apellidos, t.foto_perfil, c.nombre
-            ORDER BY cumplimiento_promedio DESC, puntos_mes DESC, t.id_trabajador ASC
+            ORDER BY cumplimiento_promedio DESC, t.id_trabajador ASC
             LIMIT 5
         ');
         $stRank->execute([$periodoMes . '-01', date('Y-m-01', strtotime('first day of next month'))]);

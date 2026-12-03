@@ -17,6 +17,23 @@ $value=Measure::value('DISENADOR',$designer,'VIDEOS','2026-11-23','SEMANAL');
 checkMeasure($value===2.0,'two recorded videos; exclude draft');
 checkMeasure(round($value/4*100)===50.0,'two of four is 50 percent');
 checkMeasure(Points::forPercentage(50)===12,'regular level awards 12 after approval');
+$sixEligible = ['dias' => []];
+for ($day = 7; $day <= 12; $day++)
+    $sixEligible['dias'][] = ['fecha' => '2026-12-' . str_pad((string)$day, 2, '0', STR_PAD_LEFT),
+        'turnos_exigibles' => 1];
+checkMeasure(Points::forApprovedPeriod(100, 'DIARIO', $sixEligible) === 20,
+    'Daily approval earns at most twenty points for its day');
+checkMeasure(Points::forApprovedPeriod(100, 'SEMANAL', $sixEligible) === 120,
+    'Weekly approval of six required days earns the same maximum as six daily approvals');
+checkMeasure(Points::forApprovedPeriod(85, 'SEMANAL', $sixEligible) === 102,
+    'Equal daily and weekly compliance can earn the same seventeen-point tier');
+checkMeasure(Points::forApprovedPeriod(16.67, 'SEMANAL', $sixEligible) === 20,
+    'One completed day cannot earn six days of points');
+checkMeasure(Points::forApprovedPeriod(83.33, 'SEMANAL', $sixEligible) === 100,
+    'Five fully completed days cannot earn more than five daily maxima');
+$sixEligible['dias'][5]['turnos_exigibles'] = 0;
+checkMeasure(Points::forApprovedPeriod(100, 'SEMANAL', $sixEligible) === 100,
+    'Authorized non-required day does not create or remove an earning opportunity');
 checkMeasure(Measure::value('DISENADOR',$designer,'VIDEOS','2026-11-30','SEMANAL')===null,'wrong week');
 checkMeasure(Measure::value('GERENCIA',['days'=>[['date'=>'2026-11-23','isRegistered'=>true,
     'ownCompliancePct'=>100,'priorityCount'=>1]]],'PORCENTAJE','2026-11-23','SEMANAL')===null,

@@ -469,17 +469,16 @@ final class MonthlyAwardEngine
                 $scope = strtoupper((string)($rule['alcance_ranking'] ?? ($destType === 'GENERAL' ? 'GENERAL' : 'GRUPO')));
                 if (!in_array($scope, ['GENERAL', 'GRUPO'], true)) $scope = 'GENERAL';
 
-                // Recompute competition ranks for GRUPO scope using exact same (percent, points) rule
+                // Recompute competition ranks for GRUPO using the approved percentage.
                 $scoredPool = $eligiblePool;
                 if ($scope === 'GRUPO') {
                     usort($scoredPool, static fn(array $a, array $b): int =>
                         (float)$b['porcentaje_cumplimiento'] <=> (float)$a['porcentaje_cumplimiento']
-                        ?: (int)$b['puntos_kpi_periodo'] <=> (int)$a['puntos_kpi_periodo']
                     );
                     $prevKey = null;
                     $grpPos = 0;
                     foreach ($scoredPool as $idx => &$item) {
-                        $scoreKey = number_format((float)$item['porcentaje_cumplimiento'], 2, '.', '') . ':' . (int)$item['puntos_kpi_periodo'];
+                        $scoreKey = number_format((float)$item['porcentaje_cumplimiento'], 2, '.', '');
                         if ($scoreKey !== $prevKey) {
                             $grpPos = $idx + 1;
                             $prevKey = $scoreKey;
@@ -618,7 +617,6 @@ final class MonthlyAwardEngine
 
                 usort($qualifiers, static fn(array $a, array $b): int =>
                     (float)$b['porcentaje_cumplimiento'] <=> (float)$a['porcentaje_cumplimiento']
-                    ?: (int)$b['puntos_kpi_periodo'] <=> (int)$a['puntos_kpi_periodo']
                 );
 
                 $selectedWinners = [];
@@ -640,7 +638,7 @@ final class MonthlyAwardEngine
                     // Group qualifiers by identical score tuple so ties are never broken arbitrarily
                     $scoreGroups = [];
                     foreach ($qualifiers as $q) {
-                        $sKey = number_format((float)$q['porcentaje_cumplimiento'], 2, '.', '') . ':' . (int)$q['puntos_kpi_periodo'];
+                        $sKey = number_format((float)$q['porcentaje_cumplimiento'], 2, '.', '');
                         $scoreGroups[$sKey][] = $q;
                     }
                     $remaining = $effectiveSlots;
@@ -860,16 +858,16 @@ final class MonthlyAwardEngine
             ];
         }
 
-        // Sort strictly by official approved metrics; tied rows receive the exact same rank!
+        // Raw point totals are frequency-dependent (daily versus weekly forms).
+        // Equal approved percentages therefore share the exact same rank.
         usort($rank, static fn(array $a, array $b): int =>
             $b['porcentaje_cumplimiento'] <=> $a['porcentaje_cumplimiento']
-            ?: $b['puntos_kpi_periodo'] <=> $a['puntos_kpi_periodo']
         );
 
         $previous = null;
         $position = 0;
         foreach ($rank as $index => &$r) {
-            $key = number_format($r['porcentaje_cumplimiento'], 2, '.', '') . ':' . $r['puntos_kpi_periodo'];
+            $key = number_format($r['porcentaje_cumplimiento'], 2, '.', '');
             if ($key !== $previous) {
                 $position = $index + 1;
                 $previous = $key;

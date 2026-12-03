@@ -320,7 +320,8 @@ final class KpiController
             // Calcular porcentaje en el servidor
             $pctCumplimiento = ($meta > 0) ? min(100.00, max(0.00, round(($valor / $meta) * 100, 2))) : 100.00;
             $puntosOtorgados = ($nuevoEstado === 'Aprobado')
-                ? \WebSitePlus\Kpi\KpiPointsPolicy::forPercentage($pctCumplimiento) : 0;
+                ? \WebSitePlus\Kpi\KpiPointsPolicy::forApprovedPeriod(
+                    $pctCumplimiento, (string)$eval['periodo_tipo'], $coverage) : 0;
             $managerAccount=Database::getAttendanceConnection()->prepare(
                 'SELECT 1 FROM usuarios WHERE id_trabajador=? AND id_rol=1 LIMIT 1');
             $managerAccount->execute([(int)$eval['id_trabajador']]);

@@ -131,7 +131,7 @@ assertSame(null, $planPersonal['candidatos'][0]['puesto_definitivo'], 'Goal-base
 // 6. Tie exceeding available slots BLOCKS close (never arbitrary ID/name tie-breaking!)
 $tiedRanking = [
     ['id_trabajador' => 10, 'puesto' => 1, 'porcentaje_cumplimiento' => 95.0, 'puntos_kpi_periodo' => 300, 'kpis_aprobados' => 4, 'nombre_completo' => 'Ana Pérez', 'codigo_trabajador' => 'COL010', 'id_cargo' => 3, 'id_agencia' => 1],
-    ['id_trabajador' => 11, 'puesto' => 1, 'porcentaje_cumplimiento' => 95.0, 'puntos_kpi_periodo' => 300, 'kpis_aprobados' => 4, 'nombre_completo' => 'Luis Soto', 'codigo_trabajador' => 'COL011', 'id_cargo' => 4, 'id_agencia' => 1],
+    ['id_trabajador' => 11, 'puesto' => 1, 'porcentaje_cumplimiento' => 95.0, 'puntos_kpi_periodo' => 80, 'kpis_aprobados' => 4, 'nombre_completo' => 'Luis Soto', 'codigo_trabajador' => 'COL011', 'id_cargo' => 4, 'id_agencia' => 1],
 ];
 $tiePrize = [[
     'id_premio' => 201,
@@ -148,7 +148,7 @@ $planTieBlocked = MonthlyAwardEngine::evaluateAwardsPlan('2026-10', $tiedRanking
 assertSame(0, count($planTieBlocked['candidatos']), 'Unresolved tie produces 0 auto-selected winners');
 assertSame(1, count($planTieBlocked['conflictos']), 'Unresolved tie produces CONFLICTO_EMPATE');
 assertSame('CONFLICTO_EMPATE', $planTieBlocked['conflictos'][0]['tipo'], 'Conflict type is CONFLICTO_EMPATE');
-assertSame(2, count($planTieBlocked['conflictos'][0]['candidatos_empatados']), 'Both tied workers exposed for admin review');
+assertSame(2, count($planTieBlocked['conflictos'][0]['candidatos_empatados']), 'Equal percentages tie even when weekly and daily raw points differ');
 
 // 7. Invalid tie resolution (justification too short) still blocks
 $planBadRes = MonthlyAwardEngine::evaluateAwardsPlan('2026-10', $tiedRanking, $tiePrize, $workersMap, $adminWorkers, [[

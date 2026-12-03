@@ -213,13 +213,14 @@ final class RankingController
         $st->execute([$start,$end]);
         $all=$st->fetchAll(PDO::FETCH_ASSOC);
         $workerCodes = self::workerCodesMap();
+        // Daily and weekly forms earn different raw point totals. Rank by the
+        // approved percentage alone; equal percentages share a position.
         usort($all,static fn(array $a,array $b): int =>
             (float)$b['porcentaje_cumplimiento']<=>(float)$a['porcentaje_cumplimiento']
-            ?: (int)$b['puntos_kpi_periodo']<=>(int)$a['puntos_kpi_periodo']
             ?: (int)$a['id_trabajador']<=>(int)$b['id_trabajador']);
         $previous=null; $position=0; $visible=[]; $totalPercent=0.0; $approved=0;
         foreach ($all as $index=>$row) {
-            $key=$row['porcentaje_cumplimiento'].':'.$row['puntos_kpi_periodo'];
+            $key=number_format((float)$row['porcentaje_cumplimiento'],2,'.','');
             if ($key!==$previous) $position=$index+1;
             $previous=$key;
             $id=(int)$row['id_trabajador'];
