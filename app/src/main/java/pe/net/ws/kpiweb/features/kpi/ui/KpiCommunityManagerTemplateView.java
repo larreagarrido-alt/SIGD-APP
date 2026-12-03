@@ -25,6 +25,7 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
     private static final String[] DAYS = {"LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"};
     private final TextView[] goalCells = new TextView[CommunityManagerOfficialReport.TARGETS.length];
     private final TextView[] dailyGoalCells = new TextView[10];
+    private final TextView[] planGoalCells = new TextView[3];
     private Runnable goalEditorLauncher;
 
     public KpiCommunityManagerTemplateView(Context context, AttributeSet attrs) {
@@ -71,6 +72,19 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         text(identity, "Responsable: Manuel Castillo     Jefe: Gerencia General", 7, INK, false, Gravity.START);
 
         section("1", "CONTROL DIARIO DE ACTIVIDADES");
+        int[] goals = KpiScoreGoalConfig.read(getContext(), "COMMUNITY_MANAGER");
+        LinearLayout officialPlan = block(PALE);
+        text(officialPlan, "PLAN OFICIAL · LUNES A SÁBADO", 9, NAVY, true, Gravity.START);
+        text(officialPlan, "Cada jornada: revisar cuentas, mensajes y comentarios; crear y coordinar contenidos; seguir publicaciones y campañas; verificar calidad y registrar el reporte.",
+                8, INK, false, Gravity.START);
+        planGoalCells[0] = text(officialPlan, "Metas diarias: cuentas " + goal(goals[0], "")
+                + " · interacción " + goal(goals[3], "")
+                + " · calidad " + goal(goals[5], ""), 8, PURPLE, true, Gravity.START);
+        planGoalCells[1] = text(officialPlan, "Metas semanales: copys y guiones " + goal(goals[1], "")
+                + " · coordinación " + goal(goals[6], "")
+                + " · reportes " + goal(goals[7], ""), 8, PURPLE, true, Gravity.START);
+        planGoalCells[2] = text(officialPlan, "Cronograma mensual " + goal(goals[2], "")
+                + " · campañas ADS " + goal(goals[4], "") + " por campaña", 8, PURPLE, true, Gravity.START);
         // Keep every daily indicator visible on the page, as in the other official sheets.
         LinearLayout dailyTable = new LinearLayout(getContext());
         dailyTable.setOrientation(VERTICAL);
@@ -79,7 +93,6 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
                 "ADS", "REUNIONES", "GRABAC.", "REVISIÓN", "OBS."};
         float[] widths = {.9f, .9f, .75f, .75f, 1f, .85f, .7f, .9f, 1f, .85f, 1.5f};
         tableRow(dailyTable, headers, widths, true, 0);
-        int[] goals = KpiScoreGoalConfig.read(getContext(), "COMMUNITY_MANAGER");
         String[] dailyGoals = {"META", goal(goals[0], "D"), goal(goals[1], "S"),
                 goal(goals[1], "S"), goal(goals[2], "M"), goal(goals[3], "D"),
                 goal(goals[4], "C"), goal(goals[6], "S"), goal(goals[6], "S"),
@@ -91,10 +104,15 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
             values[0] = DAYS[i];
             for (int c = 1; c < values.length; c++) values[c] = "—";
             tableRow(dailyTable, values, widths, false, i);
+            TextView plan = text(dailyTable, DAYS[i] + " · Plan: cuentas, interacción y revisión de contenidos; "
+                    + "copys, guiones, cronograma, ADS y coordinación según trabajo asignado.",
+                    7, NAVY, true, Gravity.START);
+            plan.setPadding(dp(5), dp(3), dp(5), dp(3));
+            plan.setBackgroundColor(PALE);
         }
         addView(dailyTable, new LayoutParams(-1, -2));
-        text(this, "D diario · S semanal · M mensual · C por campaña. "
-                + "Las cantidades planificadas dependen del trabajo asignado.", 6, INK, false, Gravity.START);
+        text(this, "Las rayas de la tabla son resultados por registrar. D diario · S semanal · M mensual · C por campaña. "
+                + "Las cantidades planificadas dependen del trabajo asignado.", 7, INK, false, Gravity.START);
 
         section("2", "RESUMEN SEMANAL");
         LinearLayout summary = block(Color.WHITE);
@@ -197,8 +215,12 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         for (TextView cell : goalCells) {
             if (cell != null) cell.setOnClickListener(openGoals);
         }
-        for (TextView cell : dailyGoalCells) {
+        for (int i = 0; i < 10; i++) {
+            TextView cell = dailyGoalCells[i];
             if (cell != null && !"—".contentEquals(cell.getText())) cell.setOnClickListener(openGoals);
+        }
+        for (TextView cell : planGoalCells) {
+            if (cell != null) cell.setOnClickListener(openGoals);
         }
     }
 
