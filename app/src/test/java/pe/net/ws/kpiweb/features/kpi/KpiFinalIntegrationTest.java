@@ -54,7 +54,7 @@ public class KpiFinalIntegrationTest {
         assertArrayEquals(new int[]{3, 3, 3, 3, 3, 2}, KpiScoreGoalConfig.defaults("Fotógrafo"));
         assertArrayEquals(new int[]{1, 2, 2, 2, 2, 1}, KpiScoreGoalConfig.defaults("Videógrafo"));
         assertArrayEquals(new int[]{2, 2, 2, 2, 2, 1}, KpiScoreGoalConfig.defaults("Trafficker Digital"));
-        assertArrayEquals(new int[]{100, 95, 100, 90, 95, 100, 95, 100}, KpiScoreGoalConfig.defaults("Community Manager"));
+        assertArrayEquals(new int[]{12, 20, 3, 20, 20, 4, 3, 6}, KpiScoreGoalConfig.defaults("Community Manager"));
         assertArrayEquals(new int[]{25}, KpiScoreGoalConfig.defaults("Diseñador Gráfico"));
         assertArrayEquals(new int[]{24}, KpiScoreGoalConfig.defaults("Diseñador Gráfico Senior"));
         assertArrayEquals(new int[]{4, 2, 2, 1}, KpiScoreGoalConfig.defaults("Diseñador Gráfico Junior"));
@@ -86,17 +86,18 @@ public class KpiFinalIntegrationTest {
         monday.registered = true;
         monday.counts[1] = 9;
         monday.counts[2] = 10;
+        monday.counts[9] = 19;
         report.days.add(monday);
         CommunityManagerOfficialReport.Day tuesday = new CommunityManagerOfficialReport.Day();
         tuesday.counts[1] = 50;
         report.days.add(tuesday);
         assertEquals(19, report.completedFor(1));
-        CommunityManagerOfficialReport.Indicator copy = report.indicators.get("copys_guiones");
+        CommunityManagerOfficialReport.Indicator copy = report.indicators.get("copys");
         assertNotNull(copy);
         copy.planned = 20;
-        copy.completed = report.completedFor(1);
-        assertEquals(95, copy.actualPercent());
-        assertEquals(100, copy.targetCompliance(CommunityManagerOfficialReport.TARGETS[1]));
+        copy.completed = report.completedFor(3);
+        assertEquals(45, copy.actualPercent());
+        assertEquals(45, report.actualPercentFor(3));
     }
 
     @Test

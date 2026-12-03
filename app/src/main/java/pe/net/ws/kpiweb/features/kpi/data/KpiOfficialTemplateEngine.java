@@ -973,6 +973,13 @@ public class KpiOfficialTemplateEngine {
             TextView tv = (TextView) current;
             String idName = getIdEntryName(context, tv);
 
+            if ("cm_official_fixed_goal".equals(tv.getTag())) {
+                tv.setOnClickListener(v -> Toast.makeText(context,
+                        "Cantidad oficial de Gerencia; se aplica en el cálculo del servidor.",
+                        Toast.LENGTH_SHORT).show());
+                return;
+            }
+
             // No interceptar los botones de navegación de pestañas internas
             if ("btnSalesTabKpiGoals".equals(idName) || "btnSalesTabRoute".equals(idName)
                     || idName.startsWith("btnProgDay") || idName.startsWith("btnDesDay")) {

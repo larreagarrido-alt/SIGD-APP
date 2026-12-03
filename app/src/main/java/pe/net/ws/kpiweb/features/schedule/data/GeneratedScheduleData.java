@@ -79,7 +79,7 @@ final class GeneratedScheduleData {
         String[] periods = pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.FREQUENCIES;
         int[] targets = pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport.TARGETS;
         for (int i = 0; i < names.length; i++)
-            g.add(new ScheduleKpi(names[i], "≥ " + targets[i] + "%", "Semanal".equals(periods[i]), periods[i]));
+            g.add(new ScheduleKpi(names[i], targets[i] + " por semana", true, periods[i]));
         ScheduleProfile p = profile(DefaultIds.COMMUNITY, "Community Manager",
                 "RR.SS. · Contenidos · Campañas ADS · Clientes", s, "Indicadores", g,
                 new String[]{"Planifica", "Crea", "Publica", "Interactúa", "Analiza", "Optimiza"});

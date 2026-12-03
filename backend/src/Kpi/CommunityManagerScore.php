@@ -2,16 +2,15 @@
 declare(strict_types=1);
 namespace WebSitePlus\Kpi;
 
-/** Official Community Manager sheet: eight percentages, six daily activity rows. */
+/** Official Community Manager sheet: eight weekly quantities from six daily rows. */
 final class CommunityManagerScore
 {
     public const INDICATORS = [
-        'cuentas', 'copys_guiones', 'cronogramas', 'interacciones',
-        'campanas_ads', 'calidad', 'coordinacion', 'reportes',
+        'cuentas', 'publicaciones', 'cronogramas', 'copys',
+        'guiones', 'campanas_ads', 'coordinacion', 'calidad',
     ];
 
-    /** Monthly calendars and per-campaign ADS can be inapplicable in a given week. */
-    private const OPTIONAL_WHEN_UNPLANNED = [2, 4];
+    private const ACTIVITY_INDEX = [0, 9, 3, 1, 2, 5, 6, 8];
 
     public static function percentage(array $payload, array $coverage, array $goals): ?float
     {
@@ -31,19 +30,16 @@ final class CommunityManagerScore
         foreach (self::INDICATORS as $index => $key) {
             $row = $payload['indicators'][$key] ?? null;
             if (!is_array($row)) return null;
-            $planned = $row['planned'] ?? null;
+            $submittedPlan = $row['planned'] ?? null;
             $completed = self::completedFromDays($payload, $registered, $index);
-            if (!is_int($planned) || $planned < 0 || $planned > 100000 || $completed === null) return null;
-            if ($planned === 0 && in_array($index, self::OPTIONAL_WHEN_UNPLANNED, true)) continue;
+            if (!is_int($submittedPlan) || $submittedPlan < 0 || $submittedPlan > 100000 || $completed === null) return null;
+            $planned = (int)$goals[$index];
             $count++;
-            if ($planned === 0) continue;
-            $threshold = (int)$goals[$index];
-            if ($threshold < 1 || $threshold > 100) return null;
+            if ($planned < 1 || $planned > 100000) return null;
             // A finished item without traceable evidence is not confirmed production.
             $evidence = trim((string)($row['evidence'] ?? ''));
             if ($completed > 0 && mb_strlen($evidence) < 5) continue;
-            $actualPct = min(100.0, $completed / $planned * 100.0);
-            $sum += min(100.0, $actualPct / $threshold * 100.0);
+            $sum += min(100.0, $completed / $planned * 100.0);
         }
         if ($count === 0) return null;
         // Unsubmitted scheduled days remain 0%; one day cannot earn a full week.
@@ -76,23 +72,10 @@ final class CommunityManagerScore
     }
 
     /** Confirmed daily quantities are the only source for each numerator. */
-    private static function completedFromDays(array $payload, array $registered, int $index): ?int
+    private static function completedFromDays(array $payload, array $registered, int $index): ?float
     {
-        if ($index === 7) {
-            $saturday = false;
-            foreach (($payload['days'] ?? []) as $row) {
-                if (!is_array($row) || empty($row['registered'])) continue;
-                $date = self::date((string)($row['date'] ?? ''));
-                if ($date !== null && isset($registered[$date]) && (int)date('N', strtotime($date)) === 6)
-                    $saturday = true;
-            }
-            return $saturday && trim((string)($payload['achievements'] ?? '')) !== ''
-                && trim((string)($payload['actionPlan'] ?? '')) !== '' ? 1 : 0;
-        }
-        $fields = match ($index) {
-            0 => [0], 1 => [1,2], 2 => [3], 3 => [4],
-            4 => [5], 5 => [8], 6 => [6,7], default => [],
-        };
+        $field = self::ACTIVITY_INDEX[$index] ?? null;
+        if ($field === null) return null;
         $total = 0;
         $seen = [];
         foreach (($payload['days'] ?? []) as $row) {
@@ -102,14 +85,14 @@ final class CommunityManagerScore
             if (isset($seen[$date])) return null;
             $seen[$date] = true;
             $counts = $row['counts'] ?? null;
-            if (!is_array($counts) || !array_is_list($counts) || count($counts) !== 9) return null;
-            foreach ($fields as $field) {
-                $number = $counts[$field];
-                if (!is_int($number) || $number < 0 || $number > 100000) return null;
-                $total += $number;
-            }
+            if (!is_array($counts) || !array_is_list($counts)
+                || !in_array(count($counts), [9, 10], true)) return null;
+            if (count($counts) === 9) $counts[] = 0; // queued draft from the previous APK
+            $number = $counts[$field];
+            if (!is_int($number) || $number < 0 || $number > 100000) return null;
+            $total += $number;
         }
-        return $total <= 100000 ? $total : null;
+        return $total <= 100000 ? (float)$total : null;
     }
 
     private static function date(string $raw): ?string

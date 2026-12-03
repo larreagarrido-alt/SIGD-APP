@@ -77,35 +77,46 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         text(officialPlan, "PLAN OFICIAL · LUNES A SÁBADO", 9, NAVY, true, Gravity.START);
         text(officialPlan, "Cada jornada: revisar cuentas, mensajes y comentarios; crear y coordinar contenidos; seguir publicaciones y campañas; verificar calidad y registrar el reporte.",
                 8, INK, false, Gravity.START);
-        planGoalCells[0] = text(officialPlan, "Metas diarias: cuentas " + goal(goals[0], "")
-                + " · interacción " + goal(goals[3], "")
-                + " · calidad " + goal(goals[5], ""), 8, PURPLE, true, Gravity.START);
-        planGoalCells[1] = text(officialPlan, "Metas semanales: copys y guiones " + goal(goals[1], "")
-                + " · coordinación " + goal(goals[6], "")
-                + " · reportes " + goal(goals[7], ""), 8, PURPLE, true, Gravity.START);
-        planGoalCells[2] = text(officialPlan, "Cronograma mensual " + goal(goals[2], "")
-                + " · campañas ADS " + goal(goals[4], "") + " por campaña", 8, PURPLE, true, Gravity.START);
+        planGoalCells[0] = text(officialPlan, "Cada día: 2 cuentas · 1 revisión de calidad", 8, PURPLE, true, Gravity.START);
+        planGoalCells[1] = text(officialPlan, "Semana: " + goals[1] + " publicaciones · " + goals[3]
+                + " copys · " + goals[4] + " guiones", 8, PURPLE, true, Gravity.START);
+        planGoalCells[2] = text(officialPlan, "Semana: " + goals[2] + " cronogramas · "
+                + goals[5] + " campañas ADS · " + goals[6] + " coordinaciones", 8, PURPLE, true, Gravity.START);
+        LinearLayout quantityPlan = block(Color.WHITE);
+        text(quantityPlan, "METAS DE CANTIDAD OFICIALES · SEMANA / MES", 9, NAVY, true, Gravity.START);
+        int[] officialActivities = {0, 9, 3, 1, 2, 5, 6, 8};
+        for (int i = 0; i < officialActivities.length; i++) {
+            int index = officialActivities[i];
+            TextView item = text(quantityPlan,
+                    CommunityManagerOfficialReport.ACTIVITIES[index] + ": "
+                            + goals[i]
+                    + " por semana"
+                    + (CommunityManagerOfficialReport.MONTHLY_ACTIVITY_GOALS[index] > 0
+                    ? " · " + CommunityManagerOfficialReport.MONTHLY_ACTIVITY_GOALS[index] + " por mes"
+                    : ""), 7, INK, false, Gravity.START);
+            item.setOnClickListener(v -> { if (goalEditorLauncher != null) goalEditorLauncher.run(); });
+        }
         // Keep every daily indicator visible on the page, as in the other official sheets.
         LinearLayout dailyTable = new LinearLayout(getContext());
         dailyTable.setOrientation(VERTICAL);
         dailyTable.setBackground(outline(Color.WHITE));
         String[] headers = {"DÍA", "CUENTAS", "COPYS", "GUIONES", "CRONO.", "MENSAJES",
-                "ADS", "REUNIONES", "GRABAC.", "REVISIÓN", "OBS."};
-        float[] widths = {.9f, .9f, .75f, .75f, 1f, .85f, .7f, .9f, 1f, .85f, 1.5f};
+                "ADS", "REUNIONES", "GRABAC.", "REVISIÓN", "PUBLIC.", "OBS."};
+        float[] widths = {.9f, .9f, .75f, .75f, 1f, .85f, .7f, .9f, 1f, .85f, .85f, 1.5f};
         tableRow(dailyTable, headers, widths, true, 0);
-        String[] dailyGoals = {"META", goal(goals[0], "D"), goal(goals[1], "S"),
-                goal(goals[1], "S"), goal(goals[2], "M"), goal(goals[3], "D"),
-                goal(goals[4], "C"), goal(goals[6], "S"), goal(goals[6], "S"),
-                goal(goals[5], "D"), "—"};
+        String[] dailyGoals = {"SEMANA", goal(goals[0], ""), goal(goals[3], ""),
+                goal(goals[4], ""), goal(goals[2], ""), "—",
+                goal(goals[5], ""), goal(goals[6], ""), "2", goal(goals[7], ""),
+                goal(goals[1], ""), "—"};
         TextView[] dailyMetaRow = tableRow(dailyTable, dailyGoals, widths, false, 1);
         for (int i = 1; i <= 10; i++) dailyGoalCells[i - 1] = dailyMetaRow[i];
+        dailyMetaRow[10].setTag("cm_official_fixed_goal");
         for (int i = 0; i < DAYS.length; i++) {
             String[] values = new String[headers.length];
             values[0] = DAYS[i];
             for (int c = 1; c < values.length; c++) values[c] = "—";
             tableRow(dailyTable, values, widths, false, i);
-            TextView plan = text(dailyTable, DAYS[i] + " · Plan: cuentas, interacción y revisión de contenidos; "
-                    + "copys, guiones, cronograma, ADS y coordinación según trabajo asignado.",
+            TextView plan = text(dailyTable, DAYS[i] + " · Meta: " + dailyPlanLabel(i),
                     7, NAVY, true, Gravity.START);
             plan.setPadding(dp(5), dp(3), dp(5), dp(3));
             plan.setBackgroundColor(PALE);
@@ -215,7 +226,7 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         for (TextView cell : goalCells) {
             if (cell != null) cell.setOnClickListener(openGoals);
         }
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < dailyGoalCells.length; i++) {
             TextView cell = dailyGoalCells[i];
             if (cell != null && !"—".contentEquals(cell.getText())) cell.setOnClickListener(openGoals);
         }
@@ -225,7 +236,21 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
     }
 
     private String goal(int value, String period) {
-        return (value == 100 ? "" : "≥") + value + "%" + (period.isEmpty() ? "" : " " + period);
+        return value + (period.isEmpty() ? "" : " " + period);
+    }
+
+    private String dailyPlanLabel(int day) {
+        String[] shortNames = {"cuentas", "copys", "guiones", "cronogramas", "mensajes",
+                "ADS", "coordinaciones", "sesión fotográfica", "revisión", "publicaciones"};
+        StringBuilder label = new StringBuilder();
+        for (int i = 0; i < shortNames.length; i++) {
+            int target = CommunityManagerOfficialReport.DAILY_ACTIVITY_GOALS[day][i];
+            if (target <= 0) continue;
+            if (label.length() > 0) label.append(" · ");
+            label.append(target).append(' ').append(shortNames[i]);
+        }
+        if (day == 1 || day == 3) label.append(" · responder e interactuar con leads");
+        return label.toString();
     }
 
     private TextView[] tableRow(LinearLayout parent, String[] values, float[] widths, boolean header, int row) {

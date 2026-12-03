@@ -153,26 +153,59 @@ try {
         'Invalid goal is rejected before publishing');
 }
 $communityOfficialDays = [];
-foreach ($days as $d) $communityOfficialDays[] = ['date'=>$d['fecha'],'registered'=>true,
-    'counts'=>[1,1,1,1,10,0,1,0,1],'observations'=>'Registro comprobable'];
+foreach ($days as $i=>$d) {
+    $daily = [
+        [2,5,5,1,10,0,0,0,1,5], [2,0,0,0,10,2,1,1,1,0],
+        [2,10,10,1,10,0,0,0,1,5], [2,0,0,0,10,0,1,1,1,0],
+        [2,5,5,1,10,0,0,0,1,5], [2,0,0,0,10,2,1,0,1,5],
+    ];
+    $communityOfficialDays[] = ['date'=>$d['fecha'],'registered'=>true,
+        'counts'=>$daily[$i],'observations'=>'Registro comprobable'];
+}
 $communityOfficialIndicators=[];
-$planned=[6,12,6,60,0,6,6,1];
+$planned=[12,20,3,20,20,4,3,6];
 foreach (WebSitePlus\Kpi\CommunityManagerScore::INDICATORS as $i=>$key)
     $communityOfficialIndicators[$key]=['planned'=>$planned[$i],
         'completed'=>99999,'evidence'=>'Enlace o acta revisable'];
 $communityOfficial=['days'=>$communityOfficialDays,'indicators'=>$communityOfficialIndicators,
     'achievements'=>'Reporte entregado','actionPlan'=>'Plan siguiente'];
-checkScore(Goals::defaults('COMMUNITY_MANAGER')===[100,95,100,90,95,100,95,100]
+checkScore(Goals::defaults('COMMUNITY_MANAGER')===[12,20,3,20,20,4,3,6]
     && Goals::defaults('COMMUNITY')===[11,14,13,12,9,6],
     'The new manager goals do not change Junior and Senior legacy goals');
 checkScore(Score::percentage('COMMUNITY_MANAGER',$communityOfficial,'2026-12-12',$week)===100.0,
-    'Eight manager indicators use confirmed daily counts and their percentage targets');
+    'Eight manager indicators use confirmed daily counts and weekly quantity targets');
+$communityMissingAccounts=$communityOfficial;
+foreach ($communityMissingAccounts['days'] as &$row) $row['counts'][0]=1;
+unset($row);
+$communityMissingAccounts['indicators']['cuentas']['planned']=1;
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityMissingAccounts,'2026-12-12',$week)<95.0,
+    'One account per day cannot satisfy the approved two-account daily plan');
+$communityUnbalancedScripts=$communityOfficial;
+foreach ($communityUnbalancedScripts['days'] as &$row) $row['counts'][2]=0;
+unset($row);
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityUnbalancedScripts,'2026-12-12',$week)<90.0,
+    'Extra copies cannot cover missing video scripts');
+$communityNoPublications=$communityOfficial;
+foreach ($communityNoPublications['days'] as &$row) $row['counts'][9]=0;
+unset($row);
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityNoPublications,'2026-12-12',$week)<90.0,
+    'Quality reviews alone cannot cover the twenty weekly publications');
+$communityLoweredPlan=$communityOfficial;
+$communityLoweredPlan['indicators']['cuentas']['planned']=1;
+foreach (array_keys($communityLoweredPlan['days']) as $i) $communityLoweredPlan['days'][$i]['counts'][0]=1;
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityLoweredPlan,'2026-12-12',$week)<95.0,
+    'Worker-submitted plans cannot lower the approved weekly account goal');
+$communityShiftedCopies=$communityOfficial;
+$communityShiftedCopies['days'][0]['counts'][1]=15;
+$communityShiftedCopies['days'][2]['counts'][1]=0;
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityShiftedCopies,'2026-12-12',$week)===100.0,
+    'The official weekly copy goal permits work shifted between days');
 $communityOneDay=$communityOfficial;
 $communityOneDay['days']=array_slice($communityOneDay['days'],0,1);
 checkScore(Score::percentage('COMMUNITY_MANAGER',$communityOneDay,'2026-12-12',$week)<20.0,
     'One reported day cannot complete the whole manager week');
 $communitySpoofed=$communityOfficial;
-foreach ($communitySpoofed['days'] as &$row) $row['counts']=array_fill(0,9,0);
+foreach ($communitySpoofed['days'] as &$row) $row['counts']=array_fill(0,10,0);
 unset($row);
 checkScore(Score::percentage('COMMUNITY_MANAGER',$communitySpoofed,'2026-12-12',$week)<20.0,
     'Typing a high completed total cannot replace confirmed daily counts');

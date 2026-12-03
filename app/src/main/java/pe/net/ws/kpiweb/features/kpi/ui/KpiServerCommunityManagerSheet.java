@@ -11,6 +11,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport;
+import pe.net.ws.kpiweb.features.kpi.data.KpiScoreGoalConfig;
 
 /** Admin read-only presentation of the server snapshot, with all official CM fields. */
 final class KpiServerCommunityManagerSheet {
@@ -65,22 +66,17 @@ final class KpiServerCommunityManagerSheet {
         LinearLayout indicators = card(activity, root, Color.rgb(248, 244, 255));
         line(activity, indicators, "3  CUMPLIMIENTO DE KPI SEMANALES", 15, Color.rgb(52, 14, 108), true);
         JsonObject metrics = object(payload, "indicators");
-        int[] numerator = {totals[0], totals[1] + totals[2], totals[3], totals[4],
-                totals[5], totals[8], totals[6] + totals[7],
-                bool(days != null && days.size() > 5 && days.get(5).isJsonObject()
-                        ? days.get(5).getAsJsonObject() : null, "registered")
-                        && !value(payload, "achievements").isEmpty()
-                        && !value(payload, "actionPlan").isEmpty() ? 1 : 0};
+        int[] officialGoals = KpiScoreGoalConfig.read(activity, "COMMUNITY_MANAGER");
+        int[] numerator = {totals[0], totals[9], totals[3], totals[1],
+                totals[2], totals[5], totals[6], totals[8]};
         for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
             JsonObject metric = metrics == null ? null : object(metrics, CommunityManagerOfficialReport.KEYS[i]);
-            int planned = integer(metric, "planned");
-            int actual = planned <= 0 ? 0 : Math.min(100, Math.round(numerator[i] * 100f / planned));
-            int compliance = planned <= 0 ? 0 : Math.min(100,
-                    Math.round(actual * 100f / CommunityManagerOfficialReport.TARGETS[i]));
-            line(activity, indicators, CommunityManagerOfficialReport.INDICATORS[i] + "  ·  Meta ≥"
-                    + CommunityManagerOfficialReport.TARGETS[i] + "%", 13, Color.rgb(52, 14, 108), true);
-            line(activity, indicators, "Planificado " + planned + " · Realizado " + numerator[i]
-                    + " · Resultado " + actual + "% · Cumplimiento " + compliance + "%",
+            int planned = officialGoals[i];
+            int compliance = Math.min(100, Math.round(numerator[i] * 100f / planned));
+            line(activity, indicators, CommunityManagerOfficialReport.INDICATORS[i]
+                    + "  ·  Meta semanal " + planned, 13, Color.rgb(52, 14, 108), true);
+            line(activity, indicators, "Realizado " + numerator[i]
+                    + " · Cumplimiento " + compliance + "%",
                     12, Color.rgb(61, 51, 80), false);
             String evidence = value(metric, "evidence");
             if (!evidence.isEmpty()) line(activity, indicators, "Evidencia: " + evidence,

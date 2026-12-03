@@ -31,7 +31,7 @@ public final class KpiScoreGoalConfig {
             case "ADMINISTRADOR": return new int[]{4,5,4,5,4,2};
             case "ASISTENTE_ADMINISTRATIVO": return new int[]{23,11,11,9,14,4};
             case "CONTADOR": return new int[]{45,17,24,12,8,12};
-            case "COMMUNITY_MANAGER": return new int[]{100,95,100,90,95,100,95,100};
+            case "COMMUNITY_MANAGER": return new int[]{12,20,3,20,20,4,3,6};
             case "FOTOGRAFO": return new int[]{3,3,3,3,3,2};
             case "TRAFFICKER_DIGITAL": return new int[]{2,2,2,2,2,1};
             case "VIDEOGRAFO": return new int[]{1,2,2,2,2,1};
@@ -62,6 +62,8 @@ public final class KpiScoreGoalConfig {
                     && java.util.Arrays.equals(parsed, new int[]{1, 2, 2, 1, 1, 2})) return fallback;
             if ("ADMINISTRADOR".equals(KpiOfficialTemplateEngine.normalizeCargoKey(cargo))
                     && java.util.Arrays.equals(parsed, new int[]{4, 4, 4, 4, 4, 2})) return fallback;
+            if ("COMMUNITY_MANAGER".equals(KpiOfficialTemplateEngine.normalizeCargoKey(cargo))
+                    && java.util.Arrays.equals(parsed, new int[]{100,95,100,90,95,100,95,100})) return fallback;
             return parsed;
         } catch (Exception ignored) {
             return fallback;

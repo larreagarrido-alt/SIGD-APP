@@ -6,6 +6,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Arrays;
 import java.util.Locale;
 import pe.net.ws.kpiweb.core.session.SessionManager;
 import pe.net.ws.kpiweb.features.kpi.community.model.CommunityManagerOfficialReport;
@@ -30,7 +31,10 @@ public final class CommunityManagerOfficialRepository {
         if (raw != null) try {
             CommunityManagerOfficialReport existing = GSON.fromJson(raw, CommunityManagerOfficialReport.class);
             if (existing != null && start.equals(existing.weekStart) && existing.days != null
-                    && existing.days.size() == 6 && existing.indicators != null) return existing;
+                    && existing.days.size() == 6 && existing.indicators != null) {
+                normalizeDailyCounts(existing);
+                return existing;
+            }
         } catch (RuntimeException ignored) { }
         return fresh(start);
     }
@@ -45,6 +49,7 @@ public final class CommunityManagerOfficialRepository {
             CommunityManagerOfficialReport incoming = GSON.fromJson(payload, CommunityManagerOfficialReport.class);
             if (incoming == null || incoming.weekStart == null || incoming.days == null
                     || incoming.days.size() != 6 || incoming.indicators == null) return false;
+            normalizeDailyCounts(incoming);
             String key = "week:" + incoming.weekStart;
             if (prefs.contains(key) && !allowReplace) return false;
             prefs.edit().putString(key, GSON.toJson(incoming)).apply();
@@ -68,6 +73,14 @@ public final class CommunityManagerOfficialRepository {
         day.add(Calendar.DATE, -1);
         report.weekEnd = df.format(day.getTime());
         return report;
+    }
+
+    private static void normalizeDailyCounts(CommunityManagerOfficialReport report) {
+        for (CommunityManagerOfficialReport.Day row : report.days) {
+            if (row.counts == null) row.counts = new int[CommunityManagerOfficialReport.ACTIVITIES.length];
+            else if (row.counts.length != CommunityManagerOfficialReport.ACTIVITIES.length)
+                row.counts = Arrays.copyOf(row.counts, CommunityManagerOfficialReport.ACTIVITIES.length);
+        }
     }
 
     private static String monday() {

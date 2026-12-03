@@ -106,33 +106,54 @@ public final class CommunityManagerOfficialFragment extends Fragment {
 
         LinearLayout daily = card(body);
         CommunityManagerOfficialReport.Day day = report.days.get(selectedDay);
-        label(daily, "1  CONTROL DIARIO DE ACTIVIDADES", 15, TEXT, true);
-        label(daily, DAYS[selectedDay] + "  ·  " + day.date, 13, MUTED, false);
-        label(daily, "Registra cantidades reales. La tabla semanal suma automáticamente los seis días.",
-                12, MUTED, false);
-        for (int i = 0; i < activityInputs.length; i++) {
-            activityInputs[i] = number(daily, activityName(i), day.counts[i]);
-            activityInputs[i].setEnabled(!day.registered);
-        }
+        label(daily, "01  ACTIVIDADES DE " + DAYS[selectedDay].toUpperCase(), 16, TEXT, true);
+        label(daily, day.date + (day.registered ? "  ·  Entregado" : "  ·  Por registrar"),
+                12, day.registered ? Color.rgb(100, 225, 170) : MUTED, true);
+        LinearLayout goalNote = inset(daily);
+        label(goalNote, "METAS DEL CARGO", 11, Color.rgb(190, 139, 255), true);
+        label(goalNote, "Hoy: " + dailyGoalLabel(selectedDay),
+                13, TEXT, true);
+        label(goalNote, "Registra el trabajo de hoy según la distribución aprobada. Los resultados se revisan antes de acreditar puntos.",
+                11, MUTED, false);
+        groupTitle(daily, "PLAN DEL DÍA");
+        activityGroup(daily, day, true);
+        TextView extraToggle = label(daily, "＋ Registrar otra actividad del día", 12,
+                Color.rgb(190, 139, 255), true);
+        extraToggle.setPadding(dp(8), dp(12), dp(8), dp(12));
+        LinearLayout extra = new LinearLayout(requireContext());
+        extra.setOrientation(LinearLayout.VERTICAL);
+        extra.setVisibility(View.GONE);
+        daily.addView(extra);
+        activityGroup(extra, day, false);
+        extraToggle.setOnClickListener(v -> extra.setVisibility(
+                extra.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+        label(daily, "OBSERVACIONES", 11, Color.rgb(190, 139, 255), true);
         dayObservation = textInput(daily, "Observaciones del día", day.observations, false);
         dayObservation.setEnabled(!day.registered);
         if (day.registered) label(daily, "Jornada confirmada y enviada para revisión", 12,
                 Color.rgb(100, 225, 170), true);
 
+        LinearLayout officialQuantities = card(body);
+        label(officialQuantities, "02  METAS OFICIALES DEL PERÍODO", 15, TEXT, true);
+        label(officialQuantities, "La revisión de esta ficha usa las metas semanales. Las mensuales sirven de referencia y no se dividen automáticamente entre los días.",
+                11, MUTED, false);
+        int[] targetIndexes = {0, 9, 3, 1, 2, 5, 6, 8};
+        for (int i = 0; i < targetIndexes.length; i += 2)
+            officialGoalPair(officialQuantities, targetIndexes[i],
+                    i + 1 < targetIndexes.length ? targetIndexes[i + 1] : -1);
+
         LinearLayout summary = card(body);
-        label(summary, "2  RESUMEN SEMANAL", 15, TEXT, true);
-        for (int i = 0; i < activityInputs.length; i++) {
-            int total = 0;
-            for (CommunityManagerOfficialReport.Day record : report.days)
-                if (record.counts != null && record.counts.length > i) total += record.counts[i];
-            label(summary, activityName(i) + ": " + total, 12, MUTED, false);
-        }
+        label(summary, "03  RESUMEN SEMANAL", 15, TEXT, true);
+        label(summary, "Se calcula con las jornadas confirmadas y la distribución de cada día.",
+                11, MUTED, false);
+        for (int i = 0; i < activityInputs.length; i += 2)
+            summaryPair(summary, i, i + 1 < activityInputs.length ? i + 1 : -1);
 
         LinearLayout metrics = card(body);
-        label(metrics, "3  CUMPLIMIENTO DE KPI SEMANALES", 15, TEXT, true);
+        label(metrics, "04  CUMPLIMIENTO DE KPI", 15, TEXT, true);
         int[] officialGoals = KpiScoreGoalConfig.read(requireContext(), "COMMUNITY_MANAGER");
-        label(metrics, "Resultado = realizado ÷ planificado. Cumplimiento = resultado ÷ meta; máximo 100 %. "
-                + "El administrador verifica la evidencia antes de otorgar puntos.", 12, MUTED, false);
+        label(metrics, "Cumplimiento = realizado ÷ meta semanal. Gerencia revisa la evidencia antes de dar puntos.",
+                11, MUTED, false);
         boolean weeklyLocked = report.days.get(5).registered;
         for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
             String key = CommunityManagerOfficialReport.KEYS[i];
@@ -141,22 +162,30 @@ public final class CommunityManagerOfficialFragment extends Fragment {
                 indicator = new CommunityManagerOfficialReport.Indicator();
                 report.indicators.put(key, indicator);
             }
-            label(metrics, indicatorName(i) + "  ·  Meta " + officialGoals[i] + " %", 13, TEXT, true);
-            plannedInputs[i] = number(metrics, "Planificado", indicator.planned);
+            int officialPlan = officialGoals[i];
+            indicator.planned = officialPlan;
+            LinearLayout metric = inset(metrics);
+            label(metric, indicatorName(i), 13, TEXT, true);
+            label(metric, "META OFICIAL  " + officialGoals[i] + "  ·  "
+                    + CommunityManagerOfficialReport.FREQUENCIES[i].toUpperCase(),
+                    11, Color.rgb(190, 139, 255), true);
+            LinearLayout values = new LinearLayout(requireContext());
+            values.setOrientation(LinearLayout.HORIZONTAL);
+            metric.addView(values, new LinearLayout.LayoutParams(-1, -2));
+            plannedInputs[i] = metricQuantity(values,
+                    "Meta semanal", indicator.planned, false);
             indicator.completed = report.completedFor(i);
-            completedInputs[i] = number(metrics, "Realizado automáticamente", indicator.completed);
-            evidenceInputs[i] = textInput(metrics, "Evidencia: enlace, publicación o entrega", indicator.evidence, false);
-            resultLabels[i] = label(metrics,
-                    indicator.planned > 0 ? "Resultado " + indicator.actualPercent() + " %  ·  Cumplimiento "
-                            + indicator.targetCompliance(officialGoals[i]) + " %"
-                            : ((i == 2 || i == 4) ? "Sin actividad planificada en este período"
-                                    : "Falta cantidad planificada"), 12, MUTED, false);
-            plannedInputs[i].setEnabled(!weeklyLocked);
-            completedInputs[i].setEnabled(false);
+            completedInputs[i] = metricQuantity(values, "Realizado", indicator.completed, false);
+            evidenceInputs[i] = textInput(metric, "Evidencia: enlace, publicación o entrega", indicator.evidence, false);
+            resultLabels[i] = label(metric,
+                    indicator.planned > 0 ? "Cumplimiento " + report.actualPercentFor(i, officialGoals[i]) + " %"
+                            : "Falta cantidad planificada", 12,
+                    indicator.planned > 0 ? Color.rgb(100, 225, 170) : MUTED, true);
+            plannedInputs[i].setEnabled(false);
             evidenceInputs[i].setEnabled(!weeklyLocked);
         }
         LinearLayout closing = card(body);
-        label(closing, "4  CIERRE DE LA SEMANA", 15, TEXT, true);
+        label(closing, "05  CIERRE DE LA SEMANA", 15, TEXT, true);
         achievements = textInput(closing, "Logros", report.achievements, true);
         difficulties = textInput(closing, "Dificultades e incidencias", report.difficulties, true);
         actionPlan = textInput(closing, "Plan de acción de la próxima semana", report.actionPlan, true);
@@ -222,7 +251,7 @@ public final class CommunityManagerOfficialFragment extends Fragment {
             }
             for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
                 CommunityManagerOfficialReport.Indicator item = report.indicators.get(CommunityManagerOfficialReport.KEYS[i]);
-                if (item.planned == 0 && i != 2 && i != 4) {
+                if (item.planned == 0) {
                     Toast.makeText(requireContext(), "Indica la cantidad planificada de "
                             + indicatorName(i), Toast.LENGTH_LONG).show();
                     return;
@@ -285,6 +314,163 @@ public final class CommunityManagerOfficialFragment extends Fragment {
         lp.bottomMargin = dp(14);
         parent.addView(box, lp);
         return box;
+    }
+
+    private LinearLayout inset(LinearLayout parent) {
+        LinearLayout box = new LinearLayout(requireContext());
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        box.setBackground(rounded(Color.rgb(47, 20, 78), 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(12);
+        lp.bottomMargin = dp(8);
+        parent.addView(box, lp);
+        return box;
+    }
+
+    private void groupTitle(LinearLayout parent, String title) {
+        TextView text = label(parent, title, 11, Color.rgb(190, 139, 255), true);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) text.getLayoutParams();
+        lp.topMargin = dp(14);
+        lp.bottomMargin = dp(4);
+        text.setLayoutParams(lp);
+    }
+
+    private void quantityPair(LinearLayout parent, CommunityManagerOfficialReport.Day day,
+                              int first, int second) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+        rowParams.bottomMargin = dp(8);
+        parent.addView(row, rowParams);
+        quantityCard(row, day, first);
+        if (second >= 0) quantityCard(row, day, second);
+        else row.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, 1));
+    }
+
+    private void activityGroup(LinearLayout parent, CommunityManagerOfficialReport.Day day,
+                               boolean scheduled) {
+        java.util.ArrayList<Integer> indexes = new java.util.ArrayList<>();
+        for (int i = 0; i < activityInputs.length; i++)
+            if (isScheduledToday(i) == scheduled) indexes.add(i);
+        for (int i = 0; i < indexes.size(); i += 2)
+            quantityPair(parent, day, indexes.get(i),
+                    i + 1 < indexes.size() ? indexes.get(i + 1) : -1);
+    }
+
+    private boolean isScheduledToday(int activity) {
+        return CommunityManagerOfficialReport.DAILY_ACTIVITY_GOALS[selectedDay][activity] > 0
+                || (activity == 4 && (selectedDay == 1 || selectedDay == 3));
+    }
+
+    private String dailyGoalLabel(int day) {
+        String[] names = {"cuentas", "copys", "guiones", "cronogramas", "mensajes",
+                "ADS", "coordinaciones", "sesiones", "revisiones", "publicaciones"};
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < names.length; i++) {
+            int goal = CommunityManagerOfficialReport.DAILY_ACTIVITY_GOALS[day][i];
+            if (goal <= 0) continue;
+            if (result.length() > 0) result.append(" · ");
+            result.append(goal).append(' ').append(names[i]);
+        }
+        if (day == 1 || day == 3) result.append(" · interactuar con leads");
+        return result.toString();
+    }
+
+    private void quantityCard(LinearLayout row, CommunityManagerOfficialReport.Day day, int index) {
+        LinearLayout tile = new LinearLayout(requireContext());
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(dp(10), dp(9), dp(10), dp(9));
+        tile.setBackground(rounded(Color.rgb(43, 17, 74), 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.rightMargin = dp(7);
+        row.addView(tile, lp);
+        label(tile, activityName(index), 12, TEXT, true).setMinHeight(dp(38));
+        int target = CommunityManagerOfficialReport.DAILY_ACTIVITY_GOALS[selectedDay][index];
+        if (target > 0) label(tile, "META HOY  " + target, 10,
+                Color.rgb(190, 139, 255), true);
+        else if (isScheduledToday(index)) label(tile, "SEGÚN MENSAJES RECIBIDOS", 10,
+                Color.rgb(190, 139, 255), true);
+        activityInputs[index] = number(tile, "Cantidad de hoy", day.counts[index]);
+        activityInputs[index].setEnabled(!day.registered);
+        activityInputs[index].setTextSize(16);
+    }
+
+    private void summaryPair(LinearLayout parent, int first, int second) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+        rowParams.topMargin = dp(8);
+        parent.addView(row, rowParams);
+        summaryTile(row, first);
+        if (second >= 0) summaryTile(row, second);
+        else row.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, 1));
+    }
+
+    private void officialGoalPair(LinearLayout parent, int first, int second) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        parent.addView(row, lp);
+        officialGoalTile(row, first);
+        if (second >= 0) officialGoalTile(row, second);
+        else row.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, 1));
+    }
+
+    private void officialGoalTile(LinearLayout row, int index) {
+        LinearLayout tile = new LinearLayout(requireContext());
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(dp(10), dp(9), dp(10), dp(9));
+        tile.setBackground(rounded(Color.rgb(43, 17, 74), 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.rightMargin = dp(7);
+        row.addView(tile, lp);
+        label(tile, activityName(index), 11, TEXT, true).setMinHeight(dp(38));
+        int[] activityIndexes = {0, 9, 3, 1, 2, 5, 6, 8};
+        int weeklyGoal = CommunityManagerOfficialReport.WEEKLY_ACTIVITY_GOALS[index];
+        int[] officialGoals = KpiScoreGoalConfig.read(requireContext(), "COMMUNITY_MANAGER");
+        for (int i = 0; i < activityIndexes.length; i++)
+            if (activityIndexes[i] == index) weeklyGoal = officialGoals[i];
+        label(tile, weeklyGoal + " / semana",
+                13, Color.rgb(190, 139, 255), true);
+        if (CommunityManagerOfficialReport.MONTHLY_ACTIVITY_GOALS[index] > 0)
+            label(tile, CommunityManagerOfficialReport.MONTHLY_ACTIVITY_GOALS[index] + " / mes",
+                    11, MUTED, false);
+    }
+
+    private void summaryTile(LinearLayout row, int index) {
+        LinearLayout tile = new LinearLayout(requireContext());
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(dp(10), dp(8), dp(10), dp(8));
+        tile.setBackground(rounded(Color.rgb(43, 17, 74), 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.rightMargin = dp(7);
+        row.addView(tile, lp);
+        label(tile, activityName(index), 11, MUTED, false).setMinHeight(dp(36));
+        label(tile, Integer.toString(confirmedActivityTotal(index)), 18, TEXT, true);
+    }
+
+    private EditText metricQuantity(LinearLayout row, String title, int value, boolean editable) {
+        LinearLayout tile = new LinearLayout(requireContext());
+        tile.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.rightMargin = dp(8);
+        row.addView(tile, lp);
+        label(tile, title, 11, MUTED, false);
+        EditText field = number(tile, title, value);
+        field.setTextSize(15);
+        field.setEnabled(editable);
+        return field;
+    }
+
+    private int confirmedActivityTotal(int index) {
+        int total = 0;
+        for (CommunityManagerOfficialReport.Day day : report.days) {
+            if (!day.registered || day.counts == null || day.counts.length <= index) continue;
+            total += day.counts[index];
+        }
+        return total;
     }
 
     private TextView label(LinearLayout parent, String value, int size, int color, boolean bold) {
