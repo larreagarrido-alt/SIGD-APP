@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/src/Kpi/KpiFormCompletion.php';
 require dirname(__DIR__).'/src/Kpi/KpiFormMeasurement.php';
+require dirname(__DIR__).'/src/Kpi/KpiOfficialScore.php';
 require dirname(__DIR__).'/src/Kpi/KpiPointsPolicy.php';
 use WebSitePlus\Kpi\KpiFormMeasurement as Measure;
 use WebSitePlus\Kpi\KpiPointsPolicy as Points;
@@ -40,6 +41,13 @@ checkMeasure(Points::submittedDaysFromReports([[
     ]],
 ]], $sixEligible) === 2,
     'Only confirmed dates in the linked report earn weekly day capacity');
+$launchWeek = ['dias' => []];
+for ($day = 30; $day <= 35; $day++) {
+    $date = (new DateTimeImmutable('2026-11-30'))->modify('+' . ($day - 30) . ' days')->format('Y-m-d');
+    $launchWeek['dias'][] = ['fecha' => $date, 'turnos_exigibles' => 1];
+}
+checkMeasure(Points::forApprovedPeriod(100, 'SEMANAL', $launchWeek, 4) === 80,
+    'Launch week begins December 2 and has four required KPI days');
 $sixEligible['dias'][5]['turnos_exigibles'] = 0;
 checkMeasure(Points::forApprovedPeriod(100, 'SEMANAL', $sixEligible) === 100,
     'Authorized non-required day does not create or remove an earning opportunity');

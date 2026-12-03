@@ -31,7 +31,8 @@ final class KpiPointsPolicy
         foreach (($coverage['dias'] ?? []) as $day) {
             if (!is_array($day) || (int)($day['turnos_exigibles'] ?? 0) <= 0) continue;
             $date = (string)($day['fecha'] ?? '');
-            if (preg_match('/^20\d{2}-\d{2}-\d{2}$/D', $date)) $dates[$date] = true;
+            if (preg_match('/^20\d{2}-\d{2}-\d{2}$/D', $date)
+                && $date >= KpiOfficialScore::LAUNCH_DATE) $dates[$date] = true;
         }
         if (!$dates) throw new \InvalidArgumentException('Missing eligible KPI days');
         $days = count($dates);
@@ -45,8 +46,9 @@ final class KpiPointsPolicy
     {
         $eligible = [];
         foreach (($coverage['dias'] ?? []) as $day) {
-            if (is_array($day) && (int)($day['turnos_exigibles'] ?? 0) > 0)
-                $eligible[(string)($day['fecha'] ?? '')] = true;
+            if (is_array($day) && (int)($day['turnos_exigibles'] ?? 0) > 0
+                && (string)($day['fecha'] ?? '') >= KpiOfficialScore::LAUNCH_DATE)
+                $eligible[(string)$day['fecha']] = true;
         }
         $submitted = [];
         foreach ($reports as $report) {
