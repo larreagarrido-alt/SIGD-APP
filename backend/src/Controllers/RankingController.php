@@ -8,6 +8,7 @@ use WebSitePlus\Core\Database;
 use WebSitePlus\Core\Request;
 use WebSitePlus\Core\Response;
 use WebSitePlus\Kpi\KpiMonthlyAutoClose;
+use WebSitePlus\Kpi\MonthlyLiveRanking;
 
 /** Current-month ranking uses approved evaluations; finished months use archived snapshots. */
 final class RankingController
@@ -185,44 +186,10 @@ final class RankingController
     private static function liveMonth(PDO $db, array $session, int $worker,
                                       string $scope, string $visibility, string $month): void
     {
-        $start=$month.'-01 00:00:00';
-        $end=date('Y-m-d 00:00:00',strtotime($start.' +1 month'));
-        $st=$db->prepare('SELECT e.id_trabajador,
-                   ROUND(SUM(e.porcentaje_cumplimiento*e.peso_snapshot)/SUM(e.peso_snapshot),2) AS porcentaje_cumplimiento,
-                   SUM(e.puntos_otorgados) AS puntos_kpi_periodo,COUNT(*) AS kpis_aprobados,
-                   CONCAT(t.nombres," ",t.apellidos) AS nombre_completo,t.foto_perfil,
-                   t.tipo,t.id_agencia,t.id_supervisor,a.nombre AS agencia_nombre,t.id_cargo,c.nombre AS cargo_nombre
-            FROM wp_kpi_evaluaciones e
-            JOIN trabajadores t ON t.id_trabajador=e.id_trabajador
-            LEFT JOIN cargos c ON c.id_cargo=t.id_cargo
-            LEFT JOIN agencias a ON a.id_agencia=t.id_agencia
-            WHERE e.estado="Aprobado" AND t.estado="Activo" AND e.fecha_calificacion IS NOT NULL
-              AND e.porcentaje_cumplimiento IS NOT NULL AND e.puntos_otorgados IS NOT NULL
-              AND e.peso_snapshot>0 AND e.fecha_limite>=? AND e.fecha_limite<?
-              AND t.id_cargo<>1
-              AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id_trabajador=t.id_trabajador AND u.id_rol=1)
-              AND EXISTS (SELECT 1 FROM wp_kpi_reporte_evaluaciones l
-                  JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
-                  WHERE l.id_evaluacion=e.id_evaluacion AND f.id_cargo<>1
-                    AND l.payload_sha256=f.payload_sha256)
-              AND NOT EXISTS (SELECT 1 FROM wp_kpi_reporte_evaluaciones l
-                  JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
-                  WHERE l.id_evaluacion=e.id_evaluacion AND l.payload_sha256<>f.payload_sha256)
-            GROUP BY e.id_trabajador,t.nombres,t.apellidos,t.foto_perfil,t.tipo,t.id_agencia,
-                     t.id_supervisor,a.nombre,t.id_cargo,c.nombre');
-        $st->execute([$start,$end]);
-        $all=$st->fetchAll(PDO::FETCH_ASSOC);
+        $all=MonthlyLiveRanking::rows($db,$month,date('Y-m-d'));
         $workerCodes = self::workerCodesMap();
-        // Daily and weekly forms earn different raw point totals. Rank by the
-        // approved percentage alone; equal percentages share a position.
-        usort($all,static fn(array $a,array $b): int =>
-            (float)$b['porcentaje_cumplimiento']<=>(float)$a['porcentaje_cumplimiento']
-            ?: (int)$a['id_trabajador']<=>(int)$b['id_trabajador']);
-        $previous=null; $position=0; $visible=[]; $totalPercent=0.0; $approved=0;
-        foreach ($all as $index=>$row) {
-            $key=number_format((float)$row['porcentaje_cumplimiento'],2,'.','');
-            if ($key!==$previous) $position=$index+1;
-            $previous=$key;
+        $visible=[]; $totalPercent=0.0; $approved=0;
+        foreach ($all as $row) {
             $id=(int)$row['id_trabajador'];
             if (($visibility==='PROPIO' || $scope==='PROPIO') && $id!==$worker) continue;
             if ($scope==='EQUIPO' && $id!==$worker && (int)$row['id_supervisor']!==$worker) continue;
@@ -232,9 +199,6 @@ final class RankingController
                 if ((int)$row['id_agencia']!==$agency) continue;
             }
             $row['codigo_trabajador']=$workerCodes[$id]??null;
-            $row['puesto']=$position;
-            $row['medalla']=match($position){1=>'ORO',2=>'PLATA',3=>'BRONCE',default=>'NINGUNA'};
-            $row['kpis_asignados']=$row['kpis_aprobados'];
             $row['puesto_anterior']=null;
             $row['foto_url']='/websiteplus-api/api/v1/personal/'.$id.'/foto';
             // Ranking provisional nunca declara premios definitivos del cierre
@@ -243,7 +207,8 @@ final class RankingController
             $row['reconocimientos']=[];
             unset($row['id_supervisor']);
             $totalPercent+=(float)$row['porcentaje_cumplimiento'];
-            $approved+=(int)$row['kpis_aprobados'];
+            $approved+=(int)$row['evaluaciones_aprobadas'];
+            unset($row['evaluaciones_aprobadas']);
             $visible[]=$row;
         }
         Response::success(['periodo_tipo'=>'MENSUAL','periodo_clave'=>$month,

@@ -16,6 +16,19 @@ final class MonthlyRankingScore
         return [$monday->format('Y-m-d'), $sunday->format('Y-m-d')];
     }
 
+    /** Only elapsed daily deadlines or completed weekly deadlines enter a live score. */
+    public static function liveWindow(string $month, string $period, string $today): ?array
+    {
+        [$start, $end] = self::window($month, $period === 'MIXTO' ? 'SEMANAL' : $period);
+        $start = max($start, KpiOfficialScore::LAUNCH_DATE);
+        $yesterday = (new \DateTimeImmutable($today))->modify('-1 day');
+        if ($period === 'SEMANAL' || $period === 'MIXTO') {
+            $yesterday = $yesterday->modify('-' . ((int)$yesterday->format('N') % 7) . ' days');
+        }
+        $end = min($end, $yesterday->format('Y-m-d'));
+        return $start <= $end ? [$start, $end] : null;
+    }
+
     /** Approved evaluations cover their scheduled dates; all other eligible dates score zero. */
     public static function calculate(array $evaluations, array $coverage): array
     {

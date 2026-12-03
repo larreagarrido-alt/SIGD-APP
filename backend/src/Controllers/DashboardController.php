@@ -10,6 +10,7 @@ use WebSitePlus\Core\Request;
 use WebSitePlus\Core\Response;
 use WebSitePlus\Kpi\KpiFormCompletion;
 use WebSitePlus\Kpi\KpiOfficialScore;
+use WebSitePlus\Kpi\MonthlyLiveRanking;
 
 final class DashboardController
 {
@@ -161,40 +162,16 @@ final class DashboardController
         $stAct->execute([$hoy, $inicioSemana]);
         $actividades = $stAct->fetch();
 
-        // 4. Ranking Top 5: use the same month and score as RankingController.
+        // 4. The dashboard and Ranking share the same provisional denominator.
         $periodoMes = date('Y-m');
-        $stRank = $db->prepare('
-            SELECT
-                t.id_trabajador,
-                CONCAT(t.nombres, " ", t.apellidos) AS nombre_completo,
-                t.foto_perfil,
-                c.nombre AS cargo_nombre,
-                SUM(e.puntos_otorgados) AS puntos_mes,
-                ROUND(SUM(e.porcentaje_cumplimiento*e.peso_snapshot)/SUM(e.peso_snapshot), 2) AS cumplimiento_promedio
-            FROM trabajadores t
-            JOIN cargos c ON t.id_cargo = c.id_cargo
-            JOIN wp_kpi_evaluaciones e ON t.id_trabajador = e.id_trabajador
-                AND e.estado = "Aprobado" AND e.fecha_calificacion IS NOT NULL
-                AND e.porcentaje_cumplimiento IS NOT NULL AND e.puntos_otorgados IS NOT NULL
-                AND e.peso_snapshot>0 AND e.fecha_limite >= ? AND e.fecha_limite < ?
-            WHERE t.estado = "Activo" AND t.id_cargo<>1
-              AND NOT EXISTS (SELECT 1 FROM usuarios u
-                  WHERE u.id_trabajador=t.id_trabajador AND u.id_rol=1)
-              AND EXISTS (
-                SELECT 1 FROM wp_kpi_reporte_evaluaciones l
-                JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
-                WHERE l.id_evaluacion=e.id_evaluacion AND f.id_cargo<>1
-                    AND l.payload_sha256=f.payload_sha256
-            )
-            AND NOT EXISTS (SELECT 1 FROM wp_kpi_reporte_evaluaciones l
-                JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
-                WHERE l.id_evaluacion=e.id_evaluacion AND l.payload_sha256<>f.payload_sha256)
-            GROUP BY t.id_trabajador, t.nombres, t.apellidos, t.foto_perfil, c.nombre
-            ORDER BY cumplimiento_promedio DESC, t.id_trabajador ASC
-            LIMIT 5
-        ');
-        $stRank->execute([$periodoMes . '-01', date('Y-m-01', strtotime('first day of next month'))]);
-        $topRanking = $stRank->fetchAll();
+        $topRanking = array_map(static fn(array $row): array => [
+            'id_trabajador' => (int)$row['id_trabajador'],
+            'nombre_completo' => $row['nombre_completo'],
+            'foto_perfil' => $row['foto_perfil'],
+            'cargo_nombre' => $row['cargo_nombre'],
+            'puntos_mes' => (int)$row['puntos_kpi_periodo'],
+            'cumplimiento_promedio' => (float)$row['porcentaje_cumplimiento'],
+        ], array_slice(MonthlyLiveRanking::rows($db, $periodoMes, date('Y-m-d')), 0, 5));
 
         // 5. Resumen compacto de reconocimientos del último período cerrado o con premios registrados
         $reconocimientosPeriodo = null;
