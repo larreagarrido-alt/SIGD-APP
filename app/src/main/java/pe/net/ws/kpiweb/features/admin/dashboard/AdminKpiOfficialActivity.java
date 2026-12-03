@@ -586,8 +586,12 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                     if (undocumented > 0) detail += "; " + undocumented + " sin proyecto, descripción u horario verificable";
                 }
                 final String calculationDetail = detail;
+                String reviewState = string(report, "estado_evaluacion");
+                int evaluationId = number(report, "id_evaluacion");
+                Runnable reviewAction = evaluationId <= 0 || "Entregado".equals(reviewState)
+                        ? () -> decideReport(report) : null;
                 if (worker > 0) pe.net.ws.kpiweb.features.kpi.ui.KpiServerReportBrowser
-                        .show(this, worker, reportId, percent, calculationDetail, () -> decideReport(report));
+                        .show(this, worker, reportId, percent, calculationDetail, reviewAction);
                 return;
             }
         }
