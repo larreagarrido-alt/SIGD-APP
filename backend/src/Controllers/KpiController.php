@@ -289,7 +289,8 @@ final class KpiController
             $closed = $pdo->prepare('SELECT 1 FROM wp_ranking_cierres WHERE periodo_clave=?');
             $closed->execute([substr((string)$eval['fecha_limite'],0,7)]);
             if ($closed->fetchColumn()) throw new \WebSitePlus\Core\HttpException('Periodo KPI ya cerrado',409,'PERIOD_CLOSED');
-            $source = $pdo->prepare('SELECT l.payload_sha256,f.payload_sha256 AS actual_hash
+            $source = $pdo->prepare('SELECT l.payload_sha256,f.payload_sha256 AS actual_hash,
+                    f.tipo_formulario,f.payload_json
                 FROM wp_kpi_reporte_evaluaciones l JOIN wp_kpi_formularios_detalle f ON f.id_detalle=l.id_detalle
                 WHERE l.id_evaluacion=?');
             $source->execute([$evalId]);
@@ -319,9 +320,18 @@ final class KpiController
             $valor = (float) $eval['valor_reportado'];
             // Calcular porcentaje en el servidor
             $pctCumplimiento = ($meta > 0) ? min(100.00, max(0.00, round(($valor / $meta) * 100, 2))) : 100.00;
+            $submittedReports=[];
+            foreach ($linked as $sourceRow) {
+                $decoded=json_decode((string)$sourceRow['payload_json'],true);
+                if (is_array($decoded)) $submittedReports[]=[
+                    'tipo_formulario'=>(string)$sourceRow['tipo_formulario'],'payload'=>$decoded];
+            }
+            $submittedDays=$submittedReports
+                ? \WebSitePlus\Kpi\KpiPointsPolicy::submittedDaysFromReports($submittedReports,$coverage)
+                : null;
             $puntosOtorgados = ($nuevoEstado === 'Aprobado')
                 ? \WebSitePlus\Kpi\KpiPointsPolicy::forApprovedPeriod(
-                    $pctCumplimiento, (string)$eval['periodo_tipo'], $coverage) : 0;
+                    $pctCumplimiento, (string)$eval['periodo_tipo'], $coverage, $submittedDays) : 0;
             $managerAccount=Database::getAttendanceConnection()->prepare(
                 'SELECT 1 FROM usuarios WHERE id_trabajador=? AND id_rol=1 LIMIT 1');
             $managerAccount->execute([(int)$eval['id_trabajador']]);

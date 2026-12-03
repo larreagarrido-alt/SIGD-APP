@@ -268,7 +268,15 @@ final class KpiOfficialAdminController
         $percentage=min(100.0,round($value/$effectiveMeta*100,2));
         $scoreBreakdown=$row['tipo_formulario']==='PROGRAMACION'
             ? KpiOfficialScore::programmerBreakdown($payload,$day,$coverage,$goals) : null;
-        $projectedPoints=KpiPointsPolicy::forApprovedPeriod($percentage,(string)$period,$coverage);
+        $sourceReports=[];
+        foreach ($links as $source) {
+            $decoded=json_decode((string)$source['payload_json'],true);
+            if (is_array($decoded)) $sourceReports[]=[
+                'tipo_formulario'=>(string)$source['tipo_formulario'],'payload'=>$decoded];
+        }
+        $submittedDays=KpiPointsPolicy::submittedDaysFromReports($sourceReports,$coverage);
+        $projectedPoints=KpiPointsPolicy::forApprovedPeriod(
+            $percentage,(string)$period,$coverage,$submittedDays);
         $closed=$db->prepare('SELECT 1 FROM wp_ranking_cierres WHERE periodo_clave=?');
         $closed->execute([substr($day,0,7)]);
         if ($closed->fetchColumn()) self::denied('El mes ya esta cerrado',409);

@@ -25,12 +25,21 @@ checkMeasure(Points::forApprovedPeriod(100, 'DIARIO', $sixEligible) === 20,
     'Daily approval earns at most twenty points for its day');
 checkMeasure(Points::forApprovedPeriod(100, 'SEMANAL', $sixEligible) === 120,
     'Weekly approval of six required days earns the same maximum as six daily approvals');
-checkMeasure(Points::forApprovedPeriod(85, 'SEMANAL', $sixEligible) === 102,
-    'Equal daily and weekly compliance can earn the same seventeen-point tier');
-checkMeasure(Points::forApprovedPeriod(16.67, 'SEMANAL', $sixEligible) === 20,
+checkMeasure(Points::forApprovedPeriod(90, 'SEMANAL', $sixEligible, 6) === 120,
+    'Six daily and one weekly approval at ninety percent have the same maximum');
+checkMeasure(Points::forApprovedPeriod(16.67, 'SEMANAL', $sixEligible, 1) === 20,
     'One completed day cannot earn six days of points');
-checkMeasure(Points::forApprovedPeriod(83.33, 'SEMANAL', $sixEligible) === 100,
-    'Five fully completed days cannot earn more than five daily maxima');
+checkMeasure(Points::forApprovedPeriod(83.33, 'SEMANAL', $sixEligible, 5) === 100,
+    'Five completed days cannot earn more than five daily maxima');
+checkMeasure(Points::submittedDaysFromReports([[
+    'tipo_formulario' => 'COMMUNITY_MANAGER',
+    'payload' => ['days' => [
+        ['date' => '2026-12-07', 'registered' => true],
+        ['date' => '2026-12-08', 'registered' => true],
+        ['date' => '2026-12-09', 'registered' => false],
+    ]],
+]], $sixEligible) === 2,
+    'Only confirmed dates in the linked report earn weekly day capacity');
 $sixEligible['dias'][5]['turnos_exigibles'] = 0;
 checkMeasure(Points::forApprovedPeriod(100, 'SEMANAL', $sixEligible) === 100,
     'Authorized non-required day does not create or remove an earning opportunity');
