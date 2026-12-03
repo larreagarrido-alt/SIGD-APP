@@ -7,7 +7,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -27,7 +26,7 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
     public KpiCommunityManagerTemplateView(Context context, AttributeSet attrs) {
         super(context, attrs);
         setOrientation(VERTICAL);
-        setPadding(dp(6), dp(8), dp(6), dp(14));
+        setPadding(dp(6), dp(6), dp(6), dp(10));
         setBackgroundColor(Color.WHITE);
         build();
     }
@@ -43,63 +42,59 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         logo.setImageResource(R.drawable.sigd_logo);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription("SIGD");
-        hero.addView(logo, new LayoutParams(dp(48), dp(48)));
+        hero.addView(logo, new LayoutParams(dp(42), dp(42)));
         LinearLayout heading = new LinearLayout(getContext());
         heading.setOrientation(VERTICAL);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1);
         headingParams.leftMargin = dp(5);
         hero.addView(heading, headingParams);
-        text(heading, "REPORTE SEMANAL DE PRODUCCIÓN", 11, NAVY, true, Gravity.CENTER);
-        text(heading, "COMMUNITY MANAGER", 15, PURPLE, true, Gravity.CENTER);
-        text(heading, "GESTIONA REDES · PUBLICA · INTERACTÚA", 7, NAVY, true, Gravity.CENTER);
+        text(heading, "REPORTE SEMANAL DE PRODUCCIÓN", 10, NAVY, true, Gravity.CENTER);
+        text(heading, "COMMUNITY MANAGER", 13, PURPLE, true, Gravity.CENTER);
+        text(heading, "GESTIONA REDES · PUBLICA · INTERACTÚA", 6, NAVY, true, Gravity.CENTER);
         LinearLayout period = new LinearLayout(getContext());
         period.setOrientation(VERTICAL);
         period.setPadding(dp(3), dp(3), dp(3), dp(3));
         period.setBackground(outline(PALE));
-        hero.addView(period, new LayoutParams(dp(76), -2));
-        text(period, "SEMANA N.º ___", 8, NAVY, true, Gravity.CENTER);
-        text(period, "Del __ / __ / __", 7, INK, false, Gravity.CENTER);
-        text(period, "al  __ / __ / __", 7, INK, false, Gravity.CENTER);
+        hero.addView(period, new LayoutParams(dp(72), -2));
+        text(period, "SEMANA N.º ___", 7, NAVY, true, Gravity.CENTER);
+        text(period, "Del __ / __ / __", 6, INK, false, Gravity.CENTER);
+        text(period, "al  __ / __ / __", 6, INK, false, Gravity.CENTER);
 
         LinearLayout identity = block(Color.WHITE);
-        text(identity, "Colaborador: ____________________________________", 10, INK, true, Gravity.START);
-        text(identity, "Cargo: Community Manager     Área: Team Creativo", 9, INK, false, Gravity.START);
-        text(identity, "Turno: Mañana (08:00 a. m. – 01:30 p. m.)", 9, INK, false, Gravity.START);
-        text(identity, "Responsable: Manuel Castillo     Jefe: Gerencia General", 9, INK, false, Gravity.START);
+        text(identity, "Colaborador: ____________________________________", 8, INK, true, Gravity.START);
+        text(identity, "Cargo: Community Manager     Área: Team Creativo", 7, INK, false, Gravity.START);
+        text(identity, "Turno: Mañana (08:00 a. m. – 01:30 p. m.)", 7, INK, false, Gravity.START);
+        text(identity, "Responsable: Manuel Castillo     Jefe: Gerencia General", 7, INK, false, Gravity.START);
 
         section("1", "CONTROL DIARIO DE ACTIVIDADES");
-        text(this, "Desliza para consultar las columnas de cada día →", 9, INK, false, Gravity.START);
-        HorizontalScrollView dailyScroll = new HorizontalScrollView(getContext());
-        dailyScroll.setHorizontalScrollBarEnabled(true);
+        // Keep every daily indicator visible on the page, as in the other official sheets.
         LinearLayout dailyTable = new LinearLayout(getContext());
         dailyTable.setOrientation(VERTICAL);
         dailyTable.setBackground(outline(Color.WHITE));
-        String[] headers = {"DÍA", "CUENTAS", "COPYS", "GUIONES", "CRONOGRAMA", "MENSAJES",
-                "ADS", "REUNIONES", "GRABACIONES", "REVISIÓN", "OBSERVACIONES"};
-        int[] widths = {95, 84, 74, 76, 105, 86, 74, 90, 105, 90, 180};
+        String[] headers = {"DÍA", "CUENTAS", "COPYS", "GUIONES", "CRONO.", "MENSAJES",
+                "ADS", "REUNIONES", "GRABAC.", "REVISIÓN", "OBS."};
+        float[] widths = {.9f, .9f, .75f, .75f, 1f, .85f, .7f, .9f, 1f, .85f, 1.5f};
         tableRow(dailyTable, headers, widths, true, 0);
         for (int i = 0; i < DAYS.length; i++) {
             String[] values = new String[headers.length];
             values[0] = DAYS[i];
-            for (int c = 1; c < values.length; c++) values[c] = "________";
+            for (int c = 1; c < values.length; c++) values[c] = "—";
             tableRow(dailyTable, values, widths, false, i);
         }
-        dailyScroll.addView(dailyTable);
-        addView(dailyScroll, new LayoutParams(-1, -2));
+        addView(dailyTable, new LayoutParams(-1, -2));
 
         section("2", "RESUMEN SEMANAL");
         LinearLayout summary = block(Color.WHITE);
         for (String name : CommunityManagerOfficialReport.ACTIVITIES)
-            text(summary, name + "   __________", 10, INK, false, Gravity.START);
+            text(summary, name + "   __________", 7, INK, false, Gravity.START);
 
         section("3", "CUMPLIMIENTO DE KPI SEMANALES");
-        text(this, "El resultado se calcula con las cantidades registradas y la meta oficial.",
-                9, INK, false, Gravity.START);
-        HorizontalScrollView kpiScroll = new HorizontalScrollView(getContext());
+        text(this, "Resultado calculado con actividades registradas y meta oficial.",
+                7, INK, false, Gravity.START);
         LinearLayout kpis = new LinearLayout(getContext());
         kpis.setOrientation(VERTICAL);
         kpis.setBackground(outline(Color.WHITE));
-        int[] kpiWidths = {270, 75, 75, 90};
+        float[] kpiWidths = {3.4f, .9f, 1f, 1.2f};
         tableRow(kpis, new String[]{"INDICADOR", "META", "RESULTADO", "% CUMPLIMIENTO"}, kpiWidths, true, 0);
         for (int i = 0; i < CommunityManagerOfficialReport.INDICATORS.length; i++) {
             String target = (CommunityManagerOfficialReport.TARGETS[i] == 100 ? "" : "≥ ")
@@ -107,11 +102,10 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
             tableRow(kpis, new String[]{CommunityManagerOfficialReport.INDICATORS[i], target,
                     "____", "____ %"}, kpiWidths, false, i);
         }
-        kpiScroll.addView(kpis);
-        addView(kpiScroll, new LayoutParams(-1, -2));
+        addView(kpis, new LayoutParams(-1, -2));
         LinearLayout total = block(PALE);
-        text(total, "CUMPLIMIENTO GENERAL  ____ %", 12, NAVY, true, Gravity.CENTER);
-        text(total, "Puntos después de la aprobación de Gerencia", 9, INK, false, Gravity.CENTER);
+        text(total, "CUMPLIMIENTO GENERAL  ____ %", 9, NAVY, true, Gravity.CENTER);
+        text(total, "Puntos después de la aprobación de Gerencia", 7, INK, false, Gravity.CENTER);
 
         section("4", "LOGROS DE LA SEMANA");
         notes("• ________________________________________________\n• ________________________________________________");
@@ -124,12 +118,12 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
 
         LinearLayout footer = block(NAVY);
         text(footer, "SIGD  ·  PLANIFICA  ·  CREA  ·  PUBLICA  ·  INTERACTÚA  ·  ANALIZA  ·  OPTIMIZA",
-                10, Color.WHITE, true, Gravity.CENTER);
+                8, Color.WHITE, true, Gravity.CENTER);
     }
 
     private void notes(String value) {
         LinearLayout card = block(Color.WHITE);
-        text(card, value, 10, INK, false, Gravity.START);
+        text(card, value, 7, INK, false, Gravity.START);
     }
 
     private void section(String number, String title) {
@@ -141,11 +135,16 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         params.bottomMargin = dp(4);
         addView(bar, params);
         if (!number.isEmpty()) {
-            TextView badge = text(bar, number, 10, Color.WHITE, true, Gravity.CENTER);
-            badge.setBackground(outline(NAVY));
-            badge.setLayoutParams(new LayoutParams(dp(22), dp(22)));
+            TextView badge = text(bar, number, 9, NAVY, true, Gravity.CENTER);
+            GradientDrawable badgeBackground = outline(Color.WHITE);
+            badgeBackground.setStroke(dp(1), NAVY);
+            badge.setBackground(badgeBackground);
+            badge.setLayoutParams(new LayoutParams(dp(16), dp(16)));
+            badge.setPadding(0, 0, 0, 0);
         }
-        TextView titleView = text(bar, title, 11, NAVY, true, Gravity.START);
+        TextView titleView = text(bar, title, 8, Color.WHITE, true, Gravity.CENTER_VERTICAL);
+        titleView.setBackgroundColor(PURPLE);
+        titleView.setPadding(dp(5), dp(2), dp(5), dp(2));
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.leftMargin = dp(6);
         titleView.setLayoutParams(titleParams);
@@ -154,7 +153,7 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
     private LinearLayout block(int color) {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(VERTICAL);
-        box.setPadding(dp(7), dp(5), dp(7), dp(5));
+        box.setPadding(dp(5), dp(3), dp(5), dp(3));
         box.setBackground(outline(color));
         LayoutParams params = new LayoutParams(-1, -2);
         params.bottomMargin = dp(5);
@@ -162,17 +161,18 @@ public final class KpiCommunityManagerTemplateView extends LinearLayout {
         return box;
     }
 
-    private void tableRow(LinearLayout parent, String[] values, int[] widths, boolean header, int row) {
+    private void tableRow(LinearLayout parent, String[] values, float[] widths, boolean header, int row) {
         LinearLayout line = new LinearLayout(getContext());
         line.setOrientation(HORIZONTAL);
         line.setBackgroundColor(header ? NAVY : row % 2 == 0 ? PALE : Color.WHITE);
-        parent.addView(line, new LayoutParams(-2, -2));
+        parent.addView(line, new LayoutParams(-1, -2));
         for (int i = 0; i < values.length; i++) {
-            TextView cell = text(line, values[i], header ? 9 : 9,
+            TextView cell = text(line, values[i], header ? 6 : (i == 0 ? 5 : 6),
                     header ? Color.WHITE : INK, header || i == 0, Gravity.CENTER);
-            cell.setLayoutParams(new LayoutParams(dp(widths[i]), -2));
-            cell.setMinHeight(dp(header ? 38 : 28));
-            cell.setPadding(dp(3), dp(4), dp(3), dp(4));
+            cell.setLayoutParams(new LayoutParams(0, -2, widths[i]));
+            cell.setMinHeight(dp(header ? 22 : 18));
+            cell.setIncludeFontPadding(false);
+            cell.setPadding(dp(1), 0, dp(1), 0);
             View divider = new View(getContext());
             divider.setBackgroundColor(BORDER);
             line.addView(divider, new LayoutParams(dp(1), -1));
