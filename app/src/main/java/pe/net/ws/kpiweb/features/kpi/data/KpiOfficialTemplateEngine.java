@@ -2396,7 +2396,11 @@ public class KpiOfficialTemplateEngine {
         if (sheetRoot == null) return;
         String logoPath = getInstitutionalLogoImagePath(cargo);
         Bitmap logoBitmap = loadCleanLogoBitmap(logoPath);
-        applyInstitutionalRecursive(context, cargo, sheetRoot, logoBitmap);
+        boolean defaultSigdLogo = logoBitmap == null;
+        if (defaultSigdLogo) {
+            logoBitmap = BitmapFactory.decodeResource(context.getResources(), R.drawable.sigd_logo);
+        }
+        applyInstitutionalRecursive(context, cargo, sheetRoot, logoBitmap, defaultSigdLogo);
     }
 
     /**
@@ -2472,7 +2476,8 @@ public class KpiOfficialTemplateEngine {
         return Color.alpha(c) > 200 && Color.red(c) >= 244 && Color.green(c) >= 244 && Color.blue(c) >= 244;
     }
 
-    private void applyInstitutionalRecursive(Context context, String cargo, View current, Bitmap logoBitmap) {
+    private void applyInstitutionalRecursive(Context context, String cargo, View current,
+                                             Bitmap logoBitmap, boolean defaultSigdLogo) {
         if (current == null) return;
 
         // 1. Detectar contenedores de Logo (LinearLayout que contiene "website+" y "Agencia Creativa")
@@ -2494,7 +2499,8 @@ public class KpiOfficialTemplateEngine {
                 if (ivLogo == null) {
                     ivLogo = new ImageView(context);
                     ivLogo.setTag(TAG_CUSTOM_LOGO_IMAGE);
-                    LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(dp(context, 76), dp(context, 34));
+                    LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(
+                            dp(context, defaultSigdLogo ? 42 : 76), dp(context, defaultSigdLogo ? 42 : 34));
                     ivLp.bottomMargin = dp(context, 1);
                     ivLogo.setLayoutParams(ivLp);
                     ivLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -2506,6 +2512,8 @@ public class KpiOfficialTemplateEngine {
                 }
 
                 if (logoBitmap != null) {
+                    ivLogo.setLayoutParams(new LinearLayout.LayoutParams(
+                            dp(context, defaultSigdLogo ? 42 : 76), dp(context, defaultSigdLogo ? 42 : 34)));
                     if (ll.getTag(R.id.llOfficialSheetRoot) == null && ll.getBackground() != null) {
                         ll.setTag(R.id.llOfficialSheetRoot, ll.getBackground());
                     }
@@ -2562,7 +2570,7 @@ public class KpiOfficialTemplateEngine {
         if (current instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) current;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                applyInstitutionalRecursive(context, cargo, vg.getChildAt(i), logoBitmap);
+                applyInstitutionalRecursive(context, cargo, vg.getChildAt(i), logoBitmap, defaultSigdLogo);
             }
         }
     }
