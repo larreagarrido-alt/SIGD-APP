@@ -278,7 +278,9 @@ final class KpiOfficialAdminController
         $projectedPoints=KpiPointsPolicy::forApprovedPeriod(
             $percentage,(string)$period,$coverage,$submittedDays);
         $closed=$db->prepare('SELECT 1 FROM wp_ranking_cierres WHERE periodo_clave=?');
-        $closed->execute([substr($day,0,7)]);
+        // Weekly evaluations belong to the month of their due date, including
+        // weeks that cross a month boundary.
+        $closed->execute([substr($range[1],0,7)]);
         if ($closed->fetchColumn()) self::denied('El mes ya esta cerrado',409);
         $assignment=$db->prepare('SELECT id_asignacion FROM wp_kpi_asignaciones WHERE id_trabajador=? AND id_kpi=?
             AND activo=1 AND fecha_inicio<=? AND (fecha_fin IS NULL OR fecha_fin>=?) ORDER BY fecha_inicio DESC LIMIT 1');

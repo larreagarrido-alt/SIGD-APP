@@ -6,6 +6,8 @@ namespace WebSitePlus\Services;
 use PDO;
 use WebSitePlus\Core\Database;
 use WebSitePlus\Core\HttpException;
+use WebSitePlus\Auth\KpiLaborCalendar;
+use WebSitePlus\Kpi\MonthlyRankingScore;
 
 /**
  * Core awarding & monthly-closing engine for SIGD.
@@ -174,7 +176,7 @@ final class MonthlyAwardEngine
                      VALUES (?, "PROMEDIO_PONDERADO", 1, ?, 0)'
                 )->execute([
                     $month,
-                    'Regla SIGD: comparar porcentajes calculados sobre las metas oficiales de cada cargo; desempatar por puntos aprobados.',
+                    'Regla SIGD: promedio de dias KPI exigibles; dias sin entrega cuentan 0 y permisos aprobados quedan excluidos. Empates comparten puesto.',
                 ]);
             }
 
@@ -253,7 +255,7 @@ final class MonthlyAwardEngine
                     $row['id_trabajador'],
                     $row['puntos_kpi_periodo'],
                     $row['porcentaje_cumplimiento'],
-                    $row['kpis_aprobados'],
+                    $row['kpis_asignados'],
                     $row['kpis_aprobados'],
                     $row['puesto'],
                     $medal,
@@ -797,6 +799,7 @@ final class MonthlyAwardEngine
         $rows = $db->prepare(
             'SELECT e.id_evaluacion, e.id_trabajador, e.estado, e.porcentaje_cumplimiento,
                     e.puntos_otorgados, e.peso_snapshot, e.fecha_calificacion,
+                    e.fecha_limite, e.periodo_tipo,
                     v.sources_ok, v.cargo_del_reporte
              FROM wp_kpi_evaluaciones e
              JOIN (
@@ -840,21 +843,40 @@ final class MonthlyAwardEngine
                 continue;
             }
             $approvedCount++;
-            $weight = (float)$e['peso_snapshot'];
-            $persons[$wid] ??= ['weight' => 0.0, 'weighted' => 0.0, 'points' => 0, 'count' => 0];
-            $persons[$wid]['weight'] += $weight;
-            $persons[$wid]['weighted'] += $weight * (float)$e['porcentaje_cumplimiento'];
+            $persons[$wid] ??= ['points' => 0, 'evaluations' => []];
             $persons[$wid]['points'] += (int)$e['puntos_otorgados'];
-            $persons[$wid]['count']++;
+            $persons[$wid]['evaluations'][] = $e;
         }
 
         $rank = [];
         foreach ($persons as $wid => $v) {
+            $periods = array_unique(array_column($v['evaluations'], 'periodo_tipo'));
+            $period = count($periods) === 1 ? (string)reset($periods) : 'MIXTO';
+            [$windowStart, $windowEnd] = MonthlyRankingScore::window($month, $period);
+            if ($period === 'MIXTO') {
+                [$weekStart] = MonthlyRankingScore::window($month, 'SEMANAL');
+                $windowStart = min($windowStart, $weekStart);
+            }
+            $windowStart = max($windowStart, \WebSitePlus\Kpi\KpiOfficialScore::LAUNCH_DATE);
+            if ($windowStart > $windowEnd) continue;
+            try {
+                $coverage = KpiLaborCalendar::periodCoverage((int)$wid, $windowStart, $windowEnd);
+            } catch (\Throwable $error) {
+                $pendingOrTampered++;
+                continue;
+            }
+            if (!$coverage['tipo_historico_confirmado'] || $coverage['incidencias'] > 0) {
+                $pendingOrTampered++;
+                continue;
+            }
+            $score = MonthlyRankingScore::calculate($v['evaluations'], $coverage);
+            if ($score['porcentaje'] === null) continue;
             $rank[] = [
                 'id_trabajador' => (int)$wid,
-                'porcentaje_cumplimiento' => round($v['weighted'] / $v['weight'], 2),
+                'porcentaje_cumplimiento' => $score['porcentaje'],
                 'puntos_kpi_periodo' => (int)$v['points'],
-                'kpis_aprobados' => (int)$v['count'],
+                'kpis_asignados' => $score['dias_exigibles'],
+                'kpis_aprobados' => $score['dias_aprobados'],
             ];
         }
 
