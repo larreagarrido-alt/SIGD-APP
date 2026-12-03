@@ -11,6 +11,15 @@ final class CommunityManagerScore
     ];
 
     private const ACTIVITY_INDEX = [0, 9, 3, 1, 2, 5, 6, 8];
+    // The six-day activity plan is used only to prorate approved leave/holidays.
+    private const DAILY_TARGETS = [
+        [2, 5, 1, 5, 5, 0, 0, 1],
+        [2, 0, 0, 0, 0, 2, 1, 1],
+        [2, 5, 1, 10, 10, 0, 0, 1],
+        [2, 0, 0, 0, 0, 0, 1, 1],
+        [2, 5, 1, 5, 5, 0, 0, 1],
+        [2, 5, 0, 0, 0, 2, 1, 1],
+    ];
 
     public static function percentage(array $payload, array $coverage, array $goals): ?float
     {
@@ -34,16 +43,30 @@ final class CommunityManagerScore
             $completed = self::completedFromDays($payload, $registered, $index);
             if (!is_int($submittedPlan) || $submittedPlan < 0 || $submittedPlan > 100000 || $completed === null) return null;
             $planned = (int)$goals[$index];
-            $count++;
             if ($planned < 1 || $planned > 100000) return null;
-            // A finished item without traceable evidence is not confirmed production.
-            $evidence = trim((string)($row['evidence'] ?? ''));
-            if ($completed > 0 && mb_strlen($evidence) < 5) continue;
-            $sum += min(100.0, $completed / $planned * 100.0);
+            $effective = self::effectiveGoal($planned, $eligible, $index);
+            if ($effective <= 0.0) continue; // No scheduled work for this indicator on eligible days.
+            $count++;
+            $sum += min(100.0, $completed / $effective * 100.0);
         }
         if ($count === 0) return null;
-        // Unsubmitted scheduled days remain 0%; one day cannot earn a full week.
-        return round(min(100.0, $sum / $count * count($registered) / count($eligible)), 2);
+        // Daily reporting is mandatory, but missing days cannot penalize the
+        // quantity twice. It caps the week instead of multiplying every KPI.
+        $attendanceCap = min(100.0, count($registered) / count($eligible) * 100.0);
+        return round(min(100.0, $sum / $count, $attendanceCap), 2);
+    }
+
+    private static function effectiveGoal(int $weeklyGoal, array $eligible, int $index): float
+    {
+        $weeklyPlanned = 0;
+        foreach (self::DAILY_TARGETS as $row) $weeklyPlanned += $row[$index];
+        if ($weeklyPlanned <= 0) return 0.0;
+        $eligiblePlanned = 0;
+        foreach ($eligible as $date => $_) {
+            $weekday = (int)(new \DateTimeImmutable($date))->format('N') - 1;
+            if ($weekday >= 0 && $weekday < 6) $eligiblePlanned += self::DAILY_TARGETS[$weekday][$index];
+        }
+        return $weeklyGoal * $eligiblePlanned / $weeklyPlanned;
     }
 
     public static function weeklySummary(array $payload, array $coverage, array $goals): array

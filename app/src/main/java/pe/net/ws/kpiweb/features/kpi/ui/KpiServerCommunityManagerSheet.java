@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.gson.JsonArray;
@@ -70,7 +71,6 @@ final class KpiServerCommunityManagerSheet {
 
         LinearLayout indicators = card(activity, root, Color.rgb(248, 244, 255));
         line(activity, indicators, "3  CUMPLIMIENTO DE KPI SEMANALES", 15, Color.rgb(52, 14, 108), true);
-        JsonObject metrics = object(payload, "indicators");
         int[] officialGoals = KpiScoreGoalConfig.read(activity, "COMMUNITY_MANAGER");
         if (serverGoals != null && serverGoals.size() == officialGoals.length)
             for (int i = 0; i < officialGoals.length; i++)
@@ -80,18 +80,12 @@ final class KpiServerCommunityManagerSheet {
                 } catch (RuntimeException ignored) { }
         int[] numerator = {totals[0], totals[9], totals[3], totals[1],
                 totals[2], totals[5], totals[6], totals[8]};
+        tableRow(activity, indicators, new String[]{"INDICADOR", "META", "HECHO", "%"}, true);
         for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
-            JsonObject metric = metrics == null ? null : object(metrics, CommunityManagerOfficialReport.KEYS[i]);
             int planned = officialGoals[i];
             int compliance = Math.min(100, Math.round(numerator[i] * 100f / planned));
-            line(activity, indicators, CommunityManagerOfficialReport.INDICATORS[i]
-                    + "  ·  Meta semanal " + planned, 13, Color.rgb(52, 14, 108), true);
-            line(activity, indicators, "Realizado " + numerator[i]
-                    + " · Cumplimiento " + compliance + "%",
-                    12, Color.rgb(61, 51, 80), false);
-            String evidence = value(metric, "evidence");
-            if (!evidence.isEmpty()) line(activity, indicators, "Evidencia: " + evidence,
-                    12, Color.rgb(61, 51, 80), false);
+            tableRow(activity, indicators, new String[]{CommunityManagerOfficialReport.INDICATORS[i],
+                    Integer.toString(planned), Integer.toString(numerator[i]), compliance + "%"}, false);
         }
 
         LinearLayout closing = card(activity, root, Color.rgb(248, 244, 255));
@@ -116,6 +110,29 @@ final class KpiServerCommunityManagerSheet {
         lp.bottomMargin = dp(activity, 12);
         parent.addView(box, lp);
         return box;
+    }
+
+    private static void tableRow(Activity activity, LinearLayout parent, String[] values, boolean header) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(activity, 4), dp(activity, 5), dp(activity, 4), dp(activity, 5));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(header ? Color.rgb(96, 25, 177) : Color.rgb(239, 230, 251));
+        bg.setCornerRadius(dp(activity, 5));
+        row.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(activity, 2);
+        parent.addView(row, lp);
+        for (int i = 0; i < values.length; i++) {
+            TextView cell = new TextView(activity);
+            cell.setText(values[i]);
+            cell.setTextColor(header ? Color.WHITE : Color.rgb(52, 14, 108));
+            cell.setTextSize(header ? 9 : (i == 0 ? 11 : 12));
+            cell.setTypeface(null, header || i > 0 ? Typeface.BOLD : Typeface.NORMAL);
+            cell.setGravity(i == 0 ? Gravity.CENTER_VERTICAL : Gravity.CENTER);
+            cell.setPadding(dp(activity, 3), dp(activity, 5), dp(activity, 3), dp(activity, 5));
+            row.addView(cell, new LinearLayout.LayoutParams(0, -2, i == 0 ? 2.7f : 0.8f));
+        }
     }
 
     private static void line(Activity activity, LinearLayout parent, String text, int size, int color, boolean bold) {

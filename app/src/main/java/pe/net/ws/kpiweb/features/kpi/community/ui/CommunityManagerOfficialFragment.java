@@ -39,7 +39,6 @@ public final class CommunityManagerOfficialFragment extends Fragment {
     private static final int PURPLE = Color.rgb(132, 44, 241);
     private static final String[] DAYS = {"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"};
     private final EditText[] activityInputs = new EditText[CommunityManagerOfficialReport.ACTIVITIES.length];
-    private final EditText[] evidenceInputs = new EditText[CommunityManagerOfficialReport.KEYS.length];
     private final TextView[] tabs = new TextView[6];
     private CommunityManagerOfficialRepository repository;
     private CommunityManagerOfficialReport report;
@@ -129,32 +128,27 @@ public final class CommunityManagerOfficialFragment extends Fragment {
         extraToggle.setOnClickListener(v -> extra.setVisibility(
                 extra.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         groupTitle(daily, "OBSERVACIONES DEL DÍA");
-        dayObservation = textInput(daily, "Observaciones del día", day.observations, false);
+        dayObservation = textInput(daily, "Observaciones, entregables o enlaces del día", day.observations, true);
         dayObservation.setEnabled(!day.registered);
         if (day.registered) label(daily, "Jornada confirmada y enviada para revisión", 12,
                 Color.rgb(100, 225, 170), true);
 
-        LinearLayout officialQuantities = card(body);
-        sectionHeader(officialQuantities, "02", "Metas del cargo", "Semana y referencia mensual");
-        label(officialQuantities, "El porcentaje usa la meta semanal. La mensual se muestra como referencia independiente.",
-                11, MUTED, false);
-        int[] targetIndexes = {0, 9, 3, 1, 2, 5, 6, 8};
-        for (int i = 0; i < targetIndexes.length; i += 2)
-            officialGoalPair(officialQuantities, targetIndexes[i],
-                    i + 1 < targetIndexes.length ? targetIndexes[i + 1] : -1);
-
         LinearLayout summary = card(body);
-        sectionHeader(summary, "03", "Resumen semanal", "Solo jornadas confirmadas");
+        sectionHeader(summary, "02", "Resumen semanal", "Solo jornadas confirmadas");
         label(summary, "Las cifras se suman automáticamente; aún no son puntos.",
                 11, MUTED, false);
         for (int i = 0; i < activityInputs.length; i += 2)
             summaryPair(summary, i, i + 1 < activityInputs.length ? i + 1 : -1);
+        monthlyReference(summary);
 
         LinearLayout metrics = card(body);
-        sectionHeader(metrics, "04", "Evaluación semanal", "Ocho indicadores oficiales");
+        sectionHeader(metrics, "03", "Cumplimiento de KPI semanales", "Metas de la ficha oficial");
         int[] officialGoals = KpiScoreGoalConfig.read(requireContext(), "COMMUNITY_MANAGER");
-        label(metrics, "Cumplimiento = realizado ÷ meta semanal. Gerencia valida cada evidencia antes de acreditar puntos.",
+        label(metrics, "Avance provisional: suma jornadas confirmadas y compara con la meta semanal. Las ausencias autorizadas se ajustan al evaluar.",
                 11, MUTED, false);
+        weeklyKpiTable(metrics, officialGoals);
+        label(metrics, "CUMPLIMIENTO GENERAL  ·  Pendiente de revisión de Gerencia", 12,
+                Color.rgb(211, 170, 255), true);
         boolean weeklyLocked = report.days.get(5).registered;
         for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
             String key = CommunityManagerOfficialReport.KEYS[i];
@@ -165,22 +159,18 @@ public final class CommunityManagerOfficialFragment extends Fragment {
             }
             int officialPlan = officialGoals[i];
             indicator.planned = officialPlan;
-            LinearLayout metric = inset(metrics);
-            label(metric, indicatorName(i), 13, TEXT, true);
             indicator.completed = report.completedFor(i);
-            label(metric, indicator.completed + " / " + officialPlan + "  ·  "
-                    + report.actualPercentFor(i, officialPlan) + " % de la meta semanal",
-                    12, Color.rgb(190, 139, 255), true);
-            progress(metric, indicator.completed, officialPlan);
-            evidenceInputs[i] = textInput(metric, "Evidencia: enlace, publicación o entrega", indicator.evidence, false);
-            evidenceInputs[i].setEnabled(!weeklyLocked);
         }
         LinearLayout closing = card(body);
-        sectionHeader(closing, "05", "Cierre de la semana", "Logros y próximos pasos");
+        sectionHeader(closing, "04", "Logros de la semana", "Resultados destacados");
         achievements = textInput(closing, "Logros", report.achievements, true);
-        difficulties = textInput(closing, "Dificultades e incidencias", report.difficulties, true);
-        actionPlan = textInput(closing, "Plan de acción de la próxima semana", report.actionPlan, true);
-        nextObjectives = textInput(closing, "Próximos objetivos", report.nextObjectives, true);
+        LinearLayout difficultiesSection = card(body);
+        sectionHeader(difficultiesSection, "05", "Dificultades e incidencias", "Situaciones que afectaron el trabajo");
+        difficulties = textInput(difficultiesSection, "Dificultades e incidencias", report.difficulties, true);
+        LinearLayout planSection = card(body);
+        sectionHeader(planSection, "06", "Plan de acción", "Próxima semana");
+        actionPlan = textInput(planSection, "Plan de acción de la próxima semana", report.actionPlan, true);
+        nextObjectives = textInput(planSection, "Próximos objetivos", report.nextObjectives, true);
         for (EditText note : new EditText[]{achievements, difficulties, actionPlan, nextObjectives})
             note.setEnabled(!weeklyLocked);
         Button submit = new Button(requireContext());
@@ -212,7 +202,7 @@ public final class CommunityManagerOfficialFragment extends Fragment {
         }
         if (!report.days.get(5).registered && achievements != null) {
             int[] goals = KpiScoreGoalConfig.read(requireContext(), "COMMUNITY_MANAGER");
-            for (int i = 0; i < evidenceInputs.length; i++) {
+            for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
                 CommunityManagerOfficialReport.Indicator item = report.indicators.get(CommunityManagerOfficialReport.KEYS[i]);
                 if (item == null) {
                     item = new CommunityManagerOfficialReport.Indicator();
@@ -220,7 +210,6 @@ public final class CommunityManagerOfficialFragment extends Fragment {
                 }
                 item.planned = goals[i];
                 item.completed = report.completedFor(i);
-                item.evidence = evidenceInputs[i].getText().toString().trim();
             }
             report.achievements = achievements.getText().toString().trim();
             report.difficulties = difficulties.getText().toString().trim();
@@ -244,21 +233,6 @@ public final class CommunityManagerOfficialFragment extends Fragment {
                 Toast.makeText(requireContext(), "Completa logros y plan de acción para cerrar la semana",
                         Toast.LENGTH_LONG).show();
                 return;
-            }
-            for (int i = 0; i < CommunityManagerOfficialReport.KEYS.length; i++) {
-                CommunityManagerOfficialReport.Indicator item = report.indicators.get(CommunityManagerOfficialReport.KEYS[i]);
-                if (item.planned == 0) {
-                    Toast.makeText(requireContext(), "Indica la cantidad planificada de "
-                            + indicatorName(i), Toast.LENGTH_LONG).show();
-                    return;
-                }
-                int[] fields = {0, 9, 3, 1, 2, 5, 6, 8};
-                int completedAtClose = report.completedFor(i) + Math.max(0, day.counts[fields[i]]);
-                if (completedAtClose > 0 && item.evidence.length() < 5) {
-                    Toast.makeText(requireContext(), "Añade evidencia para "
-                            + indicatorName(i), Toast.LENGTH_LONG).show();
-                    return;
-                }
             }
         }
         new AlertDialog.Builder(requireContext())
@@ -450,36 +424,79 @@ public final class CommunityManagerOfficialFragment extends Fragment {
         else row.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, 1));
     }
 
-    private void officialGoalPair(LinearLayout parent, int first, int second) {
-        LinearLayout row = new LinearLayout(requireContext());
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(8);
-        parent.addView(row, lp);
-        officialGoalTile(row, first);
-        if (second >= 0) officialGoalTile(row, second);
-        else row.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, 1));
+    private void monthlyReference(LinearLayout parent) {
+        TextView toggle = label(parent, "Ver metas mensuales de referencia  ⌄", 12,
+                Color.rgb(190, 139, 255), true);
+        toggle.setPadding(dp(6), dp(12), dp(6), dp(8));
+        LinearLayout details = new LinearLayout(requireContext());
+        details.setOrientation(LinearLayout.VERTICAL);
+        details.setPadding(dp(12), dp(8), dp(12), dp(8));
+        details.setBackground(rounded(Color.rgb(43, 17, 74), 12));
+        details.setVisibility(View.GONE);
+        parent.addView(details, new LinearLayout.LayoutParams(-1, -2));
+        int[] activities = {0, 3, 1, 2, 5, 8, 6};
+        for (int index : activities) {
+            LinearLayout row = new LinearLayout(requireContext());
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            details.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            TextView name = label(row, activityName(index), 12, MUTED, false);
+            name.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            label(row, Integer.toString(CommunityManagerOfficialReport.MONTHLY_ACTIVITY_GOALS[index]),
+                    13, TEXT, true);
+        }
+        toggle.setOnClickListener(v -> {
+            boolean open = details.getVisibility() == View.VISIBLE;
+            details.setVisibility(open ? View.GONE : View.VISIBLE);
+            toggle.setText(open ? "Ver metas mensuales de referencia  ⌄" :
+                    "Ocultar metas mensuales  ⌃");
+        });
     }
 
-    private void officialGoalTile(LinearLayout row, int index) {
-        LinearLayout tile = new LinearLayout(requireContext());
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setPadding(dp(10), dp(9), dp(10), dp(9));
-        tile.setBackground(rounded(Color.rgb(43, 17, 74), 12));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.rightMargin = dp(7);
-        row.addView(tile, lp);
-        label(tile, activityName(index), 11, TEXT, true).setMinHeight(dp(38));
-        int[] activityIndexes = {0, 9, 3, 1, 2, 5, 6, 8};
-        int weeklyGoal = CommunityManagerOfficialReport.WEEKLY_ACTIVITY_GOALS[index];
-        int[] officialGoals = KpiScoreGoalConfig.read(requireContext(), "COMMUNITY_MANAGER");
-        for (int i = 0; i < activityIndexes.length; i++)
-            if (activityIndexes[i] == index) weeklyGoal = officialGoals[i];
-        label(tile, weeklyGoal + " / semana",
-                13, Color.rgb(190, 139, 255), true);
-        if (CommunityManagerOfficialReport.MONTHLY_ACTIVITY_GOALS[index] > 0)
-            label(tile, CommunityManagerOfficialReport.MONTHLY_ACTIVITY_GOALS[index] + " / mes",
-                    11, MUTED, false);
+    private void weeklyKpiTable(LinearLayout parent, int[] goals) {
+        LinearLayout table = new LinearLayout(requireContext());
+        table.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(12);
+        lp.bottomMargin = dp(12);
+        parent.addView(table, lp);
+        String[] headers = {"INDICADOR", "META", "HECHO", "%"};
+        LinearLayout header = tableRow(table, Color.rgb(104, 25, 188));
+        for (int i = 0; i < headers.length; i++)
+            tableCell(header, headers[i], i, true, TEXT);
+        for (int i = 0; i < CommunityManagerOfficialReport.INDICATORS.length; i++) {
+            int goal = goals[i];
+            int completed = report.completedFor(i);
+            int percent = goal <= 0 ? 0 : Math.min(100, Math.round(100f * completed / goal));
+            LinearLayout row = tableRow(table, i % 2 == 0 ? Color.rgb(43, 17, 74) :
+                    Color.rgb(35, 13, 62));
+            tableCell(row, CommunityManagerOfficialReport.INDICATORS[i], 0, false, TEXT);
+            tableCell(row, Integer.toString(goal), 1, false, MUTED);
+            tableCell(row, Integer.toString(completed), 2, false, TEXT);
+            tableCell(row, percent + "%", 3, false,
+                    percent >= 100 ? Color.rgb(111, 232, 172) : Color.rgb(218, 179, 255));
+        }
+    }
+
+    private LinearLayout tableRow(LinearLayout parent, int background) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(5), dp(4), dp(5), dp(4));
+        row.setBackground(rounded(background, 7));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(2);
+        parent.addView(row, lp);
+        return row;
+    }
+
+    private void tableCell(LinearLayout row, String value, int column, boolean header, int color) {
+        TextView cell = new TextView(requireContext());
+        cell.setText(value);
+        cell.setTextColor(color);
+        cell.setTextSize(header ? 9 : (column == 0 ? 11 : 12));
+        cell.setTypeface(null, header || column > 0 ? Typeface.BOLD : Typeface.NORMAL);
+        cell.setGravity(column == 0 ? Gravity.CENTER_VERTICAL : Gravity.CENTER);
+        cell.setPadding(dp(3), dp(7), dp(3), dp(7));
+        row.addView(cell, new LinearLayout.LayoutParams(0, -2, column == 0 ? 2.7f : 0.8f));
     }
 
     private void summaryTile(LinearLayout row, int index) {

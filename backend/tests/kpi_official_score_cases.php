@@ -195,8 +195,8 @@ checkScore(Score::percentage('COMMUNITY_MANAGER',$communityNoPublications,'2026-
     'Quality reviews alone cannot cover the twenty weekly publications');
 $communityNoEvidence=$communityOfficial;
 $communityNoEvidence['indicators']['publicaciones']['evidence']='';
-checkScore(Score::percentage('COMMUNITY_MANAGER',$communityNoEvidence,'2026-12-12',$week)<90.0,
-    'An indicator without reviewable evidence does not earn credit');
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityNoEvidence,'2026-12-12',$week)===100.0,
+    'The official sheet has no evidence field per indicator; counts still require manager approval');
 $communityNoPhotos=$communityOfficial;
 foreach ($communityNoPhotos['days'] as &$row) $row['counts'][7]=0;
 unset($row);
@@ -216,6 +216,19 @@ $communityOneDay=$communityOfficial;
 $communityOneDay['days']=array_slice($communityOneDay['days'],0,1);
 checkScore(Score::percentage('COMMUNITY_MANAGER',$communityOneDay,'2026-12-12',$week)<20.0,
     'One reported day cannot complete the whole manager week');
+$communityFiveDays=$communityOfficial;
+$communityFiveDays['days']=array_slice($communityFiveDays['days'],0,5);
+$communityFiveDays['days'][0]['counts'][0]+=2;
+$communityFiveDays['days'][0]['counts'][9]+=5;
+$communityFiveDays['days'][0]['counts'][5]+=2;
+$communityFiveDays['days'][0]['counts'][6]+=1;
+$communityFiveDays['days'][0]['counts'][8]+=1;
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityFiveDays,'2026-12-12',$week)===83.33,
+    'A missed eligible day caps the week without multiplying quantity compliance twice');
+$communityApprovedLeave=$communityOfficial;
+$communityApprovedLeave['days']=array_slice($communityApprovedLeave['days'],0,2);
+checkScore(Score::percentage('COMMUNITY_MANAGER',$communityApprovedLeave,'2026-12-12',$partial)===100.0,
+    'Approved leave removes non-eligible days and prorates each goal by its own schedule');
 $communitySpoofed=$communityOfficial;
 foreach ($communitySpoofed['days'] as &$row) $row['counts']=array_fill(0,10,0);
 unset($row);
