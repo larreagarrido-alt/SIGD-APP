@@ -28,6 +28,6 @@ La escala de puntos compartida por SIGD es: 90–100 % = 20; 80–89 % = 17; 60�
 1. Respaldar `wsnet_websiteplus` y los PHP que se reemplazarán.
 2. Publicar los archivos nuevos de `backend/src/Kpi` y los controladores actualizados de `backend/src/Controllers` en las mismas rutas del servidor.
 3. Importar una sola vez `database/migrations/V035__community_manager_oficial.up.sql` en `wsnet_websiteplus`. Migra solo el cargo 13 y conserva las asignaciones de Junior y Senior.
-4. Instalar el APK release firmado con `versionCode 25` sobre el release anterior. Los APK de desarrollo usan otra firma y requieren un procedimiento de migración de instalación.
+4. Instalar el APK release firmado con `versionCode 26` sobre el release anterior. Los APK de desarrollo usan otra firma y requieren un procedimiento de migración de instalación.
 
 La compilación y las pruebas aisladas no sustituyen una comprobación con una ficha real de Community Manager en producción. Después de publicar, comprobar el envío, la vista de revisión, la aprobación o rechazo, los puntos y el ranking con una semana cerrada.
