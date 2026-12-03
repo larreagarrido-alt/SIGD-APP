@@ -22,7 +22,8 @@ import pe.net.ws.kpiweb.R;
 final class KpiServerProgrammerSheet {
     private KpiServerProgrammerSheet() {}
 
-    static View create(Activity activity, JsonObject report, String officialPercent, String calculationDetail) {
+    static View create(Activity activity, JsonObject report, String officialPercent,
+                       String calculationDetail, String reviewState, String awardedPoints) {
         View sheet = activity.getLayoutInflater().inflate(R.layout.kpi_view_official_programmer_sheet, null, false);
         replaceStaticLabels(sheet, value(report, "rol"));
         hide(sheet, R.id.llProgDaySelectorBar);
@@ -45,7 +46,10 @@ final class KpiServerProgrammerSheet {
                         ? "Pendiente de cálculo oficial"
                         : officialPercent + " % (meta oficial del cargo)");
         set(sheet, afternoon ? R.id.tvProgT_ScorePill : R.id.tvProgM_ScorePill,
-                "PUNTOS: PENDIENTES DE APROBACIÓN");
+                "Aprobado".equals(reviewState)
+                        ? "PUNTOS ACREDITADOS: " + awardedPoints
+                        : "Observado".equals(reviewState) ? "PUNTOS: 0 · OBSERVADO"
+                        : "PUNTOS: PENDIENTES DE APROBACIÓN");
         set(sheet, afternoon ? R.id.tvProgT_IncidenciaCheck : R.id.tvProgM_IncidenciaCheck,
                 booleanValue(report, "huboDificultad") ? "Sí" : "No");
         set(sheet, afternoon ? R.id.tvProgT_IncidenciaDetalle : R.id.tvProgM_IncidenciaDetalle,
@@ -73,7 +77,10 @@ final class KpiServerProgrammerSheet {
                     addDetail(activity, root, value(item, "categoria"), value(item, "metaTexto"));
                 }
         }
-        addDetail(activity, root, "Estado", "Reporte recibido; puntos sujetos a aprobación");
+        addDetail(activity, root, "Estado", "Aprobado".equals(reviewState)
+                ? "Evaluación aprobada; " + awardedPoints + " puntos acreditados"
+                : "Observado".equals(reviewState) ? "Evaluación observada; sin puntos acreditados"
+                : "Reporte recibido; puntos sujetos a aprobación");
         return sheet;
     }
 

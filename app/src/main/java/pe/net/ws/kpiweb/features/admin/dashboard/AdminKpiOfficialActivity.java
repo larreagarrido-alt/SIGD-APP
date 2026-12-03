@@ -571,9 +571,11 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
         for (JsonObject report : allReports) {
             if (number(report, "id_detalle") == reportId) {
                 int worker = number(report, "id_trabajador");
+                String reviewState = string(report, "estado_evaluacion");
                 String estimated = string(report, "porcentaje_estimado");
-                String percent = estimated.isEmpty()
-                        ? string(report, "porcentaje_cumplimiento") : estimated;
+                String confirmed = string(report, "porcentaje_cumplimiento");
+                String percent = "Aprobado".equals(reviewState) && !confirmed.isEmpty()
+                        ? confirmed : estimated.isEmpty() ? confirmed : estimated;
                 String detail = "";
                 if (report.has("detalle_calculo") && report.get("detalle_calculo").isJsonObject()) {
                     JsonObject breakdown = report.getAsJsonObject("detalle_calculo");
@@ -586,12 +588,12 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                     if (undocumented > 0) detail += "; " + undocumented + " sin proyecto, descripción u horario verificable";
                 }
                 final String calculationDetail = detail;
-                String reviewState = string(report, "estado_evaluacion");
                 int evaluationId = number(report, "id_evaluacion");
                 Runnable reviewAction = evaluationId <= 0 || "Entregado".equals(reviewState)
                         ? () -> decideReport(report) : null;
                 if (worker > 0) pe.net.ws.kpiweb.features.kpi.ui.KpiServerReportBrowser
-                        .show(this, worker, reportId, percent, calculationDetail, reviewAction);
+                        .show(this, worker, reportId, percent, calculationDetail,
+                                reviewState, string(report, "puntos_otorgados"), reviewAction);
                 return;
             }
         }

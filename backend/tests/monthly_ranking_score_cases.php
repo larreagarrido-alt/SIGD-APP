@@ -2,11 +2,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../src/Kpi/KpiOfficialScore.php';
+require_once __DIR__ . '/../src/Kpi/KpiPointsPolicy.php';
 require_once __DIR__ . '/../src/Kpi/MonthlyRankingScore.php';
 require_once __DIR__ . '/../src/Kpi/MonthlyLiveRanking.php';
 
 use WebSitePlus\Kpi\MonthlyLiveRanking;
 use WebSitePlus\Kpi\MonthlyRankingScore;
+use WebSitePlus\Kpi\KpiPointsPolicy;
 
 function check(bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
@@ -49,6 +51,19 @@ foreach (['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026
 }
 $score = MonthlyRankingScore::calculate([evaluation('2026-12-13', 'SEMANAL', 100)], $weekly);
 check($score === ['porcentaje' => 50.0, 'dias_exigibles' => 12, 'dias_aprobados' => 6], 'one missing weekly report counts six zeros');
+
+$sameSixDays = ['dias' => array_map('day',
+    ['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12'])];
+$daily75 = array_map(static fn(string $date): array => evaluation($date, 'DIARIO', 75),
+    ['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12']);
+$dailyScore = MonthlyRankingScore::calculate($daily75, $sameSixDays);
+$weeklyScore = MonthlyRankingScore::calculate(
+    [evaluation('2026-12-13', 'SEMANAL', 75)], $sameSixDays);
+check($dailyScore === $weeklyScore && $dailyScore['porcentaje'] === 75.0,
+    'daily and weekly reviews of the same six days have the same ranking percentage');
+check(KpiPointsPolicy::forPercentage(75) * 6 ===
+    KpiPointsPolicy::forApprovedPeriod(75, 'SEMANAL', $sameSixDays, 6),
+    'daily and weekly reviews of six submitted days can earn the same points');
 
 $score = MonthlyRankingScore::calculate([evaluation('2026-12-02', 'DIARIO', 0)], ['dias' => [day('2026-11-30'), day('2026-12-02')]]);
 check($score === ['porcentaje' => 0.0, 'dias_exigibles' => 1, 'dias_aprobados' => 1], 'prelaunch day excluded');
