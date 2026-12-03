@@ -215,6 +215,12 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (reportsLoaded) refresh();
+    }
+
+    @Override
     protected void onStop() {
         cancelCalls();
         super.onStop();
@@ -623,7 +629,7 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                     () -> run(ApiClient.getService().approveOfficialKpiEvaluation(token, id, body), data -> {
                         showFeedback("Evaluación #" + id + " observada sin puntos.");
                         refresh();
-                    }));
+                    }, true));
         });
     }
 
@@ -637,7 +643,7 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                     () -> run(ApiClient.getService().approveOfficialKpiEvaluation(token, id, body), data -> {
                         showFeedback("Evaluación #" + id + " aprobada.");
                         refresh();
-                    }));
+                    }, true));
         });
     }
 
@@ -857,6 +863,10 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
     }
 
     private void run(Call<ApiResponse<JsonObject>> call, Done done) {
+        run(call, done, false);
+    }
+
+    private void run(Call<ApiResponse<JsonObject>> call, Done done, boolean reconcileReview) {
         if (!sameAccount()) {
             showFeedback("La cuenta cambió. Vuelve a iniciar sesión.");
             return;
@@ -865,11 +875,14 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
             @Override
             public void onResponse(Call<ApiResponse<JsonObject>> request, Response<ApiResponse<JsonObject>> response) {
                 String serverError = null;
+                String serverErrorCode = null;
                 if (response.errorBody() != null) {
                     try {
                         JsonObject error = com.google.gson.JsonParser.parseString(response.errorBody().string()).getAsJsonObject();
                         if (error.has("message") && !error.get("message").isJsonNull())
                             serverError = error.get("message").getAsString();
+                        if (error.has("error_code") && !error.get("error_code").isJsonNull())
+                            serverErrorCode = error.get("error_code").getAsString();
                     } catch (Exception ignored) { /* The HTTP status remains available below. */ }
                 }
                 if (request.isCanceled() || !sameAccount() || isFinishing()) return;
@@ -882,8 +895,10 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
                             : response.code() == 401 ? "Sesión vencida."
                             : "No se completó la operación (HTTP " + response.code() + "). Revisa los datos y vuelve a intentar.";
                     showFeedback(message);
+                    if (reconcileReview && response.code() == 409) refresh();
                     new AlertDialog.Builder(AdminKpiOfficialActivity.this)
-                            .setTitle("No se pudo calcular el reporte")
+                            .setTitle(reconcileReview && "ALREADY_REVIEWED".equals(serverErrorCode)
+                                    ? "Evaluación ya revisada" : "No se completó la operación")
                             .setMessage(message)
                             .setPositiveButton("Entendido", null).show();
                 }
@@ -893,6 +908,7 @@ public final class AdminKpiOfficialActivity extends AppCompatActivity {
             public void onFailure(Call<ApiResponse<JsonObject>> request, Throwable error) {
                 if (!request.isCanceled() && sameAccount() && !isFinishing()) {
                     showFeedback("Sin conexión. Vuelve a intentar sin repetir una aprobación hasta verificar su estado.");
+                    if (reconcileReview) refresh();
                 }
             }
         });

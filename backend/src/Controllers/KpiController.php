@@ -285,7 +285,14 @@ final class KpiController
         Database::transaction(function (PDO $pdo) use ($evalId, $eval, $nuevoEstado, $observaciones, $session) {
             $lock = $pdo->prepare('SELECT * FROM wp_kpi_evaluaciones WHERE id_evaluacion=? FOR UPDATE');
             $lock->execute([$evalId]); $eval = $lock->fetch();
-            if ($eval['estado'] !== 'Entregado' || (int) $eval['id_trabajador'] === (int) $session['id_trabajador']) { throw new \WebSitePlus\Core\HttpException('Evaluacion no calificable'); }
+            if ((int)$eval['id_trabajador'] === (int)$session['id_trabajador'])
+                throw new \WebSitePlus\Core\HttpException('No puedes revisar tu propia evaluación', 403, 'SELF_REVIEW_FORBIDDEN');
+            if ($eval['estado'] !== 'Entregado')
+                throw new \WebSitePlus\Core\HttpException(
+                    $eval['estado'] === 'Aprobado'
+                        ? 'Esta evaluación ya está aprobada. Actualiza la bandeja para ver el resultado.'
+                        : 'Esta evaluación ya fue revisada. Actualiza la bandeja para ver su estado.',
+                    409, 'ALREADY_REVIEWED');
             $closed = $pdo->prepare('SELECT 1 FROM wp_ranking_cierres WHERE periodo_clave=?');
             $closed->execute([substr((string)$eval['fecha_limite'],0,7)]);
             if ($closed->fetchColumn()) throw new \WebSitePlus\Core\HttpException('Periodo KPI ya cerrado',409,'PERIOD_CLOSED');
